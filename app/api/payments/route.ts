@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
+import { settlePayment } from "@/lib/payment-settlement";
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -41,9 +42,17 @@ export async function POST(request: Request) {
         _sum: { amountMinor: true },
       });
       const alreadyPaid = paid._sum.amountMinor ?? 0;
-      if (status === "PAID" && alreadyPaid + amountMinor > booking.totalMinor) {
-        throw new Error("OVERPAYMENT");
-      }
+      const settlement = status === "PAID"
+        ? settlePayment({
+            bookingTotalMinor: booking.totalMinor,
+            alreadyPaidMinor: alreadyPaid,
+            incomingAmountMinor: amountMinor,
+          })
+        : {
+            nextPaidMinor: alreadyPaid,
+            remainingMinor: Math.max(booking.totalMinor - alreadyPaid, 0),
+            fullyPaid: alreadyPaid >= booking.totalMinor,
+          };
 
       const payment = await tx.payment.create({
         data: {
@@ -57,17 +66,19 @@ export async function POST(request: Request) {
         },
       });
 
-      const newPaid = status === "PAID" ? alreadyPaid + amountMinor : alreadyPaid;
-      const remaining = Math.max(booking.totalMinor - newPaid, 0);
       await tx.booking.update({
         where: { id: bookingId },
         data: {
-          balanceMinor: remaining,
-          status: newPaid >= booking.totalMinor ? "CONFIRMED" : booking.status,
+          balanceMinor: settlement.remainingMinor,
+          status: settlement.fullyPaid ? "CONFIRMED" : booking.status,
         },
       });
 
-      return { payment, paidMinor: newPaid, remainingMinor: remaining };
+      return {
+        payment,
+        paidMinor: settlement.nextPaidMinor,
+        remainingMinor: settlement.remainingMinor,
+      };
     }, { isolationLevel: "Serializable" });
 
     return NextResponse.json(result, { status: 201 });
