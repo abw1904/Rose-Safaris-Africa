@@ -28,39 +28,49 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid payment event." }, { status: 400 });
     }
 
-    const pending = await prisma.payment.findUnique({ where: { transactionId: reference } });
-    if (!pending) return NextResponse.json({ error: "Payment reference not found." }, { status: 404 });
-    if (pending.status === "PAID") return NextResponse.json({ ok: true, duplicate: true });
-    if (pending.provider !== "PAYSTACK") return NextResponse.json({ error: "Payment provider mismatch." }, { status: 409 });
-    if (pending.amountMinor !== amountMinor || pending.currency !== currency) {
-      return NextResponse.json({ error: "Payment amount or currency mismatch." }, { status: 409 });
-    }
+    const result = await prisma.$transaction(async (tx) => {
+      const pending = await tx.payment.findUnique({ where: { transactionId: reference } });
+      if (!pending) throw new Error("PAYMENT_NOT_FOUND");
+      if (pending.status === "PAID") return { duplicate: true };
+      if (pending.provider !== "PAYSTACK") throw new Error("PROVIDER_MISMATCH");
+      if (pending.amountMinor !== amountMinor || pending.currency !== currency) throw new Error("PAYMENT_MISMATCH");
 
-    const booking = await prisma.booking.findUnique({ where: { id: pending.bookingId } });
-    if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+      const booking = await tx.booking.findUnique({ where: { id: pending.bookingId } });
+      if (!booking) throw new Error("BOOKING_NOT_FOUND");
 
-    const paid = await prisma.payment.aggregate({
-      where: { bookingId: booking.id, status: "PAID" },
-      _sum: { amountMinor: true },
-    });
-    const alreadyPaid = paid._sum.amountMinor ?? 0;
-    if (alreadyPaid + amountMinor > booking.totalMinor) {
-      return NextResponse.json({ error: "Payment exceeds booking total." }, { status: 409 });
-    }
+      const paid = await tx.payment.aggregate({
+        where: { bookingId: booking.id, status: "PAID" },
+        _sum: { amountMinor: true },
+      });
+      const alreadyPaid = paid._sum.amountMinor ?? 0;
+      if (alreadyPaid + amountMinor > booking.totalMinor) throw new Error("OVERPAYMENT");
 
-    await prisma.$transaction([
-      prisma.payment.update({ where: { id: pending.id }, data: { status: "PAID", receivedAt: new Date() } }),
-      prisma.booking.update({
+      const receivedAt = new Date();
+      await tx.payment.update({
+        where: { id: pending.id },
+        data: { status: "PAID", receivedAt },
+      });
+
+      const remaining = Math.max(booking.totalMinor - alreadyPaid - amountMinor, 0);
+      await tx.booking.update({
         where: { id: booking.id },
         data: {
-          balanceMinor: Math.max(booking.totalMinor - alreadyPaid - amountMinor, 0),
+          balanceMinor: remaining,
           status: alreadyPaid + amountMinor >= booking.totalMinor ? "CONFIRMED" : booking.status,
         },
-      }),
-    ]);
+      });
 
-    return NextResponse.json({ ok: true });
+      return { duplicate: false, remainingMinor: remaining };
+    }, { isolationLevel: "Serializable" });
+
+    return NextResponse.json({ ok: true, ...result });
   } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "PAYMENT_NOT_FOUND") return NextResponse.json({ error: "Payment reference not found." }, { status: 404 });
+    if (message === "BOOKING_NOT_FOUND") return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+    if (message === "PROVIDER_MISMATCH" || message === "PAYMENT_MISMATCH" || message === "OVERPAYMENT") {
+      return NextResponse.json({ error: "Payment could not be reconciled safely." }, { status: 409 });
+    }
     console.error("Paystack webhook error", error);
     return NextResponse.json({ error: "Unable to process payment event." }, { status: 500 });
   }
