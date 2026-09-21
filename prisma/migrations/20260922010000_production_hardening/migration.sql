@@ -12,6 +12,7 @@ CREATE TABLE "AuditLog" (
 
 CREATE TABLE "Notification" (
   "id" TEXT NOT NULL,
+  "dedupeKey" TEXT,
   "type" TEXT NOT NULL,
   "recipientEmail" TEXT NOT NULL,
   "recipientName" TEXT,
@@ -39,5 +40,6 @@ CREATE INDEX "AuditLog_actorUserId_idx" ON "AuditLog"("actorUserId");
 CREATE INDEX "AuditLog_entityType_entityId_idx" ON "AuditLog"("entityType", "entityId");
 CREATE INDEX "AuditLog_createdAt_idx" ON "AuditLog"("createdAt");
 CREATE INDEX "Notification_status_createdAt_idx" ON "Notification"("status", "createdAt");
+CREATE UNIQUE INDEX "Notification_dedupeKey_key" ON "Notification"("dedupeKey");
 CREATE UNIQUE INDEX "RateLimit_key_key" ON "RateLimit"("key");
 CREATE INDEX "RateLimit_expiresAt_idx" ON "RateLimit"("expiresAt");
