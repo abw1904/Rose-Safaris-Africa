@@ -14,10 +14,14 @@ export async function POST() {
     // use the immutable user/customer relationship for subsequent lookups.
     const customer = await prisma.customer.findUnique({ where: { email: session.user.email } });
     if (customer && !customer.userId) {
-      await prisma.customer.update({
-        where: { id: customer.id },
-        data: { userId: session.user.id },
-      });
+      try {
+        await prisma.customer.update({
+          where: { id: customer.id },
+          data: { userId: session.user.id },
+        });
+      } catch (error) {
+        console.error("Customer account binding error", error);
+      }
     }
 
     const booking = await prisma.booking.findFirst({
