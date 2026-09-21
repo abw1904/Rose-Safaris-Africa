@@ -6,10 +6,22 @@ import { headers } from "next/headers";
 export async function POST() {
   try {
     const session = await auth.api.getSession({ headers: await headers() });
-    if (!session) return NextResponse.json({ error: "Please sign in to view your booking." }, { status: 401 });
+    if (!session) {
+      return NextResponse.json({ error: "Please sign in to view your booking." }, { status: 401 });
+    }
+
+    // Bind an existing CRM customer to the authenticated account once, then
+    // use the immutable user/customer relationship for subsequent lookups.
+    const customer = await prisma.customer.findUnique({ where: { email: session.user.email } });
+    if (customer && !customer.userId) {
+      await prisma.customer.update({
+        where: { id: customer.id },
+        data: { userId: session.user.id },
+      });
+    }
 
     const booking = await prisma.booking.findFirst({
-      where: { customer: { email: session.user.email } },
+      where: { customer: { userId: session.user.id } },
       orderBy: { createdAt: "desc" },
       select: {
         reference: true,
@@ -39,7 +51,10 @@ export async function POST() {
       },
     });
 
-    if (!booking) return NextResponse.json({ error: "No booking is associated with this account yet." }, { status: 404 });
+    if (!booking) {
+      return NextResponse.json({ error: "No booking is associated with this account yet." }, { status: 404 });
+    }
+
     return NextResponse.json({ booking });
   } catch (error) {
     console.error("Customer booking lookup error", error);
