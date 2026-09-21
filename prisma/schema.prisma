@@ -63,13 +63,15 @@ model Customer {
   id        String   @id @default(cuid())
   name      String
   email     String   @unique
+  userId    String?  @unique
   phone     String?
   country   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  enquiries JourneyEnquiry[]
-  bookings  Booking[]
+  user       User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  enquiries  JourneyEnquiry[]
+  bookings   Booking[]
 }
 
 model JourneyEnquiry {
@@ -278,6 +280,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  customer      Customer?
 }
 
 model Session {
