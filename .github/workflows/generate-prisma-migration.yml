@@ -28,19 +28,19 @@ jobs:
             exit 0
           fi
           mkdir -p prisma/migrations/0_init
-          npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/migrations/0_init/migration.sql
+          npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/0_init/migration.sql
           test -s prisma/migrations/0_init/migration.sql
 
-      - name: Commit migration
+      - name: Commit migration and lockfile
         run: |
-          if git diff --quiet -- prisma/migrations/0_init/migration.sql; then
-            echo "No migration changes to commit."
+          if git diff --quiet -- package-lock.json prisma/migrations/0_init/migration.sql; then
+            echo "No migration or lockfile changes to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add prisma/migrations/0_init/migration.sql
-          git commit -m "Add initial Prisma migration"
+          git add package-lock.json prisma/migrations/0_init/migration.sql
+          git commit -m "Add Prisma migration and npm lockfile"
           git push
 
       - name: Upload migration artifact
