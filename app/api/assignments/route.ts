@@ -41,26 +41,38 @@ export async function POST(request: Request) {
     const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
     if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
 
-    const ids = [supplierId, vehicleId, driverId, accommodationId, activityId].filter(Boolean);
-    const resources = await Promise.all([
+    const [supplier, vehicle, driver, accommodation, activity] = await Promise.all([
       supplierId ? prisma.supplier.findUnique({ where: { id: supplierId } }) : null,
       vehicleId ? prisma.vehicle.findUnique({ where: { id: vehicleId } }) : null,
       driverId ? prisma.driver.findUnique({ where: { id: driverId } }) : null,
       accommodationId ? prisma.accommodation.findUnique({ where: { id: accommodationId } }) : null,
       activityId ? prisma.activity.findUnique({ where: { id: activityId } }) : null,
     ]);
-    if (ids.length && resources.some((resource, i) => ids[i] && !resource)) return NextResponse.json({ error: "One or more selected resources were not found." }, { status: 404 });
+    if ((supplierId && !supplier) || (vehicleId && !vehicle) || (driverId && !driver) || (accommodationId && !accommodation) || (activityId && !activity)) {
+      return NextResponse.json({ error: "One or more selected resources were not found." }, { status: 404 });
+    }
 
-    const resourceSupplierIds = resources.filter(Boolean).map((resource) => resource!.supplierId);
-    if (supplierId && resourceSupplierIds.some((id) => id !== supplierId)) return NextResponse.json({ error: "Selected resources must belong to the selected supplier." }, { status: 400 });
+    const resourceSupplierIds = [vehicle?.supplierId, driver?.supplierId, accommodation?.supplierId, activity?.supplierId].filter(Boolean);
+    if (supplierId && resourceSupplierIds.some((id) => id !== supplierId)) {
+      return NextResponse.json({ error: "Selected resources must belong to the selected supplier." }, { status: 400 });
+    }
+    if (!supplierId && resourceSupplierIds.length > 0) {
+      return NextResponse.json({ error: "A supplier is required when assigning supplier resources." }, { status: 400 });
+    }
+
+    const startDate = body.startDate ? new Date(body.startDate) : undefined;
+    const endDate = body.endDate ? new Date(body.endDate) : undefined;
+    if ((startDate && Number.isNaN(startDate.getTime())) || (endDate && Number.isNaN(endDate.getTime()))) {
+      return NextResponse.json({ error: "Assignment dates must be valid." }, { status: 400 });
+    }
 
     const assignment = await prisma.bookingAssignment.create({
       data: {
         bookingId, type, title, supplierId, vehicleId, driverId, accommodationId, activityId,
         status: statuses.includes(body.status) ? body.status : "REQUESTED",
         notes: typeof body.notes === "string" ? body.notes.trim() : undefined,
-        startDate: body.startDate ? new Date(body.startDate) : undefined,
-        endDate: body.endDate ? new Date(body.endDate) : undefined,
+        startDate,
+        endDate,
       },
       include: { supplier: true, vehicle: true, driver: true, accommodation: true, activity: true },
     });
