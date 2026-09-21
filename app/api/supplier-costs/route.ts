@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
   try {
     const body = await request.json();
     const bookingId = typeof body.bookingId === "string" ? body.bookingId : "";
@@ -21,6 +23,7 @@ export async function POST(request: Request) {
     ]);
     if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
     if (!supplier) return NextResponse.json({ error: "Supplier not found." }, { status: 404 });
+    if (currency !== booking.currency) return NextResponse.json({ error: "Supplier cost currency must match the booking currency." }, { status: 400 });
 
     const cost = await prisma.supplierCost.create({
       data: { bookingId, supplierId, description, amountMinor, currency, status: "ESTIMATED" },
@@ -40,6 +43,8 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
   try {
     const bookingId = new URL(request.url).searchParams.get("bookingId");
     if (!bookingId) return NextResponse.json({ error: "Booking ID is required." }, { status: 400 });
