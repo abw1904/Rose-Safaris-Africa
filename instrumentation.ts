@@ -1,9 +1,14 @@
 import type { Instrumentation } from "next";
 
 export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
+  const message = error instanceof Error ? error.message : String(error);
+  const digest = typeof error === "object" && error !== null && "digest" in error
+    ? String((error as { digest?: unknown }).digest ?? "")
+    : undefined;
+
   console.error("[request-error]", {
-    message: error instanceof Error ? error.message : String(error),
-    digest: "digest" in error ? error.digest : undefined,
+    message,
+    digest,
     path: request.path,
     method: request.method,
     routePath: context.routePath,
@@ -19,8 +24,8 @@ export const onRequestError: Instrumentation.onRequestError = async (error, requ
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         service: "rose-safaris-africa",
-        message: error instanceof Error ? error.message : String(error),
-        digest: "digest" in error ? error.digest : undefined,
+        message,
+        digest,
         path: request.path,
         method: request.method,
         routePath: context.routePath,
