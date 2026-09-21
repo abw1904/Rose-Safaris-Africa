@@ -1,4 +1,4 @@
-import { prisma, Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma as db } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 
