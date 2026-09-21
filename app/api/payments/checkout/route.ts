@@ -35,26 +35,25 @@ export async function POST(request: Request) {
     if (booking.status === "CANCELLED") return NextResponse.json({ error: "Cancelled bookings cannot be paid online." }, { status: 409 });
     if (booking.balanceMinor <= 0) return NextResponse.json({ error: "This booking is already fully paid." }, { status: 409 });
 
-    const amountMinor = Number.isInteger(requestedAmount) && requestedAmount > 0
-      ? requestedAmount
-      : booking.balanceMinor;
-
-    if (amountMinor > booking.balanceMinor) {
-      return NextResponse.json({ error: "Payment cannot exceed the outstanding balance." }, { status: 400 });
-    }
-
     const reference = makeReference();
+    let amountMinor = 0;
 
     try {
       await prisma.$transaction(async (tx) => {
         const lockedBooking = await tx.booking.update({
           where: { id: booking.id },
-          data: { balanceMinor: booking.balanceMinor },
+          data: { updatedAt: new Date() },
         });
 
         if (lockedBooking.status === "CANCELLED" || lockedBooking.balanceMinor <= 0) {
           throw new Error("BOOKING_NOT_PAYABLE");
         }
+
+        amountMinor = Number.isInteger(requestedAmount) && requestedAmount > 0
+          ? requestedAmount
+          : lockedBooking.balanceMinor;
+
+        if (amountMinor > lockedBooking.balanceMinor) throw new Error("PAYMENT_EXCEEDS_BALANCE");
 
         const pending = await tx.payment.findFirst({
           where: { bookingId: booking.id, provider: "PAYSTACK", status: "PENDING" },
@@ -65,7 +64,7 @@ export async function POST(request: Request) {
           data: {
             bookingId: booking.id,
             amountMinor,
-            currency: booking.currency,
+            currency: lockedBooking.currency,
             method: "CARD",
             provider: "PAYSTACK",
             status: "PENDING",
@@ -83,6 +82,9 @@ export async function POST(request: Request) {
       }
       if (message === "BOOKING_NOT_PAYABLE") {
         return NextResponse.json({ error: "This booking is no longer available for payment." }, { status: 409 });
+      }
+      if (message === "PAYMENT_EXCEEDS_BALANCE") {
+        return NextResponse.json({ error: "Payment cannot exceed the current outstanding balance." }, { status: 400 });
       }
       throw error;
     }
