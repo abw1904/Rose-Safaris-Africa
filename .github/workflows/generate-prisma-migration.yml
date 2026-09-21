@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   generate:
@@ -24,9 +24,25 @@ jobs:
 
       - name: Generate initial migration
         run: |
+          if [ -f prisma/migrations/0_init/migration.sql ]; then
+            echo "Initial migration already exists; leaving it unchanged."
+            exit 0
+          fi
           mkdir -p prisma/migrations/0_init
           npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > prisma/migrations/0_init/migration.sql
           test -s prisma/migrations/0_init/migration.sql
+
+      - name: Commit migration
+        run: |
+          if git diff --quiet -- prisma/migrations/0_init/migration.sql; then
+            echo "No migration changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prisma/migrations/0_init/migration.sql
+          git commit -m "Add initial Prisma migration"
+          git push
 
       - name: Upload migration artifact
         uses: actions/upload-artifact@v4
