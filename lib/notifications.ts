@@ -19,9 +19,11 @@ export async function queueNotification(input: {
   recipientName?: string;
   subject: string;
   payload: Record<string, unknown>;
+  dedupeKey?: string;
 }) {
   return prisma.notification.create({
     data: {
+      dedupeKey: input.dedupeKey,
       type: input.type,
       recipientEmail: input.recipientEmail,
       recipientName: input.recipientName,
@@ -55,6 +57,27 @@ function render(n: { type: string; recipientName: string | null; subject: string
     html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${name},</p><p>${message}</p><p>Regards,<br>Rose Safaris Africa</p></div>`,
     text: `Dear ${n.recipientName || "there"},\\n\\n${message}\\n\\nRose Safaris Africa`,
   };
+}
+
+export async function queueBalanceReminders() {
+  const bookings = await prisma.booking.findMany({
+    where: { status: { in: ["PENDING", "CONFIRMED"] }, balanceMinor: { gt: 0 } },
+    include: { customer: true },
+  });
+  const today = new Date().toISOString().slice(0, 10);
+  for (const booking of bookings) {
+    const dedupeKey = `BALANCE_REMINDER:${booking.id}:${today}`;
+    await queueNotification({
+      type: "BALANCE_REMINDER",
+      recipientEmail: booking.customer.email,
+      recipientName: booking.customer.name,
+      subject: "Rose Safaris Africa payment reminder",
+      payload: { bookingReference: booking.reference, balanceFormatted: `${booking.currency} ${(booking.balanceMinor / 100).toFixed(2)}` },
+      dedupeKey,
+    }).catch((error) => {
+      if (!(error instanceof Error) || !error.message.includes("Unique constraint")) throw error;
+    });
+  }
 }
 
 export async function processPendingNotifications(limit = 25) {
