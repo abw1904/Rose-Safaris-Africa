@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
 
 function makeReference() {
   return `RSA-PAY-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 }
 
 export async function POST(request: Request) {
+  const limit = await enforceRateLimit(`checkout:${requestIp(request)}`, 10, 60);
+  if (!limit.allowed) return NextResponse.json({ error: "Too many payment attempts. Please try again shortly." }, { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });
+
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.email) {
     return NextResponse.json({ error: "You must be signed in to make a payment." }, { status: 401 });
@@ -122,8 +126,8 @@ export async function POST(request: Request) {
 
       return NextResponse.json({ authorizationUrl: data.data.authorization_url, reference });
     } catch (error) {
-      await prisma.payment.update({ where: { transactionId: reference }, data: { status: "FAILED" } }).catch(() => undefined);
-      throw error;
+      console.error("Paystack network error; leaving payment pending for reconciliation", error);
+      return NextResponse.json({ error: "Payment gateway did not respond. Your payment is still being reconciled; please check your payment status shortly.", reference }, { status: 502 });
     }
 
   } catch (error) {

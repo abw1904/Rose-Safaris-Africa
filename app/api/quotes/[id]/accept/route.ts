@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
+import { writeAuditLog } from "@/lib/audit";
+import { queueNotification } from "@/lib/notifications";
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin();
@@ -27,6 +29,9 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       }
       return tx.quote.findUniqueOrThrow({ where: { id } });
     });
+    const enquiry = await prisma.journeyEnquiry.findUnique({ where: { id: result.enquiryId }, include: { customer: true } }).catch(() => null);
+    if (enquiry) await queueNotification({ type: "QUOTE_ACCEPTED", recipientEmail: enquiry.customer.email, recipientName: enquiry.customer.name, subject: "Your Rose Safaris Africa quote was accepted", payload: { quoteId: result.id } });
+    await writeAuditLog({ actorUserId: auth.session?.user.id, action: "QUOTE_ACCEPTED", entityType: "Quote", entityId: result.id });
     return NextResponse.json({ quote: result });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

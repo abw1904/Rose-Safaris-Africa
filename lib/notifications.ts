@@ -1,0 +1,105 @@
+import { Prisma } from "@prisma/client";
+import { prisma as db } from "@/lib/prisma";
+import { sendEmail } from "@/lib/email";
+
+export type NotificationType =
+  | "ENQUIRY_RECEIVED"
+  | "QUOTE_READY"
+  | "QUOTE_ACCEPTED"
+  | "BOOKING_CONFIRMED"
+  | "PAYMENT_RECEIVED"
+  | "PAYMENT_FAILED"
+  | "BALANCE_REMINDER"
+  | "ITINERARY_UPDATED"
+  | "EMAIL_VERIFICATION"
+  | "PASSWORD_RESET";
+
+export async function queueNotification(input: {
+  type: NotificationType;
+  recipientEmail: string;
+  recipientName?: string;
+  subject: string;
+  payload: Prisma.InputJsonValue;
+  dedupeKey?: string;
+}) {
+  return db.notification.create({
+    data: {
+      dedupeKey: input.dedupeKey,
+      type: input.type,
+      recipientEmail: input.recipientEmail,
+      recipientName: input.recipientName,
+      subject: input.subject,
+      payload: input.payload,
+    },
+  });
+}
+
+function esc(value: unknown) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]!);
+}
+
+function render(n: { type: string; recipientName: string | null; subject: string; payload: unknown }) {
+  const p = (n.payload && typeof n.payload === "object" ? n.payload : {}) as Record<string, unknown>;
+  const name = esc(n.recipientName || "there");
+  const lines: Record<string, string> = {
+    ENQUIRY_RECEIVED: `Thank you for contacting Rose Safaris Africa. We have received your journey enquiry and our team will review it shortly.`,
+    QUOTE_READY: `Your Rose Safaris Africa quote is ready. Please review the quote details and contact our team if you would like any changes.`,
+    QUOTE_ACCEPTED: `Thank you for accepting your Rose Safaris Africa quote. We will now proceed with your booking arrangements.`,
+    BOOKING_CONFIRMED: `Your Rose Safaris Africa booking is confirmed. We look forward to welcoming you.`,
+    PAYMENT_RECEIVED: `We have received your payment for booking ${esc(p.bookingReference)}. Your remaining balance is ${esc(p.remainingFormatted)}.`,
+    PAYMENT_FAILED: `We could not confirm your payment for booking ${esc(p.bookingReference)}. Please try again or contact our team.`,
+    BALANCE_REMINDER: `This is a reminder that booking ${esc(p.bookingReference)} has an outstanding balance of ${esc(p.balanceFormatted)}.`,
+    ITINERARY_UPDATED: `Your Rose Safaris Africa itinerary has been updated. Please review the latest itinerary details.`,
+    EMAIL_VERIFICATION: `Please verify your Rose Safaris Africa email address: ${esc(p.verificationUrl)}`,
+    PASSWORD_RESET: `Use this secure link to reset your Rose Safaris Africa password: ${esc(p.resetUrl)}`,
+  };
+  const message = lines[n.type] || "There is an update to your Rose Safaris Africa booking.";
+  return {
+    html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${name},</p><p>${message}</p><p>Regards,<br>Rose Safaris Africa</p></div>`,
+    text: `Dear ${n.recipientName || "there"},\\n\\n${message}\\n\\nRose Safaris Africa`,
+  };
+}
+
+export async function queueBalanceReminders() {
+  const bookings = await db.booking.findMany({
+    where: { status: { in: ["PENDING", "CONFIRMED"] }, balanceMinor: { gt: 0 } },
+    include: { customer: true },
+  });
+  const today = new Date().toISOString().slice(0, 10);
+  for (const booking of bookings) {
+    const dedupeKey = `BALANCE_REMINDER:${booking.id}:${today}`;
+    await queueNotification({
+      type: "BALANCE_REMINDER",
+      recipientEmail: booking.customer.email,
+      recipientName: booking.customer.name,
+      subject: "Rose Safaris Africa payment reminder",
+      payload: { bookingReference: booking.reference, balanceFormatted: `${booking.currency} ${(booking.balanceMinor / 100).toFixed(2)}` },
+      dedupeKey,
+    }).catch((error) => {
+      if (!(error instanceof Error) || !error.message.includes("Unique constraint")) throw error;
+    });
+  }
+}
+
+export async function processPendingNotifications(limit = 25) {
+  const notifications = await db.notification.findMany({
+    where: { status: "PENDING", attempts: { lt: 5 } },
+    orderBy: { createdAt: "asc" },
+    take: limit,
+  });
+  let sent = 0;
+  for (const notification of notifications) {
+    try {
+      const rendered = render(notification);
+      await sendEmail({ to: notification.recipientEmail, subject: notification.subject, ...rendered });
+      await db.notification.update({ where: { id: notification.id }, data: { status: "SENT", sentAt: new Date(), attempts: { increment: 1 } } });
+      sent++;
+    } catch (error) {
+      await db.notification.update({
+        where: { id: notification.id },
+        data: { attempts: { increment: 1 }, lastError: error instanceof Error ? error.message : "EMAIL_SEND_FAILED" },
+      });
+    }
+  }
+  return { processed: notifications.length, sent };
+}

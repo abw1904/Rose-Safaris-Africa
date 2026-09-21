@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
+import { writeAuditLog } from "@/lib/audit";
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -66,6 +67,7 @@ export async function POST(request: Request) {
     });
 
     await prisma.journeyEnquiry.update({ where: { id: enquiryId }, data: { status: "QUOTED" } });
+    await writeAuditLog({ actorUserId: auth.session?.user.id, action: "QUOTE_CREATED", entityType: "Quote", entityId: quote.id, metadata: { enquiryId, totalMinor, currency } });
     return NextResponse.json({ quote }, { status: 201 });
   } catch (error) {
     console.error("Quote creation error", error);

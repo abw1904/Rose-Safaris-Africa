@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
+import { writeAuditLog } from "@/lib/audit";
 
 function reference() {
   return `RSA-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
       return created;
     });
 
+    await writeAuditLog({ actorUserId: auth.session?.user.id, action: "BOOKING_CREATED", entityType: "Booking", entityId: booking.id, metadata: { quoteId: booking.quoteId, reference: booking.reference } });
     return NextResponse.json({ booking }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";

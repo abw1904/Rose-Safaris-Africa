@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { settlePayment } from "@/lib/payment-settlement";
+import { queueNotification } from "@/lib/notifications";
 
 export async function GET(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -73,8 +74,10 @@ export async function GET(request: Request) {
                 },
               });
             }, { isolationLevel: "Serializable" });
+            await queueNotification({ type: "PAYMENT_RECEIVED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Payment received by Rose Safaris Africa", payload: { bookingReference: payment.booking.reference, remainingFormatted: `${payment.currency} ${(payment.booking.balanceMinor / 100).toFixed(2)}` }, dedupeKey: `PAYMENT_RECEIVED:${payment.id}` });
           } else if (["failed", "abandoned", "reversed"].includes(String(gateway.status))) {
             await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
+            await queueNotification({ type: "PAYMENT_FAILED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Rose Safaris Africa payment update", payload: { bookingReference: payment.booking.reference }, dedupeKey: `PAYMENT_FAILED:${payment.id}` });
           }
         }
       }
