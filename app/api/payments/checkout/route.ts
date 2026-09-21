@@ -44,34 +44,19 @@ export async function POST(request: Request) {
     }
 
     const reference = makeReference();
-    const callbackUrl = process.env.PAYSTACK_CALLBACK_URL || undefined;
 
-    const response = await fetch("https://api.paystack.co/transaction/initialize", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${secret}`,
-        "Content-Type": "application/json",
+    const pending = await prisma.payment.findFirst({
+      where: {
+        bookingId: booking.id,
+        provider: "PAYSTACK",
+        status: "PENDING",
       },
-      body: JSON.stringify({
-        amount: amountMinor,
-        email: session.user.email,
-        currency: booking.currency,
-        reference,
-        callback_url: callbackUrl,
-        metadata: JSON.stringify({
-          bookingId: booking.id,
-          bookingReference: booking.reference,
-          custom_fields: [
-            { display_name: "Booking reference", variable_name: "booking_reference", value: booking.reference },
-          ],
-        }),
-      }),
     });
-
-    const data = await response.json();
-    if (!response.ok || !data?.status || !data?.data?.authorization_url) {
-      console.error("Paystack initialization failed", data);
-      return NextResponse.json({ error: "Unable to start payment." }, { status: 502 });
+    if (pending) {
+      return NextResponse.json(
+        { error: "A payment is already in progress for this booking. Complete it or wait for it to expire before starting another." },
+        { status: 409 },
+      );
     }
 
     await prisma.payment.create({
@@ -85,6 +70,43 @@ export async function POST(request: Request) {
         transactionId: reference,
       },
     });
+
+    try {
+      const callbackUrl = process.env.PAYSTACK_CALLBACK_URL || undefined;
+      const response = await fetch("https://api.paystack.co/transaction/initialize", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${secret}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          amount: amountMinor,
+          email: session.user.email,
+          currency: booking.currency,
+          reference,
+          callback_url: callbackUrl,
+          metadata: JSON.stringify({
+            bookingId: booking.id,
+            bookingReference: booking.reference,
+            custom_fields: [
+              { display_name: "Booking reference", variable_name: "booking_reference", value: booking.reference },
+            ],
+          }),
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data?.status || !data?.data?.authorization_url) {
+        await prisma.payment.update({ where: { transactionId: reference }, data: { status: "FAILED" } });
+        console.error("Paystack initialization failed", data);
+        return NextResponse.json({ error: "Unable to start payment." }, { status: 502 });
+      }
+
+      return NextResponse.json({ authorizationUrl: data.data.authorization_url, reference });
+    } catch (error) {
+      await prisma.payment.update({ where: { transactionId: reference }, data: { status: "FAILED" } }).catch(() => undefined);
+      throw error;
+    }
 
     return NextResponse.json({ authorizationUrl: data.data.authorization_url, reference });
   } catch (error) {
