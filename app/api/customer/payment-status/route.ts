@@ -20,34 +20,79 @@ export async function GET(request: Request) {
         transactionId: reference,
         booking: { customer: { email: session.user.email } },
       },
-      select: {
-        amountMinor: true,
-        currency: true,
-        status: true,
-        receivedAt: true,
-        booking: {
-          select: {
-            reference: true,
-            balanceMinor: true,
-            status: true,
-          },
-        },
-      },
+      include: { booking: true },
     });
 
-    if (!payment) {
-      return NextResponse.json({ error: "Payment not found." }, { status: 404 });
+    if (!payment) return NextResponse.json({ error: "Payment not found." }, { status: 404 });
+
+    if (payment.status === "PENDING" && payment.provider === "PAYSTACK") {
+      const secret = process.env.PAYSTACK_SECRET_KEY;
+      if (secret) {
+        const verifyResponse = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
+          headers: { Authorization: `Bearer ${secret}` },
+          cache: "no-store",
+        });
+        const verifyData = await verifyResponse.json();
+
+        if (verifyResponse.ok && verifyData?.status && verifyData?.data?.reference === reference) {
+          const gateway = verifyData.data;
+          const successful = gateway.status === "success";
+          const amountMatches = Number(gateway.amount) === payment.amountMinor;
+          const currencyMatches = String(gateway.currency).toUpperCase() === payment.currency.toUpperCase();
+
+          if (successful && amountMatches && currencyMatches) {
+            await prisma.$transaction(async (tx) => {
+              const current = await tx.payment.findUnique({ where: { id: payment.id } });
+              if (!current || current.status !== "PENDING") return;
+
+              const paid = await tx.payment.aggregate({
+                where: { bookingId: current.bookingId, status: "PAID", id: { not: current.id } },
+                _sum: { amountMinor: true },
+              });
+              const paidMinor = paid._sum.amountMinor ?? 0;
+              const booking = await tx.booking.findUnique({ where: { id: current.bookingId } });
+              if (!booking || paidMinor + current.amountMinor > booking.totalMinor) return;
+
+              await tx.payment.update({
+                where: { id: current.id },
+                data: { status: "PAID", receivedAt: gateway.paid_at ? new Date(gateway.paid_at) : new Date() },
+              });
+
+              const nextPaid = paidMinor + current.amountMinor;
+              await tx.booking.update({
+                where: { id: current.bookingId },
+                data: {
+                  balanceMinor: Math.max(booking.totalMinor - nextPaid, 0),
+                  status: nextPaid >= booking.totalMinor ? "CONFIRMED" : "PENDING",
+                },
+              });
+            });
+          } else if (["failed", "abandoned", "reversed"].includes(String(gateway.status))) {
+            await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
+          }
+        }
+      }
     }
+
+    const current = await prisma.payment.findUnique({
+      where: { id: payment.id },
+      include: { booking: { select: { reference: true, balanceMinor: true, status: true } } },
+    });
 
     return NextResponse.json({
       payment: {
-        amountMinor: payment.amountMinor,
-        currency: payment.currency,
-        status: payment.status,
-        receivedAt: payment.receivedAt,
+        amountMinor: current?.amountMinor ?? payment.amountMinor,
+        currency: current?.currency ?? payment.currency,
+        status: current?.status ?? payment.status,
+        receivedAt: current?.receivedAt ?? payment.receivedAt,
       },
-      booking: payment.booking,
+      booking: current?.booking ?? {
+        reference: payment.booking.reference,
+        balanceMinor: payment.booking.balanceMinor,
+        status: payment.booking.status,
+      },
     });
+
   } catch (error) {
     console.error("Customer payment status error", error);
     return NextResponse.json({ error: "Unable to load payment status." }, { status: 500 });
