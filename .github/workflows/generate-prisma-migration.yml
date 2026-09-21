@@ -1,6 +1,12 @@
 name: Generate Prisma migration
 
 on:
+  push:
+    branches: ["main"]
+    paths:
+      - "package.json"
+      - "prisma/schema.prisma"
+      - ".github/workflows/generate-prisma-migration.yml"
   workflow_dispatch:
 
 permissions:
