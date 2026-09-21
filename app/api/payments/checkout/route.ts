@@ -61,6 +61,9 @@ export async function POST(request: Request) {
         metadata: JSON.stringify({
           bookingId: booking.id,
           bookingReference: booking.reference,
+          custom_fields: [
+            { display_name: "Booking reference", variable_name: "booking_reference", value: booking.reference },
+          ],
         }),
       }),
     });
