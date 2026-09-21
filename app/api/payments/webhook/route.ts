@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     const result = await prisma.$transaction(async (tx) => {
       const pending = await tx.payment.findUnique({ where: { transactionId: reference } });
       if (!pending) throw new Error("PAYMENT_NOT_FOUND");
-      if (pending.status === "PAID") return { duplicate: true };
+      if (pending.status === "PAID") return { duplicate: true, remainingMinor: 0, paymentId: null, bookingId: null, fullyPaid: false };
       if (pending.provider !== "PAYSTACK") throw new Error("PROVIDER_MISMATCH");
       if (pending.amountMinor !== amountMinor || pending.currency.toUpperCase() !== currency) throw new Error("PAYMENT_MISMATCH");
 
