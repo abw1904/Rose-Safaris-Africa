@@ -3,12 +3,34 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     const { id } = await context.params;
-    const quote = await prisma.quote.update({ where: { id }, data: { status: "ACCEPTED" } });
-    return NextResponse.json({ quote });
+    const result = await prisma.$transaction(async (tx) => {
+      const quote = await tx.quote.findUnique({ where: { id } });
+      if (!quote) throw new Error("QUOTE_NOT_FOUND");
+      if (quote.status === "EXPIRED" || quote.status === "DECLINED") throw new Error("QUOTE_NOT_ACCEPTABLE");
+      if (quote.expiresAt && quote.expiresAt.getTime() <= Date.now()) {
+        await tx.quote.update({ where: { id }, data: { status: "EXPIRED" } });
+        throw new Error("QUOTE_EXPIRED");
+      }
+      const accepted = await tx.quote.updateMany({
+        where: { id, status: { in: ["DRAFT", "SENT"] } },
+        data: { status: "ACCEPTED" },
+      });
+      if (accepted.count !== 1) {
+        const current = await tx.quote.findUnique({ where: { id } });
+        if (current?.status === "ACCEPTED") return current;
+        throw new Error("QUOTE_STATE_CHANGED");
+      }
+      return tx.quote.findUniqueOrThrow({ where: { id } });
+    });
+    return NextResponse.json({ quote: result });
   } catch (error) {
-    console.error("Quote acceptance error", error);
-    return NextResponse.json({ error: "Unable to accept quote." }, { status: 500 });
+    const message = error instanceof Error ? error.message : "";
+    const status = message === "QUOTE_NOT_FOUND" ? 404 : message === "QUOTE_EXPIRED" || message === "QUOTE_NOT_ACCEPTABLE" || message === "QUOTE_STATE_CHANGED" ? 409 : 500;
+    return NextResponse.json({ error: message === "QUOTE_NOT_FOUND" ? "Quote not found." : message === "QUOTE_EXPIRED" ? "This quote has expired." : message === "QUOTE_NOT_ACCEPTABLE" ? "This quote cannot be accepted." : "Unable to accept quote." }, { status });
   }
 }
