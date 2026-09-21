@@ -1,68 +1,41 @@
-import { describe, expect, it } from "node:test";
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
 import { settlePayment } from "./payment-settlement";
 
 describe("settlePayment", () => {
   it("calculates the remaining balance for a partial payment", () => {
-    expect(
-      settlePayment({
-        bookingTotalMinor: 300000,
-        alreadyPaidMinor: 100000,
-        incomingAmountMinor: 50000,
-      }),
-    ).toEqual({
-      nextPaidMinor: 150000,
-      remainingMinor: 150000,
-      fullyPaid: false,
-    });
+    assert.deepStrictEqual(
+      settlePayment({ bookingTotalMinor: 300000, alreadyPaidMinor: 100000, incomingAmountMinor: 50000 }),
+      { nextPaidMinor: 150000, remainingMinor: 150000, fullyPaid: false },
+    );
   });
 
   it("marks a booking fully paid when the payment reaches the total", () => {
-    expect(
-      settlePayment({
-        bookingTotalMinor: 300000,
-        alreadyPaidMinor: 200000,
-        incomingAmountMinor: 100000,
-      }),
-    ).toEqual({
-      nextPaidMinor: 300000,
-      remainingMinor: 0,
-      fullyPaid: true,
-    });
+    assert.deepStrictEqual(
+      settlePayment({ bookingTotalMinor: 300000, alreadyPaidMinor: 200000, incomingAmountMinor: 100000 }),
+      { nextPaidMinor: 300000, remainingMinor: 0, fullyPaid: true },
+    );
   });
 
   it("rejects overpayment", () => {
-    expect(() =>
-      settlePayment({
-        bookingTotalMinor: 300000,
-        alreadyPaidMinor: 250000,
-        incomingAmountMinor: 50001,
-      }),
-    ).toThrow("OVERPAYMENT");
+    assert.throws(
+      () => settlePayment({ bookingTotalMinor: 300000, alreadyPaidMinor: 250000, incomingAmountMinor: 50001 }),
+      /OVERPAYMENT/,
+    );
   });
 
   it("rejects invalid amounts", () => {
-    expect(() =>
-      settlePayment({
-        bookingTotalMinor: 0,
-        alreadyPaidMinor: 0,
-        incomingAmountMinor: 100,
-      }),
-    ).toThrow("INVALID_BOOKING_TOTAL");
-
-    expect(() =>
-      settlePayment({
-        bookingTotalMinor: 1000,
-        alreadyPaidMinor: -1,
-        incomingAmountMinor: 100,
-      }),
-    ).toThrow("INVALID_PAID_TOTAL");
-
-    expect(() =>
-      settlePayment({
-        bookingTotalMinor: 1000,
-        alreadyPaidMinor: 0,
-        incomingAmountMinor: 0,
-      }),
-    ).toThrow("INVALID_PAYMENT_AMOUNT");
+    assert.throws(
+      () => settlePayment({ bookingTotalMinor: 0, alreadyPaidMinor: 0, incomingAmountMinor: 100 }),
+      /INVALID_BOOKING_TOTAL/,
+    );
+    assert.throws(
+      () => settlePayment({ bookingTotalMinor: 1000, alreadyPaidMinor: -1, incomingAmountMinor: 100 }),
+      /INVALID_PAID_TOTAL/,
+    );
+    assert.throws(
+      () => settlePayment({ bookingTotalMinor: 1000, alreadyPaidMinor: 0, incomingAmountMinor: 0 }),
+      /INVALID_PAYMENT_AMOUNT/,
+    );
   });
 });
