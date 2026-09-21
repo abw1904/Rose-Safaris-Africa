@@ -1,4 +1,5 @@
-import { prisma } from "@/lib/prisma";
+import { prisma, Prisma } from "@prisma/client";
+import { prisma as db } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 
 export type NotificationType =
@@ -18,10 +19,10 @@ export async function queueNotification(input: {
   recipientEmail: string;
   recipientName?: string;
   subject: string;
-  payload: Record<string, unknown>;
+  payload: Prisma.InputJsonValue;
   dedupeKey?: string;
 }) {
-  return prisma.notification.create({
+  return db.notification.create({
     data: {
       dedupeKey: input.dedupeKey,
       type: input.type,
@@ -60,7 +61,7 @@ function render(n: { type: string; recipientName: string | null; subject: string
 }
 
 export async function queueBalanceReminders() {
-  const bookings = await prisma.booking.findMany({
+  const bookings = await db.booking.findMany({
     where: { status: { in: ["PENDING", "CONFIRMED"] }, balanceMinor: { gt: 0 } },
     include: { customer: true },
   });
@@ -81,7 +82,7 @@ export async function queueBalanceReminders() {
 }
 
 export async function processPendingNotifications(limit = 25) {
-  const notifications = await prisma.notification.findMany({
+  const notifications = await db.notification.findMany({
     where: { status: "PENDING", attempts: { lt: 5 } },
     orderBy: { createdAt: "asc" },
     take: limit,
@@ -91,10 +92,10 @@ export async function processPendingNotifications(limit = 25) {
     try {
       const rendered = render(notification);
       await sendEmail({ to: notification.recipientEmail, subject: notification.subject, ...rendered });
-      await prisma.notification.update({ where: { id: notification.id }, data: { status: "SENT", sentAt: new Date(), attempts: { increment: 1 } } });
+      await db.notification.update({ where: { id: notification.id }, data: { status: "SENT", sentAt: new Date(), attempts: { increment: 1 } } });
       sent++;
     } catch (error) {
-      await prisma.notification.update({
+      await db.notification.update({
         where: { id: notification.id },
         data: { attempts: { increment: 1 }, lastError: error instanceof Error ? error.message : "EMAIL_SEND_FAILED" },
       });
