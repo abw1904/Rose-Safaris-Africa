@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 
 export async function GET() {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
   try {
     const payments = await prisma.payment.findMany({
       include: { booking: { include: { customer: true } } },
@@ -16,6 +18,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
   try {
     const body = await request.json();
     const bookingId = typeof body.bookingId === "string" ? body.bookingId : "";
@@ -42,12 +46,7 @@ export async function POST(request: Request) {
 
     const payment = await prisma.payment.create({
       data: {
-        bookingId,
-        amountMinor,
-        currency: booking.currency,
-        method,
-        status,
-        transactionId,
+        bookingId, amountMinor, currency: booking.currency, method, status, transactionId,
         receivedAt: status === "PAID" ? new Date() : undefined,
       },
     });
@@ -56,10 +55,7 @@ export async function POST(request: Request) {
     const remaining = Math.max(booking.totalMinor - newPaid, 0);
     await prisma.booking.update({
       where: { id: bookingId },
-      data: {
-        balanceMinor: remaining,
-        status: newPaid >= booking.totalMinor ? "CONFIRMED" : booking.status,
-      },
+      data: { balanceMinor: remaining, status: newPaid >= booking.totalMinor ? "CONFIRMED" : booking.status },
     });
 
     return NextResponse.json({ payment, paidMinor: newPaid, remainingMinor: remaining }, { status: 201 });
