@@ -59,6 +59,22 @@ enum SupplierCostStatus {
   CANCELLED
 }
 
+
+enum OperationAssignmentType {
+  TRANSPORT
+  DRIVER
+  ACCOMMODATION
+  ACTIVITY
+  OTHER
+}
+
+enum OperationAssignmentStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
 enum TravelStyle {
   LUXURY
   COMFORT
@@ -145,6 +161,7 @@ model Booking {
   quote         Quote            @relation(fields: [quoteId], references: [id])
   payments      Payment[]
   supplierCosts SupplierCost[]
+  assignments  BookingAssignment[]
   itinerary     Itinerary?
 
   @@index([customerId])
@@ -184,6 +201,7 @@ model Supplier {
   accommodations Accommodation[]
   activities   Activity[]
   supplierCosts SupplierCost[]
+  assignments  BookingAssignment[]
 }
 
 model Vehicle {
@@ -195,6 +213,7 @@ model Vehicle {
   active     Boolean  @default(true)
 
   supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  assignments BookingAssignment[]
   @@index([supplierId])
 }
 
@@ -206,6 +225,7 @@ model Driver {
   active     Boolean @default(true)
 
   supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  assignments BookingAssignment[]
   @@index([supplierId])
 }
 
@@ -218,6 +238,7 @@ model Accommodation {
   active     Boolean @default(true)
 
   supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  assignments BookingAssignment[]
   @@index([supplierId])
 }
 
@@ -230,6 +251,7 @@ model Activity {
   active     Boolean @default(true)
 
   supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  assignments BookingAssignment[]
   @@index([supplierId])
 }
 
@@ -247,6 +269,37 @@ model SupplierCost {
 
   booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   supplier Supplier @relation(fields: [supplierId], references: [id])
+  assignments BookingAssignment[]
+
+  @@index([bookingId])
+  @@index([supplierId])
+  @@index([status])
+}
+
+
+model BookingAssignment {
+  id              String                    @id @default(cuid())
+  bookingId       String
+  supplierId      String?
+  vehicleId       String?
+  driverId        String?
+  accommodationId String?
+  activityId      String?
+  type            OperationAssignmentType
+  status          OperationAssignmentStatus @default(REQUESTED)
+  title           String
+  notes           String?
+  startDate       DateTime?
+  endDate         DateTime?
+  createdAt       DateTime                  @default(now())
+  updatedAt       DateTime                  @updatedAt
+
+  booking       Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  supplier      Supplier?      @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  vehicle       Vehicle?       @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  driver        Driver?        @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  accommodation Accommodation? @relation(fields: [accommodationId], references: [id], onDelete: SetNull)
+  activity      Activity?      @relation(fields: [activityId], references: [id], onDelete: SetNull)
 
   @@index([bookingId])
   @@index([supplierId])
