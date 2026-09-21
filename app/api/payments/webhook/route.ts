@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 
     const reference = typeof body?.data?.reference === "string" ? body.data.reference : "";
     const amountMinor = Number(body?.data?.amount);
-    const currency = typeof body?.data?.currency === "string" ? body.data.currency : "";
+    const currency = typeof body?.data?.currency === "string" ? body.data.currency.toUpperCase() : "";
     if (!reference || !Number.isInteger(amountMinor) || amountMinor <= 0 || !currency) {
       return NextResponse.json({ error: "Invalid payment event." }, { status: 400 });
     }
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       if (!pending) throw new Error("PAYMENT_NOT_FOUND");
       if (pending.status === "PAID") return { duplicate: true };
       if (pending.provider !== "PAYSTACK") throw new Error("PROVIDER_MISMATCH");
-      if (pending.amountMinor !== amountMinor || pending.currency !== currency) throw new Error("PAYMENT_MISMATCH");
+      if (pending.amountMinor !== amountMinor || pending.currency.toUpperCase() !== currency) throw new Error("PAYMENT_MISMATCH");
 
       const booking = await tx.booking.findUnique({ where: { id: pending.bookingId } });
       if (!booking) throw new Error("BOOKING_NOT_FOUND");
