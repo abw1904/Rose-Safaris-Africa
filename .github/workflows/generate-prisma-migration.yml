@@ -31,11 +31,11 @@ jobs:
         run: |
           if [ -f prisma/migrations/0_init/migration.sql ]; then
             echo "Initial migration already exists; leaving it unchanged."
-            exit 0
+          else
+            mkdir -p prisma/migrations/0_init
+            npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/0_init/migration.sql
+            test -s prisma/migrations/0_init/migration.sql
           fi
-          mkdir -p prisma/migrations/0_init
-          npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script > prisma/migrations/0_init/migration.sql
-          test -s prisma/migrations/0_init/migration.sql
 
       - name: Commit migration and lockfile
         run: |
