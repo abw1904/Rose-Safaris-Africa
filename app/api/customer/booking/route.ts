@@ -1,18 +1,16 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { headers } from "next/headers";
 
-export async function POST(request: Request) {
+export async function POST() {
   try {
-    const body = await request.json();
-    const reference = typeof body.reference === "string" ? body.reference.trim().toUpperCase() : "";
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-
-    if (!reference || !email) {
-      return NextResponse.json({ error: "Booking reference and email are required." }, { status: 400 });
-    }
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session) return NextResponse.json({ error: "Please sign in to view your booking." }, { status: 401 });
 
     const booking = await prisma.booking.findFirst({
-      where: { reference, customer: { email } },
+      where: { customer: { email: session.user.email } },
+      orderBy: { createdAt: "desc" },
       select: {
         reference: true,
         currency: true,
@@ -41,8 +39,7 @@ export async function POST(request: Request) {
       },
     });
 
-    if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
-
+    if (!booking) return NextResponse.json({ error: "No booking is associated with this account yet." }, { status: 404 });
     return NextResponse.json({ booking });
   } catch (error) {
     console.error("Customer booking lookup error", error);
