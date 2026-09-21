@@ -108,7 +108,6 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    return NextResponse.json({ authorizationUrl: data.data.authorization_url, reference });
   } catch (error) {
     console.error("Checkout initialization error", error);
     return NextResponse.json({ error: "Unable to start payment." }, { status: 500 });
