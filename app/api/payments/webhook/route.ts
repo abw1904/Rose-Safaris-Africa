@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { settlePayment } from "@/lib/payment-settlement";
+import { writeAuditLog } from "@/lib/audit";
 
 function validSignature(payload: string, signature: string | null) {
   const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
         },
       });
 
+      await writeAuditLog({ action: "PAYMENT_RECEIVED", entityType: "Payment", entityId: pending.id, metadata: { bookingId: booking.id, amountMinor, currency, reference } });
       return { duplicate: false, remainingMinor: settlement.remainingMinor };
     }, { isolationLevel: "Serializable" });
 
