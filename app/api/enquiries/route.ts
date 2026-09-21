@@ -5,7 +5,6 @@ import { requireAdmin } from "@/lib/require-admin";
 export async function GET() {
   const auth = await requireAdmin();
   if (auth.response) return auth.response;
-
   try {
     const enquiries = await prisma.journeyEnquiry.findMany({
       include: { customer: true, quotes: true },
