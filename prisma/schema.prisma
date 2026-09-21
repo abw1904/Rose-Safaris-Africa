@@ -44,6 +44,14 @@ enum PaymentMethod {
   BANK_TRANSFER
 }
 
+enum PaymentProvider {
+  MANUAL
+  PAYSTACK
+  PESAPAL
+  FLUTTERWAVE
+  INTASEND
+}
+
 enum SupplierCostStatus {
   ESTIMATED
   CONFIRMED
@@ -149,8 +157,9 @@ model Payment {
   amountMinor   Int
   currency      String
   method        PaymentMethod
+  provider      PaymentProvider @default(MANUAL)
   status        PaymentStatus @default(PENDING)
-  transactionId String?
+  transactionId String? @unique
   receivedAt    DateTime?
   createdAt     DateTime      @default(now())
 
