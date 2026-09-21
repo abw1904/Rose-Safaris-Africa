@@ -45,41 +45,44 @@ export async function POST(request: Request) {
 
     const reference = makeReference();
 
-    const pending = await prisma.payment.findFirst({
-      where: {
-        bookingId: booking.id,
-        provider: "PAYSTACK",
-        status: "PENDING",
-      },
-    });
-    if (pending) {
-      return NextResponse.json(
-        { error: "A payment is already in progress for this booking. Complete it or wait for it to expire before starting another." },
-        { status: 409 },
-      );
-    }
-
     try {
-      await prisma.payment.create({
-        data: {
-          bookingId: booking.id,
-          amountMinor,
-          currency: booking.currency,
-          method: "CARD",
-          provider: "PAYSTACK",
-          status: "PENDING",
-          transactionId: reference,
-        },
-      });
+      await prisma.$transaction(async (tx) => {
+        const lockedBooking = await tx.booking.update({
+          where: { id: booking.id },
+          data: { balanceMinor: booking.balanceMinor },
+        });
+
+        if (lockedBooking.status === "CANCELLED" || lockedBooking.balanceMinor <= 0) {
+          throw new Error("BOOKING_NOT_PAYABLE");
+        }
+
+        const pending = await tx.payment.findFirst({
+          where: { bookingId: booking.id, provider: "PAYSTACK", status: "PENDING" },
+        });
+        if (pending) throw new Error("PAYMENT_IN_PROGRESS");
+
+        await tx.payment.create({
+          data: {
+            bookingId: booking.id,
+            amountMinor,
+            currency: booking.currency,
+            method: "CARD",
+            provider: "PAYSTACK",
+            status: "PENDING",
+            transactionId: reference,
+          },
+        });
+      }, { isolationLevel: "Serializable" });
     } catch (error) {
-      const code = typeof error === "object" && error !== null && "code" in error
-        ? (error as { code?: string }).code
-        : undefined;
-      if (code === "P2002") {
+      const message = error instanceof Error ? error.message : "";
+      if (message === "PAYMENT_IN_PROGRESS") {
         return NextResponse.json(
-          { error: "A payment is already being started for this booking. Please wait and try again." },
+          { error: "A payment is already in progress for this booking. Complete it or wait for it to expire before starting another." },
           { status: 409 },
         );
+      }
+      if (message === "BOOKING_NOT_PAYABLE") {
+        return NextResponse.json({ error: "This booking is no longer available for payment." }, { status: 409 });
       }
       throw error;
     }
