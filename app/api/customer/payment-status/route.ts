@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { settlePayment } from "@/lib/payment-settlement";
 
 export async function GET(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -51,22 +52,27 @@ export async function GET(request: Request) {
               });
               const paidMinor = paid._sum.amountMinor ?? 0;
               const booking = await tx.booking.findUnique({ where: { id: current.bookingId } });
-              if (!booking || paidMinor + current.amountMinor > booking.totalMinor) return;
+              if (!booking) throw new Error("BOOKING_NOT_FOUND");
+
+              const settlement = settlePayment({
+                bookingTotalMinor: booking.totalMinor,
+                alreadyPaidMinor: paidMinor,
+                incomingAmountMinor: current.amountMinor,
+              });
 
               await tx.payment.update({
                 where: { id: current.id },
                 data: { status: "PAID", receivedAt: gateway.paid_at ? new Date(gateway.paid_at) : new Date() },
               });
 
-              const nextPaid = paidMinor + current.amountMinor;
               await tx.booking.update({
                 where: { id: current.bookingId },
                 data: {
-                  balanceMinor: Math.max(booking.totalMinor - nextPaid, 0),
-                  status: nextPaid >= booking.totalMinor ? "CONFIRMED" : "PENDING",
+                  balanceMinor: settlement.remainingMinor,
+                  status: settlement.fullyPaid ? "CONFIRMED" : "PENDING",
                 },
               });
-            });
+            }, { isolationLevel: "Serializable" });
           } else if (["failed", "abandoned", "reversed"].includes(String(gateway.status))) {
             await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
           }
@@ -92,8 +98,11 @@ export async function GET(request: Request) {
         status: payment.booking.status,
       },
     });
-
   } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "BOOKING_NOT_FOUND" || message === "OVERPAYMENT") {
+      return NextResponse.json({ error: "Payment could not be reconciled safely." }, { status: 409 });
+    }
     console.error("Customer payment status error", error);
     return NextResponse.json({ error: "Unable to load payment status." }, { status: 500 });
   }
