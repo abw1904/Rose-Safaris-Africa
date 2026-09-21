@@ -126,8 +126,8 @@ export async function POST(request: Request) {
 
       return NextResponse.json({ authorizationUrl: data.data.authorization_url, reference });
     } catch (error) {
-      await prisma.payment.update({ where: { transactionId: reference }, data: { status: "FAILED" } }).catch(() => undefined);
-      throw error;
+      console.error("Paystack network error; leaving payment pending for reconciliation", error);
+      return NextResponse.json({ error: "Payment gateway did not respond. Your payment is still being reconciled; please check your payment status shortly.", reference }, { status: 502 });
     }
 
   } catch (error) {
