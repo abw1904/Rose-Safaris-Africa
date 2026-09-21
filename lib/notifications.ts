@@ -47,8 +47,8 @@ function render(n: { type: string; recipientName: string | null; subject: string
     PAYMENT_FAILED: `We could not confirm your payment for booking ${esc(p.bookingReference)}. Please try again or contact our team.`,
     BALANCE_REMINDER: `This is a reminder that booking ${esc(p.bookingReference)} has an outstanding balance of ${esc(p.balanceFormatted)}.`,
     ITINERARY_UPDATED: `Your Rose Safaris Africa itinerary has been updated. Please review the latest itinerary details.`,
-    EMAIL_VERIFICATION: `Please verify your Rose Safaris Africa email address using the link provided.`,
-    PASSWORD_RESET: `Use the password-reset link in this email to set a new Rose Safaris Africa password.`,
+    EMAIL_VERIFICATION: `Please verify your Rose Safaris Africa email address: ${esc(p.verificationUrl)}`,
+    PASSWORD_RESET: `Use this secure link to reset your Rose Safaris Africa password: ${esc(p.resetUrl)}`,
   };
   const message = lines[n.type] || "There is an update to your Rose Safaris Africa booking.";
   return {
