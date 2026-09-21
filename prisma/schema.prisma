@@ -1,0 +1,267 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EnquiryStatus {
+  NEW
+  REVIEWING
+  QUOTED
+  CONVERTED
+  CLOSED
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  EXPIRED
+  DECLINED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentMethod {
+  CARD
+  BANK_TRANSFER
+}
+
+enum SupplierCostStatus {
+  ESTIMATED
+  CONFIRMED
+  PAID
+  CANCELLED
+}
+
+enum TravelStyle {
+  LUXURY
+  COMFORT
+  ADVENTURE
+  BUDGET
+  CUSTOM
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  phone     String?
+  country   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  enquiries JourneyEnquiry[]
+  bookings  Booking[]
+}
+
+model JourneyEnquiry {
+  id            String        @id @default(cuid())
+  customerId    String
+  startDate     DateTime?
+  endDate       DateTime?
+  guests        Int?
+  travelStyle   TravelStyle?
+  interests     String[]
+  destinations  String[]
+  notes         String?
+  status        EnquiryStatus @default(NEW)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  quotes   Quote[]
+
+  @@index([customerId])
+  @@index([status])
+}
+
+model Quote {
+  id             String      @id @default(cuid())
+  enquiryId      String
+  currency       String      @default("USD")
+  totalMinor     Int
+  depositMinor   Int
+  balanceMinor   Int
+  depositPercent Int?
+  supplierCostMinor Int      @default(0)
+  grossMarginMinor   Int      @default(0)
+  status         QuoteStatus @default(DRAFT)
+  expiresAt      DateTime?
+  notes          String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  enquiry JourneyEnquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  booking Booking?
+
+  @@index([enquiryId])
+  @@index([status])
+}
+
+model Booking {
+  id             String        @id @default(cuid())
+  reference      String        @unique
+  customerId     String
+  quoteId        String        @unique
+  currency       String        @default("USD")
+  totalMinor     Int
+  depositMinor   Int
+  balanceMinor   Int
+  status         BookingStatus @default(PENDING)
+  travelStart    DateTime?
+  travelEnd      DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  customer      Customer         @relation(fields: [customerId], references: [id])
+  quote         Quote            @relation(fields: [quoteId], references: [id])
+  payments      Payment[]
+  supplierCosts SupplierCost[]
+  itinerary     Itinerary?
+
+  @@index([customerId])
+  @@index([status])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  bookingId     String
+  amountMinor   Int
+  currency      String
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  transactionId String?
+  receivedAt    DateTime?
+  createdAt     DateTime      @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@index([status])
+}
+
+model Supplier {
+  id           String   @id @default(cuid())
+  name         String
+  contactName  String?
+  email        String?
+  phone        String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  vehicles      Vehicle[]
+  drivers       Driver[]
+  accommodations Accommodation[]
+  activities   Activity[]
+  supplierCosts SupplierCost[]
+}
+
+model Vehicle {
+  id         String   @id @default(cuid())
+  supplierId String
+  name       String
+  type       String?
+  capacity   Int?
+  active     Boolean  @default(true)
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  @@index([supplierId])
+}
+
+model Driver {
+  id         String  @id @default(cuid())
+  supplierId String
+  name       String
+  phone      String?
+  active     Boolean @default(true)
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  @@index([supplierId])
+}
+
+model Accommodation {
+  id         String  @id @default(cuid())
+  supplierId String
+  name       String
+  location   String?
+  category   String?
+  active     Boolean @default(true)
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  @@index([supplierId])
+}
+
+model Activity {
+  id         String  @id @default(cuid())
+  supplierId String
+  name       String
+  location   String?
+  description String?
+  active     Boolean @default(true)
+
+  supplier Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  @@index([supplierId])
+}
+
+model SupplierCost {
+  id          String             @id @default(cuid())
+  bookingId   String
+  supplierId  String
+  description String
+  amountMinor Int
+  currency    String
+  status      SupplierCostStatus @default(ESTIMATED)
+  dueDate     DateTime?
+  createdAt   DateTime           @default(now())
+
+  booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+
+  @@index([bookingId])
+  @@index([supplierId])
+}
+
+model Itinerary {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  title     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  days    ItineraryDay[]
+}
+
+model ItineraryDay {
+  id          String   @id @default(cuid())
+  itineraryId String
+  dayNumber   Int
+  date        DateTime?
+  title       String?
+  description String?
+  location    String?
+
+  itinerary Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+
+  @@unique([itineraryId, dayNumber])
+}
