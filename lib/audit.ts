@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export async function writeAuditLog(input: {
@@ -5,7 +6,7 @@ export async function writeAuditLog(input: {
   action: string;
   entityType: string;
   entityId: string;
-  metadata?: Record<string, unknown>;
+  metadata?: Prisma.InputJsonValue;
   ipAddress?: string | null;
 }) {
   try {
