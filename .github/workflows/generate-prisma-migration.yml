@@ -39,7 +39,7 @@ jobs:
 
       - name: Commit migration and lockfile
         run: |
-          if git diff --quiet -- package-lock.json prisma/migrations/0_init/migration.sql; then
+          if git diff --quiet -- package-lock.json prisma/migrations/0_init/migration.sql &&              git diff --cached --quiet -- package-lock.json prisma/migrations/0_init/migration.sql &&              [ -z "$(git ls-files --others --exclude-standard -- package-lock.json prisma/migrations/0_init/migration.sql)" ]; then
             echo "No migration or lockfile changes to commit."
             exit 0
           fi
