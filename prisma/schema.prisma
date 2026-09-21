@@ -243,12 +243,14 @@ model SupplierCost {
   status      SupplierCostStatus @default(ESTIMATED)
   dueDate     DateTime?
   createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
 
   booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   supplier Supplier @relation(fields: [supplierId], references: [id])
 
   @@index([bookingId])
   @@index([supplierId])
+  @@index([status])
 }
 
 model Itinerary {
