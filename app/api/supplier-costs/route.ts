@@ -12,8 +12,9 @@ export async function POST(request: Request) {
     const description = typeof body.description === "string" ? body.description.trim() : "";
     const amountMinor = Number(body.amountMinor);
     const currency = typeof body.currency === "string" ? body.currency.toUpperCase() : "USD";
+    const dueDate = body.dueDate ? new Date(body.dueDate) : null;
 
-    if (!bookingId || !supplierId || !description || !Number.isInteger(amountMinor) || amountMinor < 0) {
+    if (!bookingId || !supplierId || !description || !Number.isInteger(amountMinor) || amountMinor < 0 || (dueDate && Number.isNaN(dueDate.getTime()))) {
       return NextResponse.json({ error: "Booking, supplier, description and a valid amount are required." }, { status: 400 });
     }
 
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     if (currency !== booking.currency) return NextResponse.json({ error: "Supplier cost currency must match the booking currency." }, { status: 400 });
 
     const cost = await prisma.supplierCost.create({
-      data: { bookingId, supplierId, description, amountMinor, currency, status: "ESTIMATED" },
+      data: { bookingId, supplierId, description, amountMinor, currency, status: "ESTIMATED", dueDate },
       include: { supplier: true },
     });
 
