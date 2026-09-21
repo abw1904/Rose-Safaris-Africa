@@ -16,11 +16,12 @@ export default function Account(){
    if(!session) return;
    const reference=new URLSearchParams(window.location.search).get("reference");
    if(!reference) return;
+   const paymentReference=reference;
    let cancelled=false;
    async function check(){
      for(let attempt=0;attempt<6&&!cancelled;attempt++){
        try{
-         const r=await fetch("/api/customer/payment-status?reference="+encodeURIComponent(reference),{cache:"no-store"});
+         const r=await fetch("/api/customer/payment-status?reference="+encodeURIComponent(paymentReference),{cache:"no-store"});
          const d=await r.json();
          if(r.ok){
            if(d.payment?.status==="PAID"){
