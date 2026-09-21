@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { settlePayment } from "@/lib/payment-settlement";
 
 function validSignature(payload: string, signature: string | null) {
   const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -43,7 +44,11 @@ export async function POST(request: Request) {
         _sum: { amountMinor: true },
       });
       const alreadyPaid = paid._sum.amountMinor ?? 0;
-      if (alreadyPaid + amountMinor > booking.totalMinor) throw new Error("OVERPAYMENT");
+      const settlement = settlePayment({
+        bookingTotalMinor: booking.totalMinor,
+        alreadyPaidMinor: alreadyPaid,
+        incomingAmountMinor: amountMinor,
+      });
 
       const receivedAt = new Date();
       await tx.payment.update({
@@ -51,16 +56,15 @@ export async function POST(request: Request) {
         data: { status: "PAID", receivedAt },
       });
 
-      const remaining = Math.max(booking.totalMinor - alreadyPaid - amountMinor, 0);
       await tx.booking.update({
         where: { id: booking.id },
         data: {
-          balanceMinor: remaining,
-          status: alreadyPaid + amountMinor >= booking.totalMinor ? "CONFIRMED" : booking.status,
+          balanceMinor: settlement.remainingMinor,
+          status: settlement.fullyPaid ? "CONFIRMED" : booking.status,
         },
       });
 
-      return { duplicate: false, remainingMinor: remaining };
+      return { duplicate: false, remainingMinor: settlement.remainingMinor };
     }, { isolationLevel: "Serializable" });
 
     return NextResponse.json({ ok: true, ...result });
