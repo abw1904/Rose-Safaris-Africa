@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function Bookings(){return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/admin">← Dashboard</Link></nav><section className="admin-content"><p className="eyebrow dark">OPERATIONS</p><h1>Bookings</h1><div className="empty-state"><span>03</span><h2>No bookings yet</h2><p>Confirmed customer trips, payments and supplier confirmations will appear here.</p></div></section></main>}
