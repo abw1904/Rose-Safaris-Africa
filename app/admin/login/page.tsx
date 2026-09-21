@@ -53,7 +53,7 @@ export default function AdminLogin() {
           </button>
           {error && <p className="form-message">{error}</p>}
         </form>
-        <Link className="text-button" href="/">← Return to website</Link>
+        <Link className="text-button" href="/forgot-password">Forgot password?</Link><Link className="text-button" href="/">← Return to website</Link>
       </section>
     </main>
   );
