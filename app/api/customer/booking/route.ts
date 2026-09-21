@@ -28,6 +28,7 @@ export async function POST() {
       where: { customer: { userId: session.user.id } },
       orderBy: { createdAt: "desc" },
       select: {
+        id: true,
         reference: true,
         currency: true,
         totalMinor: true,
