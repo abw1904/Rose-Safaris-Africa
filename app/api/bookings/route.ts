@@ -25,9 +25,10 @@ export async function POST(request: Request) {
   const auth = await requireAdmin();
   if (auth.response) return auth.response;
 
+  let quoteId = "";
   try {
     const body = await request.json();
-    const quoteId = typeof body.quoteId === "string" ? body.quoteId : "";
+    quoteId = typeof body.quoteId === "string" ? body.quoteId : "";
     if (!quoteId) return NextResponse.json({ error: "Quote ID is required." }, { status: 400 });
 
     const booking = await prisma.$transaction(async (tx) => {
