@@ -7,6 +7,8 @@ function reference() {
 }
 
 export async function GET() {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
   try {
     const bookings = await prisma.booking.findMany({
       include: { customer: true, quote: true, payments: true, supplierCosts: true },
@@ -20,39 +22,61 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     const body = await request.json();
     const quoteId = typeof body.quoteId === "string" ? body.quoteId : "";
     if (!quoteId) return NextResponse.json({ error: "Quote ID is required." }, { status: 400 });
 
-    const quote = await prisma.quote.findUnique({
-      where: { id: quoteId },
-      include: { enquiry: true },
+    const booking = await prisma.$transaction(async (tx) => {
+      const quote = await tx.quote.findUnique({
+        where: { id: quoteId },
+        include: { enquiry: true, booking: true },
+      });
+      if (!quote) throw new Error("QUOTE_NOT_FOUND");
+      if (quote.status !== "ACCEPTED") throw new Error("QUOTE_NOT_ACCEPTED");
+      if (quote.expiresAt && quote.expiresAt.getTime() <= Date.now()) {
+        throw new Error("QUOTE_EXPIRED");
+      }
+      if (quote.booking) return quote.booking;
+
+      const created = await tx.booking.create({
+        data: {
+          reference: reference(),
+          customerId: quote.enquiry.customerId,
+          quoteId: quote.id,
+          currency: quote.currency,
+          totalMinor: quote.totalMinor,
+          depositMinor: quote.depositMinor,
+          balanceMinor: quote.balanceMinor,
+          status: "PENDING",
+          travelStart: quote.enquiry.startDate,
+          travelEnd: quote.enquiry.endDate,
+        },
+      });
+
+      await tx.journeyEnquiry.update({
+        where: { id: quote.enquiryId },
+        data: { status: "CONVERTED" },
+      });
+      return created;
     });
-    if (!quote) return NextResponse.json({ error: "Quote not found." }, { status: 404 });
-    if (quote.status !== "ACCEPTED") return NextResponse.json({ error: "Only accepted quotes can become bookings." }, { status: 400 });
 
-    const existing = await prisma.booking.findUnique({ where: { quoteId } });
-    if (existing) return NextResponse.json({ booking: existing });
-
-    const booking = await prisma.booking.create({
-      data: {
-        reference: reference(),
-        customerId: quote.enquiry.customerId,
-        quoteId: quote.id,
-        currency: quote.currency,
-        totalMinor: quote.totalMinor,
-        depositMinor: quote.depositMinor,
-        balanceMinor: quote.balanceMinor,
-        status: "PENDING",
-        travelStart: quote.enquiry.startDate,
-        travelEnd: quote.enquiry.endDate,
-      },
-    });
-
-    await prisma.journeyEnquiry.update({ where: { id: quote.enquiryId }, data: { status: "CONVERTED" } });
     return NextResponse.json({ booking }, { status: 201 });
   } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "QUOTE_NOT_FOUND") return NextResponse.json({ error: "Quote not found." }, { status: 404 });
+    if (message === "QUOTE_NOT_ACCEPTED") return NextResponse.json({ error: "Only accepted quotes can become bookings." }, { status: 400 });
+    if (message === "QUOTE_EXPIRED") return NextResponse.json({ error: "This quote has expired." }, { status: 409 });
+
+    // A concurrent request may have created the booking first because quoteId is unique.
+    if (typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "P2002") {
+      const existing = await prisma.booking.findUnique({ where: { quoteId } });
+      if (existing) return NextResponse.json({ booking: existing });
+    }
+
     console.error("Booking creation error", error);
     return NextResponse.json({ error: "Unable to create booking." }, { status: 500 });
   }
