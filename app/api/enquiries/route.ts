@@ -1,0 +1,15 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+export async function GET() {
+  try {
+    const enquiries = await prisma.journeyEnquiry.findMany({
+      include: { customer: true, quotes: true },
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json({ enquiries });
+  } catch (error) {
+    console.error("Enquiry list error", error);
+    return NextResponse.json({ error: "Unable to load enquiries." }, { status: 500 });
+  }
+}
