@@ -269,8 +269,6 @@ model SupplierCost {
 
   booking  Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   supplier Supplier @relation(fields: [supplierId], references: [id])
-  assignments BookingAssignment[]
-
   @@index([bookingId])
   @@index([supplierId])
   @@index([status])
