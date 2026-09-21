@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 
 export async function GET() {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
   try {
     const suppliers = await prisma.supplier.findMany({
       include: { _count: { select: { vehicles: true, drivers: true, accommodations: true, activities: true } } },
@@ -16,6 +18,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
   try {
     const body = await request.json();
     const name = typeof body.name === "string" ? body.name.trim() : "";
