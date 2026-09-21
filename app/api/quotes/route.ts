@@ -1,0 +1,62 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+export async function GET() {
+  try {
+    const quotes = await prisma.quote.findMany({
+      include: { enquiry: { include: { customer: true } }, booking: true },
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json({ quotes });
+  } catch (error) {
+    console.error("Quote list error", error);
+    return NextResponse.json({ error: "Unable to load quotes." }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const enquiryId = typeof body.enquiryId === "string" ? body.enquiryId : "";
+    const totalMinor = Number(body.totalMinor);
+    const supplierCostMinor = Number(body.supplierCostMinor ?? 0);
+    const depositPercent = Number(body.depositPercent ?? 50);
+    const currency = typeof body.currency === "string" ? body.currency.toUpperCase() : "USD";
+
+    if (!enquiryId || !Number.isInteger(totalMinor) || totalMinor <= 0) {
+      return NextResponse.json({ error: "Enquiry and a positive total are required." }, { status: 400 });
+    }
+    if (!Number.isInteger(supplierCostMinor) || supplierCostMinor < 0 || !Number.isInteger(depositPercent) || depositPercent < 0 || depositPercent > 100) {
+      return NextResponse.json({ error: "Supplier cost and deposit percentage are invalid." }, { status: 400 });
+    }
+
+    const enquiry = await prisma.journeyEnquiry.findUnique({ where: { id: enquiryId } });
+    if (!enquiry) return NextResponse.json({ error: "Enquiry not found." }, { status: 404 });
+
+    const depositMinor = Math.round(totalMinor * depositPercent / 100);
+    const balanceMinor = totalMinor - depositMinor;
+    const grossMarginMinor = totalMinor - supplierCostMinor;
+
+    const quote = await prisma.quote.create({
+      data: {
+        enquiryId,
+        currency,
+        totalMinor,
+        depositMinor,
+        balanceMinor,
+        depositPercent,
+        supplierCostMinor,
+        grossMarginMinor,
+        status: "DRAFT",
+        expiresAt: body.expiresAt ? new Date(body.expiresAt) : undefined,
+        notes: typeof body.notes === "string" ? body.notes.trim() : undefined,
+      },
+    });
+
+    await prisma.journeyEnquiry.update({ where: { id: enquiryId }, data: { status: "QUOTED" } });
+    return NextResponse.json({ quote }, { status: 201 });
+  } catch (error) {
+    console.error("Quote creation error", error);
+    return NextResponse.json({ error: "Unable to create quote." }, { status: 500 });
+  }
+}
