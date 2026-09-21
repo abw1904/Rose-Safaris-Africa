@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { settlePayment } from "@/lib/payment-settlement";
 import { writeAuditLog } from "@/lib/audit";
+import { queueNotification } from "@/lib/notifications";
 
 function validSignature(payload: string, signature: string | null) {
   const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -65,11 +66,19 @@ export async function POST(request: Request) {
         },
       });
 
-      await writeAuditLog({ action: "PAYMENT_RECEIVED", entityType: "Payment", entityId: pending.id, metadata: { bookingId: booking.id, amountMinor, currency, reference } });
-      return { duplicate: false, remainingMinor: settlement.remainingMinor };
+      return { duplicate: false, remainingMinor: settlement.remainingMinor, paymentId: pending.id, bookingId: booking.id, fullyPaid: settlement.fullyPaid };
     }, { isolationLevel: "Serializable" });
 
-    return NextResponse.json({ ok: true, ...result });
+    if (!result.duplicate && result.paymentId && result.bookingId) {
+      const payment = await prisma.payment.findUnique({ where: { id: result.paymentId }, include: { booking: { include: { customer: true } } } });
+      if (payment) {
+        const remainingFormatted = `${payment.currency} ${(result.remainingMinor / 100).toFixed(2)}`;
+        await queueNotification({ type: "PAYMENT_RECEIVED", recipientEmail: payment.booking.customer.email, recipientName: payment.booking.customer.name, subject: "Payment received by Rose Safaris Africa", payload: { bookingReference: payment.booking.reference, remainingFormatted }, dedupeKey: `PAYMENT_RECEIVED:${payment.id}` });
+        if (result.fullyPaid) await queueNotification({ type: "BOOKING_CONFIRMED", recipientEmail: payment.booking.customer.email, recipientName: payment.booking.customer.name, subject: "Your Rose Safaris Africa booking is confirmed", payload: { bookingReference: payment.booking.reference }, dedupeKey: `BOOKING_CONFIRMED:${payment.booking.id}` });
+        await writeAuditLog({ action: "PAYMENT_RECEIVED", entityType: "Payment", entityId: payment.id, metadata: { bookingId: payment.bookingId, amountMinor, currency, reference } });
+      }
+    }
+    return NextResponse.json({ ok: true, duplicate: result.duplicate, remainingMinor: result.remainingMinor });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message === "PAYMENT_NOT_FOUND") return NextResponse.json({ error: "Payment reference not found." }, { status: 404 });
