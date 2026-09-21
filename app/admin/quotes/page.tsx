@@ -1,44 +1,12 @@
 "use client";
-
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
-type Enquiry = { id: string; customer: { name: string; email: string }; destinations: string[]; startDate?: string; endDate?: string };
-type Quote = { id: string; totalMinor: number; supplierCostMinor: number; grossMarginMinor: number; currency: string; status: string; enquiry: { customer: { name: string }; destinations: string[] }; booking?: { reference: string } | null };
-
-const money = (minor: number, currency: string) => new Intl.NumberFormat("en-US", { style: "currency", currency }).format(minor / 100);
-
-export default function Quotes() {
-  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
-  const [quotes, setQuotes] = useState<Quote[]>([]);
-  const [enquiryId, setEnquiryId] = useState("");
-  const [total, setTotal] = useState("");
-  const [supplierCost, setSupplierCost] = useState("");
-  const [deposit, setDeposit] = useState("50");
-  const [message, setMessage] = useState("");
-
-  async function load() {
-    const [e, q] = await Promise.all([fetch("/api/enquiries"), fetch("/api/quotes")]);
-    const ej = await e.json(); const qj = await q.json();
-    setEnquiries(ej.enquiries ?? []); setQuotes(qj.quotes ?? []);
-  }
-  useEffect(() => { load(); }, []);
-
-  async function createQuote(event: FormEvent) {
-    event.preventDefault(); setMessage("");
-    const response = await fetch("/api/quotes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enquiryId, totalMinor: Math.round(Number(total) * 100), supplierCostMinor: Math.round(Number(supplierCost || 0) * 100), depositPercent: Number(deposit) }) });
-    const data = await response.json();
-    if (!response.ok) { setMessage(data.error ?? "Unable to create quote."); return; }
-    setMessage("Draft quote created."); setTotal(""); setSupplierCost(""); await load();
-  }
-
-  async function acceptQuote(id: string) {
-    setMessage("Quote status changes will be connected to customer acceptance next.");
-  }
-
-  return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/admin">← Dashboard</Link></nav>
-    <section className="admin-content"><p className="eyebrow dark">OPERATIONS</p><h1>Quotes</h1><p className="admin-intro">Turn enquiries into clear customer pricing while tracking supplier cost and expected margin.</p>
-      <form className="admin-form" onSubmit={createQuote}><h2>Create draft quote</h2><label>Enquiry<select value={enquiryId} onChange={e=>setEnquiryId(e.target.value)} required><option value="">Select enquiry</option>{enquiries.map(e=><option key={e.id} value={e.id}>{e.customer.name} · {e.destinations.join(", ") || "Custom journey"}</option>)}</select></label><div className="form-row"><label>Total price<input type="number" min="1" step="0.01" value={total} onChange={e=>setTotal(e.target.value)} placeholder="3000" required/></label><label>Supplier cost<input type="number" min="0" step="0.01" value={supplierCost} onChange={e=>setSupplierCost(e.target.value)} placeholder="2600"/></label><label>Deposit %<input type="number" min="0" max="100" value={deposit} onChange={e=>setDeposit(e.target.value)}/></label></div><button className="admin-button" type="submit">Create draft quote →</button>{message&&<p className="form-message">{message}</p>}</form>
-      <div className="admin-list"><h2>Recent quotes</h2>{quotes.length===0?<div className="empty-state"><span>02</span><h2>No quotes yet</h2><p>Create the first draft from a customer enquiry above.</p></div>:quotes.map(q=><article className="admin-list-item" key={q.id}><div><strong>{q.enquiry.customer.name}</strong><p>{q.enquiry.destinations.join(" · ") || "Custom journey"} · {q.status}</p></div><div className="admin-metrics"><span><small>PRICE</small>{money(q.totalMinor,q.currency)}</span><span><small>COST</small>{money(q.supplierCostMinor,q.currency)}</span><span><small>MARGIN</small>{money(q.grossMarginMinor,q.currency)}</span></div>{q.status === "DRAFT" && <button className="text-button" onClick={()=>acceptQuote(q.id)}>Mark accepted →</button>}</article>)}</div>
-    </section></main>
-}
+type Enquiry={id:string;customer:{name:string};destinations:string[]};
+type Quote={id:string;totalMinor:number;supplierCostMinor:number;grossMarginMinor:number;currency:string;status:string;enquiry:{customer:{name:string};destinations:string[]};booking?:{reference:string}|null};
+const money=(n:number,c:string)=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(n/100);
+export default function Quotes(){const[enquiries,setEnquiries]=useState<Enquiry[]>([]),[quotes,setQuotes]=useState<Quote[]>([]),[enquiryId,setEnquiryId]=useState(""),[total,setTotal]=useState(""),[supplierCost,setSupplierCost]=useState(""),[deposit,setDeposit]=useState("50"),[message,setMessage]=useState("");
+async function load(){const[e,q]=await Promise.all([fetch("/api/enquiries"),fetch("/api/quotes")]);const ej=await e.json(),qj=await q.json();setEnquiries(ej.enquiries??[]);setQuotes(qj.quotes??[])}useEffect(()=>{load()},[]);
+async function createQuote(e:FormEvent){e.preventDefault();setMessage("");const r=await fetch("/api/quotes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({enquiryId,totalMinor:Math.round(Number(total)*100),supplierCostMinor:Math.round(Number(supplierCost||0)*100),depositPercent:Number(deposit)})});const d=await r.json();if(!r.ok){setMessage(d.error??"Unable to create quote.");return}setMessage("Draft quote created.");setTotal("");setSupplierCost("");await load()}
+async function acceptQuote(id:string){const r=await fetch(`/api/quotes/${id}/accept`,{method:"POST"});const d=await r.json();if(!r.ok){setMessage(d.error??"Unable to accept quote.");return}setMessage("Quote accepted. It can now be converted into a booking.");await load()}
+return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/admin">← Dashboard</Link></nav><section className="admin-content"><p className="eyebrow dark">OPERATIONS</p><h1>Quotes</h1><p className="admin-intro">Turn enquiries into customer pricing while tracking supplier cost and expected gross margin.</p><form className="admin-form" onSubmit={createQuote}><h2>Create draft quote</h2><label>Enquiry<select value={enquiryId} onChange={e=>setEnquiryId(e.target.value)} required><option value="">Select enquiry</option>{enquiries.map(e=><option key={e.id} value={e.id}>{e.customer.name} · {e.destinations.join(", ")||"Custom journey"}</option>)}</select></label><div className="form-row"><label>Total price<input type="number" min="1" step="0.01" value={total} onChange={e=>setTotal(e.target.value)} placeholder="3000" required/></label><label>Supplier cost<input type="number" min="0" step="0.01" value={supplierCost} onChange={e=>setSupplierCost(e.target.value)} placeholder="2600"/></label><label>Deposit %<input type="number" min="0" max="100" value={deposit} onChange={e=>setDeposit(e.target.value)}/></label></div><button className="admin-button" type="submit">Create draft quote →</button>{message&&<p className="form-message">{message}</p>}</form><div className="admin-list"><h2>Recent quotes</h2>{quotes.length===0?<div className="empty-state"><span>02</span><h2>No quotes yet</h2><p>Create the first draft from a customer enquiry above.</p></div>:quotes.map(q=><article className="admin-list-item" key={q.id}><div><strong>{q.enquiry.customer.name}</strong><p>{q.enquiry.destinations.join(" · ")||"Custom journey"} · {q.status}</p></div><div className="admin-metrics"><span><small>PRICE</small>{money(q.totalMinor,q.currency)}</span><span><small>COST</small>{money(q.supplierCostMinor,q.currency)}</span><span><small>MARGIN</small>{money(q.grossMarginMinor,q.currency)}</span></div>{q.status==="DRAFT"&&<button className="text-button" onClick={()=>acceptQuote(q.id)}>Mark accepted →</button>}{q.status==="ACCEPTED"&&!q.booking&&<Link className="text-button" href={`/admin/bookings?quote=${q.id}`}>Create booking →</Link>}</article>)}</div></section></main>}
