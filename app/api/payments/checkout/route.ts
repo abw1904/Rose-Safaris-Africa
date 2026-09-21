@@ -59,17 +59,30 @@ export async function POST(request: Request) {
       );
     }
 
-    await prisma.payment.create({
-      data: {
-        bookingId: booking.id,
-        amountMinor,
-        currency: booking.currency,
-        method: "CARD",
-        provider: "PAYSTACK",
-        status: "PENDING",
-        transactionId: reference,
-      },
-    });
+    try {
+      await prisma.payment.create({
+        data: {
+          bookingId: booking.id,
+          amountMinor,
+          currency: booking.currency,
+          method: "CARD",
+          provider: "PAYSTACK",
+          status: "PENDING",
+          transactionId: reference,
+        },
+      });
+    } catch (error) {
+      const code = typeof error === "object" && error !== null && "code" in error
+        ? (error as { code?: string }).code
+        : undefined;
+      if (code === "P2002") {
+        return NextResponse.json(
+          { error: "A payment is already being started for this booking. Please wait and try again." },
+          { status: 409 },
+        );
+      }
+      throw error;
+    }
 
     try {
       const callbackUrl = process.env.PAYSTACK_CALLBACK_URL || undefined;
