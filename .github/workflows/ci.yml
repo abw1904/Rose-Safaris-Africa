@@ -30,13 +30,19 @@ jobs:
         run: npm ci
 
       - name: Validate Prisma schema
-        run: npx prisma validate
+        run: |
+          set -o pipefail
+          npx prisma validate 2>&1 | tee /tmp/prisma-validate.log
+          cat /tmp/prisma-validate.log >> "$GITHUB_STEP_SUMMARY"
 
       - name: Generate Prisma client
         run: npx prisma generate
 
       - name: Typecheck
-        run: npm run lint
+        run: |
+          set -o pipefail
+          npm run lint 2>&1 | tee /tmp/typecheck.log
+          cat /tmp/typecheck.log >> "$GITHUB_STEP_SUMMARY"
 
       - name: Unit tests
         run: npm test
