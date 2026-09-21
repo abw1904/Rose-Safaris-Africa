@@ -32,34 +32,49 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Booking, positive amount and payment method are required." }, { status: 400 });
     }
 
-    const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
-    if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+    const result = await prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findUnique({ where: { id: bookingId } });
+      if (!booking) throw new Error("BOOKING_NOT_FOUND");
 
-    const paid = await prisma.payment.aggregate({
-      where: { bookingId, status: "PAID" },
-      _sum: { amountMinor: true },
-    });
-    const alreadyPaid = paid._sum.amountMinor ?? 0;
-    if (status === "PAID" && alreadyPaid + amountMinor > booking.totalMinor) {
-      return NextResponse.json({ error: "Payment exceeds the booking balance." }, { status: 400 });
-    }
+      const paid = await tx.payment.aggregate({
+        where: { bookingId, status: "PAID" },
+        _sum: { amountMinor: true },
+      });
+      const alreadyPaid = paid._sum.amountMinor ?? 0;
+      if (status === "PAID" && alreadyPaid + amountMinor > booking.totalMinor) {
+        throw new Error("OVERPAYMENT");
+      }
 
-    const payment = await prisma.payment.create({
-      data: {
-        bookingId, amountMinor, currency: booking.currency, method, status, transactionId,
-        receivedAt: status === "PAID" ? new Date() : undefined,
-      },
-    });
+      const payment = await tx.payment.create({
+        data: {
+          bookingId,
+          amountMinor,
+          currency: booking.currency,
+          method,
+          status,
+          transactionId,
+          receivedAt: status === "PAID" ? new Date() : undefined,
+        },
+      });
 
-    const newPaid = status === "PAID" ? alreadyPaid + amountMinor : alreadyPaid;
-    const remaining = Math.max(booking.totalMinor - newPaid, 0);
-    await prisma.booking.update({
-      where: { id: bookingId },
-      data: { balanceMinor: remaining, status: newPaid >= booking.totalMinor ? "CONFIRMED" : booking.status },
-    });
+      const newPaid = status === "PAID" ? alreadyPaid + amountMinor : alreadyPaid;
+      const remaining = Math.max(booking.totalMinor - newPaid, 0);
+      await tx.booking.update({
+        where: { id: bookingId },
+        data: {
+          balanceMinor: remaining,
+          status: newPaid >= booking.totalMinor ? "CONFIRMED" : booking.status,
+        },
+      });
 
-    return NextResponse.json({ payment, paidMinor: newPaid, remainingMinor: remaining }, { status: 201 });
+      return { payment, paidMinor: newPaid, remainingMinor: remaining };
+    }, { isolationLevel: "Serializable" });
+
+    return NextResponse.json(result, { status: 201 });
   } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "BOOKING_NOT_FOUND") return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+    if (message === "OVERPAYMENT") return NextResponse.json({ error: "Payment exceeds the booking balance." }, { status: 400 });
     console.error("Payment creation error", error);
     return NextResponse.json({ error: "Unable to record payment." }, { status: 500 });
   }
