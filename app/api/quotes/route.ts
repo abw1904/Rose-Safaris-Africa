@@ -3,6 +3,9 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 
 export async function GET() {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     const quotes = await prisma.quote.findMany({
       include: { enquiry: { include: { customer: true } }, booking: true },
@@ -16,6 +19,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
   try {
     const body = await request.json();
     const enquiryId = typeof body.enquiryId === "string" ? body.enquiryId : "";
@@ -34,6 +40,11 @@ export async function POST(request: Request) {
     const enquiry = await prisma.journeyEnquiry.findUnique({ where: { id: enquiryId } });
     if (!enquiry) return NextResponse.json({ error: "Enquiry not found." }, { status: 404 });
 
+    const expiresAt = body.expiresAt ? new Date(body.expiresAt) : undefined;
+    if (expiresAt && Number.isNaN(expiresAt.getTime())) {
+      return NextResponse.json({ error: "Quote expiry must be a valid date." }, { status: 400 });
+    }
+
     const depositMinor = Math.round(totalMinor * depositPercent / 100);
     const balanceMinor = totalMinor - depositMinor;
     const grossMarginMinor = totalMinor - supplierCostMinor;
@@ -49,8 +60,8 @@ export async function POST(request: Request) {
         supplierCostMinor,
         grossMarginMinor,
         status: "DRAFT",
-        expiresAt: body.expiresAt ? new Date(body.expiresAt) : undefined,
-        notes: typeof body.notes === "string" ? body.notes.trim() : undefined,
+        expiresAt,
+        notes: typeof body.notes === "string" ? body.notes.trim().slice(0, 5000) : undefined,
       },
     });
 
