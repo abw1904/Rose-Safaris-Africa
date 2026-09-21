@@ -7,16 +7,71 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum EnquiryStatus { NEW REVIEWING QUOTED CONVERTED CLOSED }
-enum QuoteStatus { DRAFT SENT ACCEPTED EXPIRED DECLINED }
-enum BookingStatus { PENDING CONFIRMED IN_PROGRESS COMPLETED CANCELLED }
-enum PaymentStatus { PENDING PAID FAILED REFUNDED PARTIALLY_REFUNDED }
-enum PaymentMethod { CARD BANK_TRANSFER }
-enum PaymentProvider { MANUAL PAYSTACK PESAPAL FLUTTERWAVE INTASEND }
-enum SupplierCostStatus { ESTIMATED CONFIRMED PAID CANCELLED }
-enum OperationAssignmentType { TRANSPORT DRIVER ACCOMMODATION ACTIVITY OTHER }
-enum OperationAssignmentStatus { REQUESTED CONFIRMED COMPLETED CANCELLED }
-enum TravelStyle { LUXURY COMFORT ADVENTURE BUDGET CUSTOM }
+enum EnquiryStatus {
+  NEW
+  REVIEWING
+  QUOTED
+  CONVERTED
+  CLOSED
+}
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  EXPIRED
+  DECLINED
+}
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+enum PaymentMethod {
+  CARD
+  BANK_TRANSFER
+}
+enum PaymentProvider {
+  MANUAL
+  PAYSTACK
+  PESAPAL
+  FLUTTERWAVE
+  INTASEND
+}
+enum SupplierCostStatus {
+  ESTIMATED
+  CONFIRMED
+  PAID
+  CANCELLED
+}
+enum OperationAssignmentType {
+  TRANSPORT
+  DRIVER
+  ACCOMMODATION
+  ACTIVITY
+  OTHER
+}
+enum OperationAssignmentStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+enum TravelStyle {
+  LUXURY
+  COMFORT
+  ADVENTURE
+  BUDGET
+  CUSTOM
+}
 
 model Customer {
   id String @id @default(cuid())
