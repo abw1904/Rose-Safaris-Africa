@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { processPendingNotifications } from "@/lib/notifications";
+import { processPendingNotifications, queueBalanceReminders } from "@/lib/notifications";
 
 async function run(request: Request) {
   const expected = process.env.CRON_SECRET;
@@ -9,6 +9,7 @@ async function run(request: Request) {
   }
 
   try {
+    await queueBalanceReminders();
     const result = await processPendingNotifications(25);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
