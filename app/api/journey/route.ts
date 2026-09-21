@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { TravelStyle } from "@prisma/client";
+import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
+import { queueNotification } from "@/lib/notifications";
 
 function parseDate(value: unknown) {
   if (typeof value !== "string" || !value) return undefined;
@@ -19,6 +21,8 @@ function stringArray(value: unknown) {
 }
 
 export async function POST(request: Request) {
+  const limit = await enforceRateLimit(`journey:${requestIp(request)}`, 10, 60);
+  if (!limit.allowed) return NextResponse.json({ error: "Too many requests. Please try again shortly." }, { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });
   try {
     const body = await request.json();
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 120) : "";
@@ -62,6 +66,7 @@ export async function POST(request: Request) {
       },
     });
 
+    await queueNotification({ type: "ENQUIRY_RECEIVED", recipientEmail: email, recipientName: name, subject: "We received your Rose Safaris Africa enquiry", payload: { enquiryId: enquiry.id } });
     return NextResponse.json({ success: true, message: "Your journey request has been received.", enquiryId: enquiry.id });
   } catch (error) {
     console.error("Journey enquiry error", error);
