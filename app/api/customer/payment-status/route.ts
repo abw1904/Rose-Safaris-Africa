@@ -153,8 +153,14 @@ export async function GET(request: Request) {
               }
             }
           } else if (["failed", "abandoned", "reversed"].includes(String(gateway.status))) {
-            await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
-            await queueNotification({ type: "PAYMENT_FAILED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Rose Safaris Africa payment update", payload: { bookingReference: payment.booking.reference }, dedupeKey: `PAYMENT_FAILED:${payment.id}` }).catch((error) => console.error("Payment failure notification queue error", error));
+            const failed = await prisma.payment.updateMany({
+              where: { id: payment.id, status: "PENDING" },
+              data: { status: "FAILED" },
+            });
+
+            if (failed.count > 0) {
+              await queueNotification({ type: "PAYMENT_FAILED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Rose Safaris Africa payment update", payload: { bookingReference: payment.booking.reference }, dedupeKey: `PAYMENT_FAILED:${payment.id}` }).catch((error) => console.error("Payment failure notification queue error", error));
+            }
           }
         }
       }
