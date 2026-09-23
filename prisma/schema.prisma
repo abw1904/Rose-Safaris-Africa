@@ -273,6 +273,7 @@ model RefundAllocation {
   providerStatus           String?
   status                   RefundStatus @default(PENDING)
   processedAt              DateTime?
+  notes                    String?
   createdAt                DateTime     @default(now())
   updatedAt                DateTime     @updatedAt
 
