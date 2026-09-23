@@ -24,6 +24,11 @@ export async function PATCH(request: Request) {
    if (!item) return { kind: "NOT_FOUND" as const };
    if (!allowed[item.status].includes(nextStatus)) return { kind: "REJECTED" as const, current: item.status };
    const refund = body?.approvedRefundMinor; const charge = body?.assessedChargeMinor;
+   const paidMinor = item.booking.totalMinor - item.booking.balanceMinor;
+   if (nextStatus === "APPROVED" && (refund == null || charge == null)) return { kind: "INVALID" as const, reason: "APPROVAL_AMOUNTS_REQUIRED" };
+   if (refund != null && (!Number.isInteger(refund) || refund < 0 || refund > paidMinor)) return { kind: "INVALID" as const, reason: "REFUND_EXCEEDS_PAID" };
+   if (charge != null && (!Number.isInteger(charge) || charge < 0 || charge > paidMinor)) return { kind: "INVALID" as const, reason: "CHARGE_EXCEEDS_PAID" };
+   if (refund != null && charge != null && refund + charge > paidMinor) return { kind: "INVALID" as const, reason: "REFUND_CHARGE_EXCEED_PAID" }
    if (refund != null && (!Number.isInteger(refund) || refund < 0)) return { kind: "INVALID" as const };
    if (charge != null && (!Number.isInteger(charge) || charge < 0)) return { kind: "INVALID" as const };
    const updated = await tx.cancellationRequest.update({ where: { id }, data: { status: nextStatus, reviewedAt: nextStatus === "REQUESTED" ? item.reviewedAt : new Date(), reviewedByUserId: auth.session?.user.id, approvedRefundMinor: refund == null ? item.approvedRefundMinor : refund, assessedChargeMinor: charge == null ? item.assessedChargeMinor : charge, reviewNotes: typeof body?.reviewNotes === "string" ? body.reviewNotes.trim().slice(0, 4000) : item.reviewNotes } });
@@ -32,7 +37,20 @@ export async function PATCH(request: Request) {
   }, { isolationLevel: "Serializable" });
   if (result.kind === "NOT_FOUND") return NextResponse.json({ error: "Cancellation request not found." }, { status: 404 });
   if (result.kind === "REJECTED") return NextResponse.json({ error: "Cannot move cancellation request from " + result.current + " to " + nextStatus + "." }, { status: 409 });
-  if (result.kind === "INVALID") return NextResponse.json({ error: "Refund and assessed charge must be non-negative integers in minor currency units." }, { status: 400 });
+  if (result.kind === "INVALID") {
+   const errors: Record<string,string> = { APPROVAL_AMOUNTS_REQUIRED: "Approval requires both an assessed charge and approved refund amount.", REFUND_EXCEEDS_PAID: "Approved refund cannot exceed the amount already paid.", CHARGE_EXCEEDS_PAID: "Assessed charge cannot exceed the amount already paid.", REFUND_CHARGE_EXCEED_PAID: "Refund plus assessed charge cannot exceed the amount already paid." };
+   return NextResponse.json({ error: errors[result.reason] ?? "Refund and assessed charge are invalid." }, { status: 400 });
+  }
+  if (nextStatus === "REFUNDED") {
+   if (result.updated.approvedRefundMinor == null) return NextResponse.json({ error: "An approved refund amount is required before recording a refund." }, { status: 400 });
+   await prisma.$transaction(async tx => {
+    const existing = await tx.refund.findUnique({ where: { cancellationRequestId: id } });
+    if (existing) return;
+    const reference = "RSA-REF-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    await tx.refund.create({ data: { bookingId: result.updated.bookingId, cancellationRequestId: id, amountMinor: result.updated.approvedRefundMinor!, currency: result.booking.currency, provider: "MANUAL", reference, notes: typeof body?.refundNotes === "string" ? body.refundNotes.trim().slice(0, 2000) : null } });
+    await writeAuditLog({ actorUserId: auth.session?.user.id, action: "REFUND_RECORDED", entityType: "Refund", entityId: id, metadata: { bookingId: result.updated.bookingId, bookingReference: result.booking.reference, amountMinor: result.updated.approvedRefundMinor, reference } });
+   }, { isolationLevel: "Serializable" });
+  }
   const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
   const message = nextStatus === "APPROVED" ? "The booking has been cancelled. Any approved refund will be processed according to the applicable policy and payment-provider timelines." : nextStatus === "DECLINED" ? "The request was not approved. Please contact our team if you need clarification." : nextStatus === "REFUNDED" ? "The approved refund has been recorded as processed." : "Your request is being reviewed by our team.";
   await writeAuditLog({ actorUserId: auth.session?.user.id, action: "CANCELLATION_" + nextStatus, entityType: "CancellationRequest", entityId: id, metadata: { bookingId: result.updated.bookingId, bookingReference: result.booking.reference, status: nextStatus, approvedRefundMinor: result.updated.approvedRefundMinor, assessedChargeMinor: result.updated.assessedChargeMinor, policyVersion: result.updated.policyVersion } });
