@@ -5,6 +5,11 @@ import { initiatePaystackRefund } from "@/lib/paystack-refunds";
 import { writeAuditLog } from "@/lib/audit";
 import { queueNotification } from "@/lib/notifications";
 
+
+function isKnownRefundInitiationFailure(message: string) {
+  return message === "PAYSTACK_NOT_CONFIGURED" || message === "PAYSTACK_REFUND_MISMATCH";
+}
+
 function mapRefundStatus(value: string) {
   if (value === "processed") return "PROCESSED" as const;
   if (value === "processing") return "PROCESSING" as const;
@@ -201,8 +206,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ refund: updated }, { status: 201 });
     } catch (error) {
       const message = error instanceof Error ? error.message : "PAYSTACK_REFUND_FAILED";
-      const providerMayHaveAcceptedRequest =
-        !["PAYSTACK_NOT_CONFIGURED", "PAYSTACK_REFUND_MISMATCH"].includes(message);
+      const providerMayHaveAcceptedRequest = !isKnownRefundInitiationFailure(message);
 
       await prisma.refund.update({
         where: { id: claim.refundId },
