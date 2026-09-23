@@ -9,7 +9,7 @@
     "lint": "tsc --noEmit",
     "test": "node --import tsx --test lib/**/*.test.ts",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate deploy",
+    "db:migrate": "node scripts/db-migrate.mjs",
     "admin:promote": "tsx scripts/promote-admin.ts"
   },
   "dependencies": {
