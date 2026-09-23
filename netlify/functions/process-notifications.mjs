@@ -1,26 +1,33 @@
 export default async () => {
-  const siteUrl = process.env.URL || process.env.BETTER_AUTH_URL;
-  const cronSecret = process.env.CRON_SECRET;
+  const baseUrl = process.env.URL || process.env.DEPLOY_PRIME_URL;
+  const secret = process.env.CRON_SECRET;
 
-  if (!siteUrl || !cronSecret) {
-    console.error("Notification worker is missing URL or CRON_SECRET.");
+  if (!baseUrl || !secret) {
+    console.error("Scheduled notification worker is not configured.");
     return;
   }
 
-  const response = await fetch(new URL("/api/internal/process-notifications", siteUrl), {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${cronSecret}`,
-    },
-  });
+  try {
+    const response = await fetch(`${baseUrl}/api/internal/process-notifications`, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${secret}`,
+        "content-type": "application/json",
+      },
+    });
 
-  if (!response.ok) {
     const body = await response.text();
-    throw new Error(`Notification worker failed: ${response.status} ${body}`);
-  }
 
-  console.log("Notification worker completed:", await response.json());
-}
+    if (!response.ok) {
+      console.error("Notification worker failed", response.status, body);
+      return;
+    }
+
+    console.log("Notification worker completed", body);
+  } catch (error) {
+    console.error("Notification worker request failed", error);
+  }
+};
 
 export const config = {
   schedule: "*/5 * * * *",
