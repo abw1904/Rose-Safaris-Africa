@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { reconcilePendingPayments } from "@/lib/payment-reconciliation";
+import { assessBookingPaymentIntegrity } from "@/lib/booking-payment-integrity";
 
 type CurrencyTotal = {
   currency: string;
@@ -65,26 +66,26 @@ export async function GET() {
     };
 
     const balanceExceptions = bookings.flatMap((booking) => {
-      const paidByCurrency = new Map<string, number>();
-      for (const payment of booking.payments) {
-        const currency = payment.currency.toUpperCase();
-        paidByCurrency.set(currency, (paidByCurrency.get(currency) ?? 0) + payment.amountMinor);
-      }
+      const integrity = assessBookingPaymentIntegrity({
+        totalMinor: booking.totalMinor,
+        balanceMinor: booking.balanceMinor,
+        bookingCurrency: booking.currency,
+        paidPayments: booking.payments,
+      });
 
-      const expectedPaidMinor = booking.totalMinor - booking.balanceMinor;
-      const bookingCurrency = booking.currency.toUpperCase();
-      const derivedPaidMinor = paidByCurrency.get(bookingCurrency) ?? 0;
-      const currencyMismatch = [...paidByCurrency.keys()].some((currency) => currency !== bookingCurrency);
-
-      if (derivedPaidMinor !== expectedPaidMinor || currencyMismatch) {
+      if (!integrity.ok) {
         return [{
           bookingId: booking.id,
           reference: booking.reference,
-          currency: bookingCurrency,
-          recordedPaidMinor: expectedPaidMinor,
-          derivedPaidMinor,
-          deltaMinor: derivedPaidMinor - expectedPaidMinor,
-          paymentCurrencies: [...paidByCurrency.keys()],
+          currency: booking.currency.toUpperCase(),
+          recordedPaidMinor: booking.totalMinor - booking.balanceMinor,
+          derivedPaidMinor: integrity.paidMinor ?? null,
+          deltaMinor:
+            typeof integrity.paidMinor === "number"
+              ? integrity.paidMinor - (booking.totalMinor - booking.balanceMinor)
+              : null,
+          paymentCurrencies: integrity.paymentCurrencies ?? [],
+          error: integrity.error,
         }];
       }
       return [];
