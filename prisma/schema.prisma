@@ -195,6 +195,28 @@ model Payment {
   @@index([status])
 }
 
+
+model CancellationRequest {
+  id                  String                    @id @default(cuid())
+  bookingId           String
+  status              CancellationRequestStatus @default(REQUESTED)
+  reason              String?
+  policyVersion       String
+  requestedAt         DateTime                  @default(now())
+  reviewedAt          DateTime?
+  reviewedByUserId    String?
+  approvedRefundMinor Int?
+  assessedChargeMinor Int?
+  reviewNotes         String?
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, status])
+  @@index([status, requestedAt])
+}
+
 model Supplier {
   id           String   @id @default(cuid())
   name         String
