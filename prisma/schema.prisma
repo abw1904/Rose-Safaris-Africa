@@ -61,6 +61,10 @@ enum CancellationRequestStatus {
 }
 
 enum RefundStatus {
+  PENDING
+  PROCESSING
+  NEEDS_ATTENTION
+  FAILED
   PROCESSED
   VOIDED
 }
@@ -229,11 +233,14 @@ model Refund {
   id                    String       @id @default(cuid())
   bookingId             String
   cancellationRequestId String       @unique
-  amountMinor           Int
-  currency              String
-  provider              PaymentProvider @default(MANUAL)
-  reference             String       @unique
-  status                RefundStatus @default(PROCESSED)
+  amountMinor                 Int
+  currency                    String
+  provider                    PaymentProvider @default(MANUAL)
+  reference                   String       @unique
+  providerTransactionReference String?
+  providerRefundId            String?
+  providerStatus              String?
+  status                      RefundStatus @default(PROCESSED)
   processedAt           DateTime     @default(now())
   notes                 String?
   createdAt             DateTime     @default(now())
@@ -244,6 +251,8 @@ model Refund {
 
   @@index([bookingId])
   @@index([status])
+  @@index([providerTransactionReference])
+  @@index([provider, status])
 }
 
 model Supplier {
