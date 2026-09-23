@@ -90,9 +90,9 @@ export async function GET(request: Request) {
             if (settlement) {
               const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
               const policyPayload = {
-                termsUrl: \`${baseUrl}${TERMS_PATH}\`,
-                cancellationUrl: \`${baseUrl}${CANCELLATION_POLICY_PATH}\`,
-                policyVersion: \`Terms ${CURRENT_TERMS_VERSION}; Cancellation ${CURRENT_CANCELLATION_POLICY_VERSION}\`,
+                termsUrl: `${baseUrl}${TERMS_PATH}`,
+                cancellationUrl: `${baseUrl}${CANCELLATION_POLICY_PATH}`,
+                policyVersion: `Terms ${CURRENT_TERMS_VERSION}; Cancellation ${CURRENT_CANCELLATION_POLICY_VERSION}`,
               };
 
               await queueNotification({
@@ -102,11 +102,11 @@ export async function GET(request: Request) {
                 subject: "Payment received by Rose Safaris Africa",
                 payload: {
                   bookingReference: payment.booking.reference,
-                  remainingFormatted: \`${payment.currency} ${(settlement.remainingMinor / 100).toFixed(2)}\`,
-                  portalUrl: \`${baseUrl}/account\`,
+                  remainingFormatted: `${payment.currency} ${(settlement.remainingMinor / 100).toFixed(2)}`,
+                  portalUrl: `${baseUrl}/account`,
                   ...policyPayload,
                 },
-                dedupeKey: \`PAYMENT_RECEIVED:${payment.id}\`,
+                dedupeKey: `PAYMENT_RECEIVED:${payment.id}`,
               });
 
               if (settlement.fullyPaid) {
@@ -120,7 +120,7 @@ export async function GET(request: Request) {
                     portalUrl: \`${baseUrl}/account\`,
                     ...policyPayload,
                   },
-                  dedupeKey: \`BOOKING_CONFIRMED:${payment.booking.id}\`,
+                  dedupeKey: `BOOKING_CONFIRMED:${payment.booking.id}`,
                 });
               }
             }
