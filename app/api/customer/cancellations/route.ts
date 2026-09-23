@@ -73,6 +73,8 @@ export async function POST(request: Request) {
         bookingReference: result.booking.reference,
         policyVersion: CURRENT_CANCELLATION_POLICY_VERSION,
       },
+    }).catch((error) => {
+      console.error("Cancellation audit log error", error);
     });
 
     const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
