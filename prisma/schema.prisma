@@ -499,6 +499,35 @@ model AuditLog {
   @@index([createdAt])
 }
 
+model FinanceException {
+  id              String   @id @default(cuid())
+  code            String
+  severity        String   @default("HIGH")
+  status          String   @default("OPEN")
+  entityType      String
+  entityId        String
+  bookingId       String?
+  paymentId       String?
+  refundId        String?
+  message         String
+  details         Json?
+  firstDetectedAt DateTime @default(now())
+  lastDetectedAt  DateTime @default(now())
+  acknowledgedAt  DateTime?
+  acknowledgedByUserId String?
+  resolvedAt      DateTime?
+  resolvedByUserId String?
+  resolutionNote  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([code, entityType, entityId])
+  @@index([status, severity, lastDetectedAt])
+  @@index([bookingId])
+  @@index([paymentId])
+  @@index([refundId])
+}
+
 model Notification {
   id String @id @default(cuid())
   dedupeKey String? @unique
