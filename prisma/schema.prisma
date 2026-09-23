@@ -484,6 +484,7 @@ model Notification {
   payload Json
   status String @default("PENDING")
   attempts Int @default(0)
+  claimedAt DateTime?
   lastError String?
   sentAt DateTime?
   createdAt DateTime @default(now())
