@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { processPendingNotifications, queueBalanceReminders } from "@/lib/notifications";
 import { reconcilePendingPayments } from "@/lib/payment-reconciliation";
+import { scanFinanceExceptions } from "@/lib/finance-exceptions";
 
 export const dynamic = "force-dynamic";
 
@@ -29,12 +30,14 @@ export async function POST(request: Request) {
 
   try {
     const payments = await reconcilePendingPayments(20);
+    const financeExceptions = await scanFinanceExceptions();
     await queueBalanceReminders();
     const notifications = await processPendingNotifications(50);
 
     return NextResponse.json({
       ok: true,
       payments,
+      financeExceptions,
       notifications,
       processedAt: new Date().toISOString(),
     });
