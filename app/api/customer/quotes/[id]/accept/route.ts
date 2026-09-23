@@ -4,7 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { queueNotification } from "@/lib/notifications";
 import { writeAuditLog } from "@/lib/audit";
-import { CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION } from "@/lib/policies";
+import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
 
 function reference() {
   return `RSA-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
