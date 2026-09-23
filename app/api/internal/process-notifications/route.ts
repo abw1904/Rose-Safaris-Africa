@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   const payments = await runStage(
     "payment-reconciliation",
     () => reconcilePendingPayments(20),
-    { processed: 0, reconciled: 0, failed: 0 },
+    { checked: 0, paid: 0, failed: 0 },
   );
   const financeExceptions = await runStage(
     "finance-exception-scan",
