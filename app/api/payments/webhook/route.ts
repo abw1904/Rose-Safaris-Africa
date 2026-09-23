@@ -23,6 +23,84 @@ export async function POST(request: Request) {
 
   try {
     const body = JSON.parse(raw);
+
+    if (typeof body?.event === "string" && body.event.startsWith("refund.")) {
+      const transactionReference =
+        typeof body?.data?.transaction_reference === "string"
+          ? body.data.transaction_reference
+          : "";
+      const providerRefundReference =
+        typeof body?.data?.refund_reference === "string"
+          ? body.data.refund_reference
+          : null;
+      const providerStatus =
+        typeof body?.data?.status === "string"
+          ? body.data.status.toLowerCase()
+          : body.event.replace("refund.", "");
+
+      if (!transactionReference) {
+        return NextResponse.json({ error: "Invalid refund event." }, { status: 400 });
+      }
+
+      const mappedStatus =
+        providerStatus === "processed"
+          ? "PROCESSED"
+          : providerStatus === "processing"
+            ? "PROCESSING"
+            : providerStatus === "needs-attention"
+              ? "NEEDS_ATTENTION"
+              : providerStatus === "failed"
+                ? "FAILED"
+                : "PENDING";
+
+      const result = await prisma.$transaction(async (tx) => {
+        const refund = await tx.refund.findFirst({
+          where: { providerTransactionReference: transactionReference },
+          include: { cancellationRequest: true },
+        });
+
+        if (!refund) return { found: false as const };
+
+        const updated = await tx.refund.update({
+          where: { id: refund.id },
+          data: {
+            providerStatus,
+            providerRefundId: providerRefundReference ?? refund.providerRefundId,
+            status: mappedStatus,
+            processedAt: mappedStatus === "PROCESSED" ? new Date() : refund.processedAt,
+          },
+        });
+
+        if (mappedStatus === "PROCESSED" && refund.cancellationRequest.status !== "REFUNDED") {
+          await tx.cancellationRequest.update({
+            where: { id: refund.cancellationRequestId },
+            data: { status: "REFUNDED", reviewedAt: new Date() },
+          });
+        }
+
+        return { found: true as const, refund: updated, cancellationRequestId: refund.cancellationRequestId };
+      }, { isolationLevel: "Serializable" });
+
+      if (!result.found) {
+        return NextResponse.json({ ok: true, ignored: true, reason: "REFUND_NOT_TRACKED" });
+      }
+
+      await writeAuditLog({
+        action: "PAYSTACK_REFUND_" + mappedStatus,
+        entityType: "Refund",
+        entityId: result.refund.id,
+        metadata: {
+          providerTransactionReference: transactionReference,
+          providerRefundId: result.refund.providerRefundId,
+          providerStatus,
+          amountMinor: body?.data?.amount,
+          currency: body?.data?.currency,
+        },
+      });
+
+      return NextResponse.json({ ok: true, status: mappedStatus });
+    }
+
     if (body?.event !== "charge.success") return NextResponse.json({ ok: true, ignored: true });
 
     const reference = typeof body?.data?.reference === "string" ? body.data.reference : "";
