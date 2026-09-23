@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/require-admin";
+import { redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
 import { listReceivedEmails } from "@/lib/resend-inbox";
 
 function formatDate(value: string) {
@@ -10,8 +12,9 @@ function formatDate(value: string) {
 }
 
 export default async function AdminInboxPage() {
-  const { response } = await requireAdmin();
-  if (response) return response;
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) redirect("/admin/login");
+  if (session.user.role !== "admin") redirect("/account");
 
   let emails;
   let error = false;
