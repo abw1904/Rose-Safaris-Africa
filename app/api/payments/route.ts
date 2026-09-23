@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { settlePayment } from "@/lib/payment-settlement";
+import { writeAuditLog } from "@/lib/audit";
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
     const amountMinor = Number(body.amountMinor);
     const method = body.method === "CARD" ? "CARD" : body.method === "BANK_TRANSFER" ? "BANK_TRANSFER" : null;
     const status = body.status === "PAID" ? "PAID" : "PENDING";
-    const transactionId = typeof body.transactionId === "string" ? body.transactionId.trim() : undefined;
+    const transactionId = typeof body.transactionId === "string" ? body.transactionId.trim().slice(0, 200) : undefined;
 
     if (!bookingId || !Number.isInteger(amountMinor) || amountMinor <= 0 || !method) {
       return NextResponse.json({ error: "Booking, positive amount and payment method are required." }, { status: 400 });
@@ -81,6 +82,22 @@ export async function POST(request: Request) {
       };
     }, { isolationLevel: "Serializable" });
 
+    await writeAuditLog({
+      actorUserId: auth.session?.user.id,
+      action: "PAYMENT_RECORDED",
+      entityType: "Payment",
+      entityId: result.payment.id,
+      metadata: {
+        bookingId,
+        amountMinor,
+        currency: result.payment.currency,
+        method,
+        provider: result.payment.provider,
+        status,
+        transactionId: transactionId ?? null,
+        remainingMinor: result.remainingMinor,
+      },
+    });
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
