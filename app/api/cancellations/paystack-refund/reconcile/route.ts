@@ -23,6 +23,15 @@ function aggregateRefundStatus(statuses: string[]) {
   return "PENDING" as const;
 }
 
+function isRefundStatusRegression(current: string, next: string) {
+  return (
+    (current === "PROCESSED" && next !== "PROCESSED") ||
+    (current === "NEEDS_ATTENTION" && ["PENDING", "PROCESSING"].includes(next)) ||
+    (current === "PROCESSING" && next === "PENDING") ||
+    (current === "FAILED" && next === "PENDING")
+  );
+}
+
 export async function POST(request: Request) {
   const auth = await requireAdmin();
   if (auth.response) return auth.response;
@@ -78,6 +87,7 @@ export async function POST(request: Request) {
           include: { cancellationRequest: true },
         });
         if (!current) throw new Error("REFUND_NOT_FOUND");
+        if (isRefundStatusRegression(current.status, status)) return current;
 
         const refund = await tx.refund.update({
           where: { id: current.id },
@@ -86,7 +96,7 @@ export async function POST(request: Request) {
             providerRefundId: provider.refundId,
             providerTransactionReference: provider.providerTransactionReference,
             status,
-            processedAt: status === "PROCESSED" ? new Date() : null,
+            processedAt: status === "PROCESSED" ? current.processedAt ?? new Date() : current.processedAt,
           },
         });
 
@@ -149,7 +159,7 @@ export async function POST(request: Request) {
       const status = mapProviderStatus(provider.providerStatus);
       await prisma.$transaction(async (tx) => {
         const current = await tx.refundAllocation.findUnique({ where: { id: allocation.id } });
-        if (!current || current.status === "PROCESSED") return;
+        if (!current || isRefundStatusRegression(current.status, status)) return;
 
         await tx.refundAllocation.update({
           where: { id: current.id },
@@ -158,7 +168,7 @@ export async function POST(request: Request) {
             providerRefundId: provider.refundId,
             providerTransactionReference: provider.providerTransactionReference,
             status,
-            processedAt: status === "PROCESSED" ? new Date() : null,
+            processedAt: status === "PROCESSED" ? current.processedAt ?? new Date() : current.processedAt,
           },
         });
       }, { isolationLevel: "Serializable" });
