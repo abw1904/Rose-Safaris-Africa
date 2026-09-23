@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -27,19 +28,30 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         throw new Error("QUOTE_EXPIRED");
       }
       if (quote.booking) throw new Error("ALREADY_BOOKED");
-      const accepted = await tx.quote.update({ where: { id }, data: { status: "ACCEPTED" } });
+      const acceptedAt = new Date();
+      const accepted = await tx.quote.update({
+        where: { id },
+        data: {
+          status: "ACCEPTED",
+          acceptedAt,
+          acceptedByUserId: session.user.id,
+          acceptedTermsVersion: CURRENT_TERMS_VERSION,
+          acceptedCancellationPolicyVersion: CURRENT_CANCELLATION_POLICY_VERSION,
+          acceptanceSource: "CUSTOMER_PORTAL_QUOTE_ACCEPTANCE",
+        },
+      });
       const booking = await tx.booking.create({
         data: { reference: reference(), customerId: quote.enquiry.customerId, quoteId: quote.id, currency: quote.currency, totalMinor: quote.totalMinor, depositMinor: quote.depositMinor, balanceMinor: quote.balanceMinor, status: "PENDING", travelStart: quote.enquiry.startDate, travelEnd: quote.enquiry.endDate },
       });
       await tx.journeyEnquiry.update({ where: { id: quote.enquiryId }, data: { status: "CONVERTED" } });
       return { quote: accepted, booking };
-    });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     const forwardedFor = request.headers.get("x-forwarded-for");
     const ipAddress = forwardedFor?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || null;
     const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
     const portalUrl = `${baseUrl}/account`;
     await queueNotification({ type: "QUOTE_ACCEPTED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Your Rose Safaris Africa booking is ready", payload: { bookingReference: result.booking.reference, portalUrl, termsUrl: `${baseUrl}${TERMS_PATH}`, cancellationUrl: `${baseUrl}${CANCELLATION_POLICY_PATH}`, policyVersion: `Terms ${CURRENT_TERMS_VERSION}; Cancellation ${CURRENT_CANCELLATION_POLICY_VERSION}` }, dedupeKey: `QUOTE_ACCEPTED:${result.quote.id}` });
-    await writeAuditLog({ actorUserId: session.user.id, action: "CUSTOMER_QUOTE_ACCEPTED", entityType: "Quote", entityId: result.quote.id, ipAddress, metadata: { bookingId: result.booking.id, termsVersion: CURRENT_TERMS_VERSION, cancellationPolicyVersion: CURRENT_CANCELLATION_POLICY_VERSION, acceptedAt: new Date().toISOString(), acceptanceSource: "CUSTOMER_PORTAL_QUOTE_ACCEPTANCE" } });
+    await writeAuditLog({ actorUserId: session.user.id, action: "CUSTOMER_QUOTE_ACCEPTED", entityType: "Quote", entityId: result.quote.id, ipAddress, metadata: { bookingId: result.booking.id, termsVersion: result.quote.acceptedTermsVersion, cancellationPolicyVersion: result.quote.acceptedCancellationPolicyVersion, acceptedAt: result.quote.acceptedAt?.toISOString() ?? null, acceptanceSource: result.quote.acceptanceSource } });
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
@@ -48,6 +60,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (message === "QUOTE_NOT_OPEN") return NextResponse.json({ error: "This quote is no longer awaiting your decision." }, { status: 409 });
     if (message === "QUOTE_EXPIRED") return NextResponse.json({ error: "This quote has expired." }, { status: 409 });
     if (message === "ALREADY_BOOKED") return NextResponse.json({ error: "This quote has already been converted into a booking." }, { status: 409 });
+    if (typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "P2002") {
+      const existing = await prisma.booking.findUnique({ where: { quoteId: id } });
+      if (existing) return NextResponse.json({ booking: existing, alreadyAccepted: true }, { status: 200 });
+    }
+    if (typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "P2034") {
+      return NextResponse.json({ error: "This quote is being processed. Please refresh and try again." }, { status: 409 });
+    }
     console.error("Customer quote acceptance error", error);
     return NextResponse.json({ error: "Unable to confirm this booking." }, { status: 500 });
   }
