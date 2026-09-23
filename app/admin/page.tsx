@@ -2,6 +2,8 @@ import Link from "next/link";
 import AdminSignOut from "@/components/admin-sign-out";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 const modules = [
   ["01","Enquiries","Review new journey requests and customer details.","/admin/enquiries"],
   ["02","Quotes","Build itineraries, supplier costs and customer pricing.","/admin/quotes"],
