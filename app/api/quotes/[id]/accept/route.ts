@@ -30,7 +30,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       return tx.quote.findUniqueOrThrow({ where: { id } });
     });
     const enquiry = await prisma.journeyEnquiry.findUnique({ where: { id: result.enquiryId }, include: { customer: true } }).catch(() => null);
-    if (enquiry) await queueNotification({ type: "QUOTE_ACCEPTED", recipientEmail: enquiry.customer.email, recipientName: enquiry.customer.name, subject: "Your Rose Safaris Africa quote was accepted", payload: { quoteId: result.id } });
+    if (enquiry) await queueNotification({ type: "QUOTE_ACCEPTED", recipientEmail: enquiry.customer.email, recipientName: enquiry.customer.name, subject: "Your Rose Safaris Africa quote was accepted", payload: { quoteId: result.id }, dedupeKey: `QUOTE_ACCEPTED:${result.id}` }).catch((error) => console.error("Quote acceptance notification queue error", error));
     await writeAuditLog({ actorUserId: auth.session?.user.id, action: "QUOTE_ACCEPTED", entityType: "Quote", entityId: result.id });
     return NextResponse.json({ quote: result });
   } catch (error) {
