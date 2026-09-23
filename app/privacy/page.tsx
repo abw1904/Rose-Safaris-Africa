@@ -42,7 +42,7 @@ export default function Page() {
         <h2>10. Privacy requests and complaints</h2>
         <p>Privacy requests can be sent to <a href="mailto:bookings@rosesafarisafrica.com">bookings@rosesafarisafrica.com</a>. Please provide enough information for us to identify the relevant account or booking. You may also have the right to complain to the Office of the Data Protection Commissioner in Kenya.</p>
 
-        <p className="legal-note">The final policy should be checked against Rose Safaris Africa's actual data processors, retention schedule, ODPC registration position, cross-border transfers and internal data-protection procedures. The Kenyan Data Protection Act framework provides data-subject rights and obligations for controllers and processors. citeturn0search0turn0search4</p>
+        <p className="legal-note">This policy should be kept aligned with Rose Safaris Africa&apos;s actual data processors, retention schedule, cross-border transfer arrangements and internal data-protection procedures.</p>
       </section>
     </main>
   );
