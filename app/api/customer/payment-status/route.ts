@@ -28,10 +28,22 @@ export async function GET(request: Request) {
   }
 
   try {
+    const customer = await prisma.customer.findFirst({
+      where: {
+        OR: [
+          { userId: session.user.id },
+          { email: session.user.email.trim().toLowerCase(), userId: null },
+        ],
+      },
+      select: { id: true },
+    });
+
+    if (!customer) return NextResponse.json({ error: "Payment not found." }, { status: 404 });
+
     const payment = await prisma.payment.findFirst({
       where: {
         transactionId: reference,
-        booking: { customer: { email: session.user.email } },
+        booking: { customerId: customer.id },
       },
       include: { booking: true },
     });
