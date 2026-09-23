@@ -1,13 +1,2 @@
 import Link from "next/link";
-
-export default function Page() {
-  return <main style={{maxWidth: "820px", margin: "0 auto", padding: "80px 24px", fontFamily: "Arial, sans-serif", lineHeight: 1.7}}>
-    <Link href="/">← Rose Safaris Africa</Link>
-    <h1 style={{marginTop: "40px"}}>Privacy Notice</h1>
-    <p>Rose Safaris Africa collects information needed to respond to enquiries, prepare quotes, arrange bookings, process payments, coordinate suppliers and provide customer support. This may include names, contact details, travel preferences, booking information and payment transaction references.
-
-Payment card details should be handled by the payment provider rather than stored directly by Rose Safaris Africa. Information may be shared with relevant suppliers only where necessary to deliver the booked travel services.
-
-Customers may contact Rose Safaris Africa to request access, correction or other rights available under applicable data-protection law. Retention periods, lawful bases, processor arrangements and contact details should be completed and reviewed for the actual business before launch.</p>
-  </main>;
-}
+export default function Page(){return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/">← Home</Link></nav><section className="legal-page"><p className="eyebrow dark">CUSTOMER INFORMATION</p><h1>Privacy notice</h1><p className="legal-lead">How Rose Safaris Africa uses information needed to plan and deliver your journey.</p><h2>Information we collect</h2><p>We may collect your name, email address, contact details, travel dates, preferences, journey requests, booking information and payment transaction references.</p><h2>Why we use it</h2><p>Information is used to respond to enquiries, prepare quotes, arrange bookings, process payments, coordinate relevant suppliers, provide support and send necessary transactional communications.</p><h2>Payments</h2><p>Payment card details are handled by the applicable payment provider rather than stored directly by the website.</p><h2>Sharing</h2><p>Relevant information may be shared with suppliers where necessary to deliver services included in a confirmed journey.</p><h2>Your requests</h2><p>For privacy questions or requests concerning your information, contact <a href="mailto:bookings@rosesafarisafrica.com">bookings@rosesafarisafrica.com</a>.</p><p className="legal-note">The final notice should be reviewed by the business's privacy adviser against its actual processors, retention periods, lawful bases and applicable Kenyan data-protection requirements.</p></section></main>}

@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import { queueNotification } from "@/lib/notifications";
+import { writeAuditLog } from "@/lib/audit";
+
+function reference() {
+  return `RSA-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+}
+
+export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) return NextResponse.json({ error: "Please sign in to accept this quote." }, { status: 401 });
+  try {
+    const { id } = await context.params;
+    const result = await prisma.$transaction(async (tx) => {
+      const quote = await tx.quote.findUnique({ where: { id }, include: { enquiry: { include: { customer: true } }, booking: true } });
+      if (!quote) throw new Error("QUOTE_NOT_FOUND");
+      if (quote.enquiry.customer.userId !== session.user.id) throw new Error("FORBIDDEN");
+      if (quote.status !== "SENT") throw new Error("QUOTE_NOT_OPEN");
+      if (quote.expiresAt && quote.expiresAt.getTime() <= Date.now()) {
+        await tx.quote.update({ where: { id }, data: { status: "EXPIRED" } });
+        throw new Error("QUOTE_EXPIRED");
+      }
+      if (quote.booking) throw new Error("ALREADY_BOOKED");
+      const accepted = await tx.quote.update({ where: { id }, data: { status: "ACCEPTED" } });
+      const booking = await tx.booking.create({
+        data: { reference: reference(), customerId: quote.enquiry.customerId, quoteId: quote.id, currency: quote.currency, totalMinor: quote.totalMinor, depositMinor: quote.depositMinor, balanceMinor: quote.balanceMinor, status: "PENDING", travelStart: quote.enquiry.startDate, travelEnd: quote.enquiry.endDate },
+      });
+      await tx.journeyEnquiry.update({ where: { id: quote.enquiryId }, data: { status: "CONVERTED" } });
+      return { quote: accepted, booking };
+    });
+    const portalUrl = `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account`;
+    await queueNotification({ type: "QUOTE_ACCEPTED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Your Rose Safaris Africa booking is ready", payload: { bookingReference: result.booking.reference, portalUrl }, dedupeKey: `QUOTE_ACCEPTED:${result.quote.id}` });
+    await writeAuditLog({ actorUserId: session.user.id, action: "CUSTOMER_QUOTE_ACCEPTED", entityType: "Quote", entityId: result.quote.id, metadata: { bookingId: result.booking.id } });
+    return NextResponse.json(result, { status: 201 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message === "QUOTE_NOT_FOUND") return NextResponse.json({ error: "Quote not found." }, { status: 404 });
+    if (message === "FORBIDDEN") return NextResponse.json({ error: "This quote is not associated with your account." }, { status: 403 });
+    if (message === "QUOTE_NOT_OPEN") return NextResponse.json({ error: "This quote is no longer awaiting your decision." }, { status: 409 });
+    if (message === "QUOTE_EXPIRED") return NextResponse.json({ error: "This quote has expired." }, { status: 409 });
+    if (message === "ALREADY_BOOKED") return NextResponse.json({ error: "This quote has already been converted into a booking." }, { status: 409 });
+    console.error("Customer quote acceptance error", error);
+    return NextResponse.json({ error: "Unable to confirm this booking." }, { status: 500 });
+  }
+}
