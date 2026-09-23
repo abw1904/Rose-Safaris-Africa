@@ -23,7 +23,12 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = JSON.parse(raw);
+    let body: any;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return NextResponse.json({ error: "Invalid webhook payload." }, { status: 400 });
+    }
 
     if (typeof body?.event === "string" && body.event.startsWith("refund.")) {
       const transactionReference =
@@ -65,15 +70,50 @@ export async function POST(request: Request) {
                 : "PENDING";
 
       const result = await prisma.$transaction(async (tx) => {
-        const allocation = await tx.refundAllocation.findFirst({
+        // The provider refund reference is the authoritative identifier for a
+        // refund webhook. The original transaction reference can legitimately
+        // occur on multiple refund allocations, so never select an allocation
+        // by transaction reference alone when the provider gives us a refund ID.
+        const allocationByProviderRefund = providerRefundReference
+          ? await tx.refundAllocation.findUnique({
+              where: { providerRefundId: providerRefundReference },
+              include: { refund: { include: { cancellationRequest: true } } },
+            })
+          : null;
+
+        const refundByProviderRefund = providerRefundReference
+          ? await tx.refund.findUnique({
+              where: { providerRefundId: providerRefundReference },
+              include: { cancellationRequest: true },
+            })
+          : null;
+
+        const allocationsByTransaction = await tx.refundAllocation.findMany({
           where: { providerTransactionReference: transactionReference },
           include: { refund: { include: { cancellationRequest: true } } },
         });
 
-        const refund = allocation?.refund ?? await tx.refund.findFirst({
-          where: { providerTransactionReference: transactionReference },
-          include: { cancellationRequest: true },
-        });
+        if (
+          providerRefundReference &&
+          !allocationByProviderRefund &&
+          !refundByProviderRefund &&
+          allocationsByTransaction.length > 1
+        ) {
+          throw new Error("REFUND_ALLOCATION_AMBIGUOUS");
+        }
+
+        const allocation =
+          allocationByProviderRefund ??
+          (allocationsByTransaction.length === 1 ? allocationsByTransaction[0] : null);
+
+        const refund = allocation?.refund ??
+          refundByProviderRefund ??
+          (allocationsByTransaction.length === 1
+            ? allocationsByTransaction[0].refund
+            : await tx.refund.findFirst({
+                where: { providerTransactionReference: transactionReference },
+                include: { cancellationRequest: true },
+              }));
 
         if (!refund) return { found: false as const };
 
@@ -311,6 +351,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, duplicate: result.duplicate, remainingMinor: result.remainingMinor });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
+    if (message === "REFUND_ALLOCATION_AMBIGUOUS") {
+      return NextResponse.json(
+        { error: "The refund webhook could not be matched uniquely to a refund allocation." },
+        { status: 409 },
+      );
+    }
     if (message === "PAYMENT_NOT_FOUND") return NextResponse.json({ error: "Payment reference not found." }, { status: 404 });
     if (message === "BOOKING_NOT_FOUND") return NextResponse.json({ error: "Booking not found." }, { status: 404 });
     if (
