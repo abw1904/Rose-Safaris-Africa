@@ -39,7 +39,8 @@ export async function PATCH(request: Request) {
   if (result.kind === "REJECTED") return NextResponse.json({ error: "Cannot move cancellation request from " + result.current + " to " + nextStatus + "." }, { status: 409 });
   if (result.kind === "INVALID") {
    const errors: Record<string,string> = { APPROVAL_AMOUNTS_REQUIRED: "Approval requires both an assessed charge and approved refund amount.", REFUND_EXCEEDS_PAID: "Approved refund cannot exceed the amount already paid.", CHARGE_EXCEEDS_PAID: "Assessed charge cannot exceed the amount already paid.", REFUND_CHARGE_EXCEED_PAID: "Refund plus assessed charge cannot exceed the amount already paid." };
-   return NextResponse.json({ error: errors[result.reason] ?? "Refund and assessed charge are invalid." }, { status: 400 });
+   const reason = "reason" in result ? result.reason : undefined;
+   return NextResponse.json({ error: (reason ? errors[reason] : undefined) ?? "Refund and assessed charge are invalid." }, { status: 400 });
   }
   if (nextStatus === "REFUNDED") {
    if (result.updated.approvedRefundMinor == null) return NextResponse.json({ error: "An approved refund amount is required before recording a refund." }, { status: 400 });
