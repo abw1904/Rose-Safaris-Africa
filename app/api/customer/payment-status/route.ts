@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { settlePayment } from "@/lib/payment-settlement";
+import { assessBookingPaymentIntegrity } from "@/lib/booking-payment-integrity";
 import { queueNotification } from "@/lib/notifications";
 import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
 import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
@@ -57,17 +58,27 @@ export async function GET(request: Request) {
               const current = await tx.payment.findUnique({ where: { id: payment.id } });
               if (!current || current.status !== "PENDING") return null;
 
-              const paid = await tx.payment.aggregate({
-                where: { bookingId: current.bookingId, status: "PAID", id: { not: current.id } },
-                _sum: { amountMinor: true },
-              });
-              const paidMinor = paid._sum.amountMinor ?? 0;
               const booking = await tx.booking.findUnique({ where: { id: current.bookingId } });
               if (!booking) throw new Error("BOOKING_NOT_FOUND");
+              if (current.currency.toUpperCase() !== booking.currency.toUpperCase()) {
+                throw new Error("BOOKING_PAYMENT_CURRENCY_MISMATCH");
+              }
+
+              const paidPayments = await tx.payment.findMany({
+                where: { bookingId: booking.id, status: "PAID", id: { not: current.id } },
+                select: { amountMinor: true, currency: true },
+              });
+              const integrity = assessBookingPaymentIntegrity({
+                totalMinor: booking.totalMinor,
+                balanceMinor: booking.balanceMinor,
+                bookingCurrency: booking.currency,
+                paidPayments,
+              });
+              if (!integrity.ok) throw new Error(integrity.error);
 
               const result = settlePayment({
                 bookingTotalMinor: booking.totalMinor,
-                alreadyPaidMinor: paidMinor,
+                alreadyPaidMinor: integrity.paidMinor,
                 incomingAmountMinor: current.amountMinor,
               });
 
@@ -107,7 +118,7 @@ export async function GET(request: Request) {
                   ...policyPayload,
                 },
                 dedupeKey: `PAYMENT_RECEIVED:${payment.id}`,
-              });
+              }).catch((error) => console.error("Payment received notification queue error", error));
 
               if (settlement.fullyPaid) {
                 await queueNotification({
@@ -121,12 +132,12 @@ export async function GET(request: Request) {
                     ...policyPayload,
                   },
                   dedupeKey: `BOOKING_CONFIRMED:${payment.booking.id}`,
-                });
+                }).catch((error) => console.error("Booking confirmation notification queue error", error));
               }
             }
           } else if (["failed", "abandoned", "reversed"].includes(String(gateway.status))) {
             await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
-            await queueNotification({ type: "PAYMENT_FAILED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Rose Safaris Africa payment update", payload: { bookingReference: payment.booking.reference }, dedupeKey: `PAYMENT_FAILED:${payment.id}` });
+            await queueNotification({ type: "PAYMENT_FAILED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Rose Safaris Africa payment update", payload: { bookingReference: payment.booking.reference }, dedupeKey: `PAYMENT_FAILED:${payment.id}` }).catch((error) => console.error("Payment failure notification queue error", error));
           }
         }
       }
@@ -152,7 +163,15 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (message === "BOOKING_NOT_FOUND" || message === "OVERPAYMENT") {
+    if (
+      message === "BOOKING_NOT_FOUND" ||
+      message === "OVERPAYMENT" ||
+      message === "BOOKING_PAYMENT_CURRENCY_MISMATCH" ||
+      message === "BOOKING_PAID_EXCEEDS_TOTAL" ||
+      message === "BOOKING_BALANCE_MISMATCH" ||
+      message === "INVALID_BOOKING_TOTAL" ||
+      message === "INVALID_BOOKING_BALANCE"
+    ) {
       return NextResponse.json({ error: "Payment could not be reconciled safely." }, { status: 409 });
     }
     console.error("Customer payment status error", error);
