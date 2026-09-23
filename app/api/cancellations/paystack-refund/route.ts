@@ -381,7 +381,6 @@ export async function POST(request: Request) {
             status: uncertain ? "NEEDS_ATTENTION" : "FAILED",
             providerStatus: uncertain ? "unknown" : "failed",
             providerRefundId: null,
-            providerStatus: uncertain ? "unknown" : "failed",
           },
         }).catch((updateError) =>
           console.error("Refund allocation failure state update error", updateError),
