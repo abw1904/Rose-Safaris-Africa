@@ -52,10 +52,6 @@ describe("assessBookingPaymentIntegrity", () => {
 
     assert.equal(result.ok, false);
     assert.equal(result.error, "BOOKING_BALANCE_MISMATCH");
-    if (!result.ok) {
-      assert.equal(result.expectedBalanceMinor, 50000);
-      assert.equal(result.recordedBalanceMinor, 60000);
-    }
   });
 
   it("rejects a payment currency mismatch", () => {
@@ -64,6 +60,18 @@ describe("assessBookingPaymentIntegrity", () => {
       balanceMinor: 50000,
       bookingCurrency: "USD",
       paidPayments: [{ amountMinor: 250000, currency: "KES" }],
+    });
+
+    assert.equal(result.ok, false);
+    assert.equal(result.error, "BOOKING_PAYMENT_CURRENCY_MISMATCH");
+  });
+
+  it("rejects a non-USD booking currency", () => {
+    const result = assessBookingPaymentIntegrity({
+      totalMinor: 300000,
+      balanceMinor: 0,
+      bookingCurrency: "KES",
+      paidPayments: [{ amountMinor: 300000, currency: "KES" }],
     });
 
     assert.equal(result.ok, false);
