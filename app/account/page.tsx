@@ -28,8 +28,9 @@ export default function Account(){
  useEffect(()=>{if(session){setPlannerName(session.user.name);setPlannerEmail(session.user.email);void load()}},[session]);
  useEffect(()=>{
   if(!session)return;
-  const reference=new URLSearchParams(window.location.search).get("reference");
-  if(!reference)return;
+  const referenceParam=new URLSearchParams(window.location.search).get("reference");
+  if(!referenceParam)return;
+  const reference=referenceParam;
   let cancelled=false;
   async function check(){
    for(let attempt=0;attempt<6&&!cancelled;attempt++){
