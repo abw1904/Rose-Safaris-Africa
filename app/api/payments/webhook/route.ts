@@ -102,11 +102,38 @@ export async function POST(request: Request) {
           if (duplicateRefund || duplicateAllocation) throw new Error("DUPLICATE_PROVIDER_REFUND_ID");
         }
 
+        const providerRefundId = providerRefundReference ?? refund.providerRefundId;
+
+        const allocation = await tx.refundAllocation.findFirst({
+          where: {
+            refundId: refund.id,
+            providerTransactionReference: transactionReference,
+          },
+        });
+
+        if (allocation) {
+          if (allocation.amountMinor !== amountMinor || allocation.currency.toUpperCase() !== currency) {
+            throw new Error("REFUND_ALLOCATION_MISMATCH");
+          }
+
+          await tx.refundAllocation.update({
+            where: { id: allocation.id },
+            data: {
+              providerStatus,
+              providerRefundId: providerRefundId ?? allocation.providerRefundId,
+              status: mappedStatus,
+              processedAt: mappedStatus === "PROCESSED"
+                ? allocation.processedAt ?? new Date()
+                : allocation.processedAt,
+            },
+          });
+        }
+
         const updated = await tx.refund.update({
           where: { id: refund.id },
           data: {
             providerStatus,
-            providerRefundId: providerRefundReference ?? refund.providerRefundId,
+            providerRefundId,
             status: mappedStatus,
             processedAt: mappedStatus === "PROCESSED" ? refund.processedAt ?? new Date() : refund.processedAt,
           },
@@ -248,6 +275,7 @@ export async function POST(request: Request) {
       message === "PAYMENT_MISMATCH" ||
       message === "OVERPAYMENT" ||
       message === "REFUND_MISMATCH" ||
+      message === "REFUND_ALLOCATION_MISMATCH" ||
       message === "BOOKING_PAYMENT_CURRENCY_MISMATCH" ||
       message === "DUPLICATE_PROVIDER_REFUND_ID" ||
       message === "BOOKING_PAID_EXCEEDS_TOTAL" ||
