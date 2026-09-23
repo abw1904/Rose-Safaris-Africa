@@ -4,6 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type CurrencyTotal = { currency: string; count: number; amountMinor: number };
+type RefundException = {
+  bookingId: string;
+  reference: string;
+  currency: string;
+  paidMinor: number | null;
+  processedRefundMinor: number | null;
+  error: string;
+};
 type BalanceException = {
   bookingId: string;
   reference: string;
@@ -18,6 +26,7 @@ type Dashboard = {
   paid: CurrencyTotal[];
   failed: CurrencyTotal[];
   refunds: CurrencyTotal[];
+  refundExceptions: RefundException[];
   balanceExceptions: BalanceException[];
   recentReconciliations: { id: string; action: string; entityId: string; metadata?: Record<string, unknown> | null; createdAt: string }[];
 };
@@ -97,6 +106,7 @@ export default function ReconciliationPage() {
           <span><small>PAID</small>{loading ? "…" : <CurrencyTotals rows={data?.paid ?? []} />}</span>
           <span><small>REFUNDS</small>{loading ? "…" : <CurrencyTotals rows={data?.refunds ?? []} />}</span>
           <span><small>FAILED</small>{loading ? "…" : <CurrencyTotals rows={data?.failed ?? []} />}</span>
+          <span><small>REFUND EXCEPTIONS</small>{loading ? "…" : data?.refundExceptions.length ?? 0}</span>
         </div>
 
         <div className="admin-card">
@@ -106,6 +116,38 @@ export default function ReconciliationPage() {
             {running ? "Reconciling…" : "Run reconciliation →"}
           </button>
           {message && <p>{message}</p>}
+        </div>
+
+        <div className="admin-card">
+          <h2>Refund integrity</h2>
+          <p>
+            Processed refunds are checked against gross paid amounts and booking currency.
+            Any mismatch is isolated for operational review rather than being silently netted.
+          </p>
+          {!data?.refundExceptions.length ? (
+            <p><strong>No refund integrity exceptions detected.</strong></p>
+          ) : (
+            <div className="admin-list">
+              {data.refundExceptions.map((item) => (
+                <article className="admin-list-item" key={item.bookingId}>
+                  <div>
+                    <strong>{item.reference}</strong>
+                    <p>{item.currency} · {item.error}</p>
+                  </div>
+                  <p>
+                    Paid: {item.paidMinor == null ? "—" : money(item.paidMinor, item.currency)} ·
+                    Processed refunds:{" "}
+                    {item.processedRefundMinor == null
+                      ? "—"
+                      : money(item.processedRefundMinor, item.currency)}
+                  </p>
+                  <Link className="text-link dark-link" href="/admin/cancellations">
+                    Review cancellations →
+                  </Link>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="admin-card">
