@@ -8,9 +8,10 @@ import { queueNotification } from "@/lib/notifications";
 import { writeAuditLog } from "@/lib/audit";
 import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
 import { BOOKING_CURRENCY } from "@/lib/currency";
+import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
 
 function reference() {
-  return `RSA-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  return `RSA-${new Date().getFullYear()}-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
