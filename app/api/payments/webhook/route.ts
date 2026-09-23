@@ -65,22 +65,38 @@ export async function POST(request: Request) {
                 : "PENDING";
 
       const result = await prisma.$transaction(async (tx) => {
-        const refund = await tx.refund.findFirst({
+        const allocation = await tx.refundAllocation.findFirst({
+          where: { providerTransactionReference: transactionReference },
+          include: { refund: { include: { cancellationRequest: true } } },
+        });
+
+        const refund = allocation?.refund ?? await tx.refund.findFirst({
           where: { providerTransactionReference: transactionReference },
           include: { cancellationRequest: true },
         });
 
         if (!refund) return { found: false as const };
 
-        if (refund.currency.toUpperCase() !== currency || refund.amountMinor !== amountMinor) {
+        // A Paystack refund webhook is tied to the original payment transaction.
+        // For multi-payment refunds, the webhook amount is the allocation amount,
+        // not the aggregate Refund amount.
+        if (refund.currency.toUpperCase() !== currency) {
+          throw new Error("REFUND_MISMATCH");
+        }
+        if (allocation) {
+          if (allocation.amountMinor !== amountMinor || allocation.currency.toUpperCase() !== currency) {
+            throw new Error("REFUND_ALLOCATION_MISMATCH");
+          }
+        } else if (refund.amountMinor !== amountMinor) {
           throw new Error("REFUND_MISMATCH");
         }
 
+        const currentStatus = allocation?.status ?? refund.status;
         if (
-          (refund.status === "PROCESSED" && mappedStatus !== "PROCESSED") ||
-          (refund.status === "NEEDS_ATTENTION" && ["PENDING", "PROCESSING"].includes(mappedStatus)) ||
-          (refund.status === "PROCESSING" && mappedStatus === "PENDING") ||
-          (refund.status === "FAILED" && mappedStatus === "PENDING")
+          (currentStatus === "PROCESSED" && mappedStatus !== "PROCESSED") ||
+          (currentStatus === "NEEDS_ATTENTION" && ["PENDING", "PROCESSING"].includes(mappedStatus)) ||
+          (currentStatus === "PROCESSING" && mappedStatus === "PENDING") ||
+          (currentStatus === "FAILED" && mappedStatus === "PENDING")
         ) {
           return {
             found: true as const,
@@ -96,37 +112,64 @@ export async function POST(request: Request) {
             select: { id: true },
           });
           const duplicateAllocation = await tx.refundAllocation.findFirst({
-            where: { providerRefundId: providerRefundReference },
+            where: {
+              providerRefundId: providerRefundReference,
+              ...(allocation ? { id: { not: allocation.id } } : {}),
+            },
             select: { id: true },
           });
           if (duplicateRefund || duplicateAllocation) throw new Error("DUPLICATE_PROVIDER_REFUND_ID");
         }
 
-        const providerRefundId = providerRefundReference ?? refund.providerRefundId;
-
-        const allocation = await tx.refundAllocation.findFirst({
-          where: {
-            refundId: refund.id,
-            providerTransactionReference: transactionReference,
-          },
-        });
+        const providerRefundId = providerRefundReference ?? allocation?.providerRefundId ?? refund.providerRefundId;
 
         if (allocation) {
-          if (allocation.amountMinor !== amountMinor || allocation.currency.toUpperCase() !== currency) {
-            throw new Error("REFUND_ALLOCATION_MISMATCH");
-          }
-
           await tx.refundAllocation.update({
             where: { id: allocation.id },
             data: {
               providerStatus,
-              providerRefundId: providerRefundId ?? allocation.providerRefundId,
+              providerRefundId,
               status: mappedStatus,
               processedAt: mappedStatus === "PROCESSED"
                 ? allocation.processedAt ?? new Date()
                 : allocation.processedAt,
             },
           });
+
+          const allocations = await tx.refundAllocation.findMany({
+            where: { refundId: refund.id },
+            select: { status: true, amountMinor: true, providerRefundId: true },
+          });
+          const aggregateStatus =
+            allocations.length > 0 && allocations.every((item) => item.status === "PROCESSED")
+              ? "PROCESSED"
+              : allocations.some((item) => item.status === "NEEDS_ATTENTION")
+                ? "NEEDS_ATTENTION"
+                : allocations.some((item) => item.status === "PROCESSING" || item.status === "PENDING")
+                  ? "PROCESSING"
+                  : allocations.some((item) => item.status === "FAILED")
+                    ? "FAILED"
+                    : "PENDING";
+          const processedAt = aggregateStatus === "PROCESSED" ? refund.processedAt ?? new Date() : refund.processedAt;
+          const updated = await tx.refund.update({
+            where: { id: refund.id },
+            data: {
+              providerStatus: aggregateStatus === "PROCESSED" ? "processed" : aggregateStatus.toLowerCase(),
+              providerRefundId: allocations.length === 1 ? providerRefundId : null,
+              providerTransactionReference: allocations.length === 1 ? transactionReference : null,
+              status: aggregateStatus,
+              processedAt,
+            },
+          });
+
+          if (aggregateStatus === "PROCESSED" && refund.cancellationRequest.status !== "REFUNDED") {
+            await tx.cancellationRequest.update({
+              where: { id: refund.cancellationRequestId },
+              data: { status: "REFUNDED", reviewedAt: new Date() },
+            });
+          }
+
+          return { found: true as const, refund: updated, cancellationRequestId: refund.cancellationRequestId, ignoredRegression: false };
         }
 
         const updated = await tx.refund.update({
