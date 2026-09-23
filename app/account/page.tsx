@@ -1,3 +1,4 @@
+import SiteNav from "@/components/site-nav";
 "use client";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
@@ -25,7 +26,7 @@ export default function Account(){
   if(!r.ok){setError(d.error??"Unable to load your journey.");return}
   const nextBookings=(d.bookings??[]) as Booking[];setBookings(nextBookings);setSelectedBookingId(current=>current&&nextBookings.some(b=>b.id===current)?current:(nextBookings[0]?.id??""));setEnquiries(d.enquiries??[]);setQuotes(d.quotes??[]);
  }
- useEffect(()=>{if(session){setPlannerName(session.user.name);setPlannerEmail(session.user.email);void load()}},[session]);
+ useEffect(()=>{if(!session)return;if(session.user.role==="admin"){window.location.replace("/admin");return}setPlannerName(session.user.name);setPlannerEmail(session.user.email);void load()},[session]);
  useEffect(()=>{
   if(!session)return;
   const referenceParam=new URLSearchParams(window.location.search).get("reference");
@@ -91,7 +92,7 @@ export default function Account(){
  const amountDueNow=booking?(paidTotal===0?booking.depositMinor:booking.balanceMinor):0;
  const latestEnquiry=enquiries[0];
  return <main>
-  <nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><div className="navlinks"><Link href="/experiences">Experiences</Link><Link href="/journey">Design journey</Link></div><button className="text-button" onClick={()=>authClient.signOut().then(()=>window.location.reload())}>Sign out</button></nav>
+  <SiteNav variant="full" />
   <section className="customer-hero"><div><p className="eyebrow dark">PRIVATE JOURNEY PORTAL</p><h1>Welcome, <em>{session.user.name.split(" ")[0]}.</em></h1><p>Everything for your Rose Safaris Africa journey, in one place.</p></div><button className="button button-dark" onClick={()=>setShowPlanner(v=>!v)}>{showPlanner?"Close planner":"Plan a new journey →"}</button></section>
   <section className="customer-content">
    {paymentMessage&&<div className="notice-card"><strong>Journey update</strong><p>{paymentMessage}</p></div>}
