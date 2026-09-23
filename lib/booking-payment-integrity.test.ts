@@ -93,3 +93,46 @@ describe("assessBookingPaymentIntegrity", () => {
     assert.equal(result.error, "BOOKING_PAID_EXCEEDS_TOTAL");
   });
 });
+
+
+describe("assessBookingRefundIntegrity", () => {
+  it("accepts processed refunds within gross paid", async () => {
+    const { assessBookingRefundIntegrity } = await import("./booking-payment-integrity");
+    assert.deepStrictEqual(
+      assessBookingRefundIntegrity({
+        bookingCurrency: "USD",
+        paidPayments: [{ amountMinor: 300000, currency: "USD" }],
+        refunds: [{ amountMinor: 50000, currency: "USD", status: "PROCESSED" }],
+      }),
+      {
+        ok: true,
+        bookingCurrency: "USD",
+        paidMinor: 300000,
+        processedRefundMinor: 50000,
+        netPaidMinor: 250000,
+      },
+    );
+  });
+
+  it("rejects processed refunds above gross paid", async () => {
+    const { assessBookingRefundIntegrity } = await import("./booking-payment-integrity");
+    const result = assessBookingRefundIntegrity({
+      bookingCurrency: "USD",
+      paidPayments: [{ amountMinor: 300000, currency: "USD" }],
+      refunds: [{ amountMinor: 350000, currency: "USD", status: "PROCESSED" }],
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.error, "BOOKING_REFUNDS_EXCEED_PAID");
+  });
+
+  it("rejects refund currency mismatches", async () => {
+    const { assessBookingRefundIntegrity } = await import("./booking-payment-integrity");
+    const result = assessBookingRefundIntegrity({
+      bookingCurrency: "USD",
+      paidPayments: [{ amountMinor: 300000, currency: "USD" }],
+      refunds: [{ amountMinor: 50000, currency: "KES", status: "PROCESSED" }],
+    });
+    assert.equal(result.ok, false);
+    assert.equal(result.error, "BOOKING_PAYMENT_CURRENCY_MISMATCH");
+  });
+});
