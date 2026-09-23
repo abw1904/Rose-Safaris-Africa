@@ -157,7 +157,32 @@ export async function reconcilePendingPayments(limit = 20) {
           where: { id: payment.id, status: "PENDING" },
           data: { status: "FAILED" },
         });
-        if (updated.count) failed++;
+        if (updated.count) {
+          await queueNotification({
+            type: "PAYMENT_FAILED",
+            recipientEmail: payment.booking.customer.email,
+            recipientName: payment.booking.customer.name,
+            subject: "Rose Safaris Africa payment update",
+            payload: {
+              bookingReference: payment.booking.reference,
+              portalUrl: (process.env.BETTER_AUTH_URL || process.env.URL || "") + "/account",
+            },
+            dedupeKey: "PAYMENT_FAILED:" + payment.id,
+          }).catch(error => console.error("Payment failure notification queue error", error));
+          await writeAuditLog({
+            action: "PAYMENT_RECONCILIATION_FAILED",
+            entityType: "Payment",
+            entityId: payment.id,
+            metadata: {
+              bookingId: payment.bookingId,
+              amountMinor: payment.amountMinor,
+              currency: payment.currency,
+              reference: payment.transactionId,
+              gatewayStatus: remoteStatus,
+            },
+          });
+          failed++;
+        }
       }
     } catch (error) {
       console.error("Pending payment reconciliation error", {
