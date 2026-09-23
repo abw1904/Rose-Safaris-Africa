@@ -79,8 +79,8 @@ export async function initiatePaystackRefund({
   }
 
   return {
-    refundId: String(body.data.id),
-    providerTransactionReference: body.data.transaction.reference,
+    refundId: String(refundData.id),
+    providerTransactionReference: refundData.transaction.reference,
     providerStatus,
     amountMinor,
     currency: BOOKING_CURRENCY,
@@ -107,13 +107,18 @@ export async function fetchPaystackRefund(refundId: string): Promise<PaystackRef
   if (!["pending", "processing", "needs-attention", "failed", "processed"].includes(status)) {
     throw new Error("PAYSTACK_REFUND_STATUS_UNSUPPORTED");
   }
-  const amountMinor = body.data.amount;
-  if (
-    body.data.currency?.toUpperCase() !== BOOKING_CURRENCY ||
-    !Number.isInteger(amountMinor) ||
-    amountMinor <= 0
-  ) {
+  const amountMinor = body.data?.amount;
+  const currency = body.data?.currency;
+  if (typeof amountMinor !== "number" || !Number.isInteger(amountMinor) || amountMinor <= 0) {
     throw new Error("PAYSTACK_REFUND_MISMATCH");
+  }
+  if (typeof currency !== "string" || currency.toUpperCase() !== BOOKING_CURRENCY) {
+    throw new Error("PAYSTACK_REFUND_MISMATCH");
+  }
+
+  const refundData = body.data;
+  if (!refundData?.id || !refundData.transaction?.reference) {
+    throw new Error("PAYSTACK_REFUND_LOOKUP_FAILED");
   }
 
   return {
