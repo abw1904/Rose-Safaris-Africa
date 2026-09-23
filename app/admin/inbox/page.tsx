@@ -16,7 +16,7 @@ export default async function AdminInboxPage() {
   if (!session) redirect("/admin/login");
   if (session.user.role !== "admin") redirect("/account");
 
-  let emails;
+  let emails: Awaited<ReturnType<typeof listReceivedEmails>>["data"] = [];
   let error = false;
 
   try {
