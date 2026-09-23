@@ -94,7 +94,6 @@ export async function POST(request: Request) {
         });
 
         if (
-          providerRefundReference &&
           !allocationByProviderRefund &&
           !refundByProviderRefund &&
           allocationsByTransaction.length > 1
@@ -106,14 +105,25 @@ export async function POST(request: Request) {
           allocationByProviderRefund ??
           (allocationsByTransaction.length === 1 ? allocationsByTransaction[0] : null);
 
-        const refund = allocation?.refund ??
+        const legacyRefunds =
+          !allocation && !refundByProviderRefund
+            ? await tx.refund.findMany({
+                where: { providerTransactionReference: transactionReference },
+                include: { cancellationRequest: true },
+                take: 2,
+              })
+            : [];
+
+        if (!allocation && !refundByProviderRefund && legacyRefunds.length > 1) {
+          throw new Error("REFUND_ALLOCATION_AMBIGUOUS");
+        }
+
+        const refund =
+          allocation?.refund ??
           refundByProviderRefund ??
           (allocationsByTransaction.length === 1
             ? allocationsByTransaction[0].refund
-            : await tx.refund.findFirst({
-                where: { providerTransactionReference: transactionReference },
-                include: { cancellationRequest: true },
-              }));
+            : legacyRefunds[0] ?? null);
 
         if (!refund) return { found: false as const };
 
