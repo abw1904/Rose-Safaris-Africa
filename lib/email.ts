@@ -4,6 +4,7 @@ type EmailInput = {
   html: string;
   text: string;
   headers?: Record<string, string>;
+  idempotencyKey?: string;
 };
 
 export async function sendEmail(input: EmailInput) {
@@ -16,6 +17,9 @@ export async function sendEmail(input: EmailInput) {
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
+      ...(input.idempotencyKey
+        ? { "Idempotency-Key": input.idempotencyKey }
+        : {}),
     },
     body: JSON.stringify({
       from,
