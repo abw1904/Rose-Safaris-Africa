@@ -10,42 +10,101 @@ async function getCustomer() {
   if (!customer) {
     customer = await prisma.customer.findUnique({ where: { email: session.user.email } });
     if (customer && !customer.userId) {
-      customer = await prisma.customer.update({ where: { id: customer.id }, data: { userId: session.user.id, name: session.user.name } });
+      customer = await prisma.customer.update({
+        where: { id: customer.id },
+        data: { userId: session.user.id, name: session.user.name },
+      });
     }
   }
   return { session, customer };
 }
 
+const bookingSelect = {
+  id: true,
+  reference: true,
+  currency: true,
+  totalMinor: true,
+  depositMinor: true,
+  balanceMinor: true,
+  status: true,
+  travelStart: true,
+  travelEnd: true,
+  customer: { select: { name: true, email: true } },
+  payments: {
+    where: { status: { in: ["PAID", "PARTIALLY_REFUNDED"] } },
+    select: { amountMinor: true, currency: true, status: true, receivedAt: true },
+    orderBy: { createdAt: "desc" as const },
+  },
+  itinerary: {
+    select: {
+      title: true,
+      notes: true,
+      days: {
+        orderBy: { dayNumber: "asc" as const },
+        select: { dayNumber: true, date: true, title: true, description: true, location: true },
+      },
+    },
+  },
+} as const;
+
 export async function GET() {
   try {
     const { session, customer } = await getCustomer();
     if (!session) return NextResponse.json({ error: "Please sign in to view your journey." }, { status: 401 });
-    if (!customer) return NextResponse.json({ enquiries: [], quotes: [], booking: null });
+    if (!customer) return NextResponse.json({ enquiries: [], quotes: [], bookings: [], booking: null });
 
-    const [enquiries, quotes, booking] = await Promise.all([
+    const [enquiries, quotes, bookings] = await Promise.all([
       prisma.journeyEnquiry.findMany({
         where: { customerId: customer.id },
         orderBy: { createdAt: "desc" },
-        include: { quotes: { orderBy: { createdAt: "desc" }, select: { id: true, currency: true, totalMinor: true, depositMinor: true, balanceMinor: true, depositPercent: true, status: true, expiresAt: true, notes: true, createdAt: true } } },
+        include: {
+          quotes: {
+            orderBy: { createdAt: "desc" },
+            select: {
+              id: true,
+              currency: true,
+              totalMinor: true,
+              depositMinor: true,
+              balanceMinor: true,
+              depositPercent: true,
+              status: true,
+              expiresAt: true,
+              notes: true,
+              createdAt: true,
+            },
+          },
+        },
       }),
       prisma.quote.findMany({
         where: { enquiry: { customerId: customer.id } },
         orderBy: { createdAt: "desc" },
-        include: { enquiry: { select: { id: true, startDate: true, endDate: true, guests: true, destinations: true, travelStyle: true } }, booking: { select: { id: true, reference: true, status: true } } },
+        include: {
+          enquiry: {
+            select: {
+              id: true,
+              startDate: true,
+              endDate: true,
+              guests: true,
+              destinations: true,
+              travelStyle: true,
+            },
+          },
+          booking: { select: { id: true, reference: true, status: true } },
+        },
       }),
-      prisma.booking.findFirst({
+      prisma.booking.findMany({
         where: { customerId: customer.id },
         orderBy: { createdAt: "desc" },
-        select: {
-          id: true, reference: true, currency: true, totalMinor: true, depositMinor: true, balanceMinor: true, status: true, travelStart: true, travelEnd: true,
-          customer: { select: { name: true, email: true } },
-          payments: { where: { status: { in: ["PAID", "PARTIALLY_REFUNDED"] } }, select: { amountMinor: true, currency: true, status: true, receivedAt: true }, orderBy: { createdAt: "desc" } },
-          itinerary: { select: { title: true, notes: true, days: { orderBy: { dayNumber: "asc" }, select: { dayNumber: true, date: true, title: true, description: true, location: true } } } },
-        },
+        select: bookingSelect,
       }),
     ]);
 
-    return NextResponse.json({ enquiries, quotes, booking });
+    return NextResponse.json({
+      enquiries,
+      quotes,
+      bookings,
+      booking: bookings[0] ?? null,
+    });
   } catch (error) {
     console.error("Customer journey lookup error", error);
     return NextResponse.json({ error: "Unable to load your journey." }, { status: 500 });
