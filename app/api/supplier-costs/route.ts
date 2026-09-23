@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
+import { writeAuditLog } from "@/lib/audit";
 
 export async function POST(request: Request) {
   const auth = await requireAdmin();
@@ -14,8 +15,8 @@ export async function POST(request: Request) {
     const currency = typeof body.currency === "string" ? body.currency.toUpperCase() : "USD";
     const dueDate = body.dueDate ? new Date(body.dueDate) : null;
 
-    if (!bookingId || !supplierId || !description || !Number.isInteger(amountMinor) || amountMinor < 0 || (dueDate && Number.isNaN(dueDate.getTime()))) {
-      return NextResponse.json({ error: "Booking, supplier, description and a valid amount are required." }, { status: 400 });
+    if (!bookingId || !supplierId || !description || !Number.isInteger(amountMinor) || amountMinor <= 0 || (dueDate && Number.isNaN(dueDate.getTime()))) {
+      return NextResponse.json({ error: "Booking, supplier, description and a positive whole-unit amount are required." }, { status: 400 });
     }
 
     const [booking, supplier] = await Promise.all([
@@ -34,6 +35,22 @@ export async function POST(request: Request) {
     const costs = await prisma.supplierCost.aggregate({
       where: { bookingId, status: { not: "CANCELLED" } },
       _sum: { amountMinor: true },
+    });
+
+    await writeAuditLog({
+      actorUserId: auth.session?.user.id,
+      action: "SUPPLIER_COST_CREATED",
+      entityType: "SupplierCost",
+      entityId: cost.id,
+      metadata: {
+        bookingId,
+        supplierId,
+        description,
+        amountMinor,
+        currency,
+        status: "ESTIMATED",
+        dueDate: dueDate?.toISOString() ?? null,
+      },
     });
 
     return NextResponse.json({ cost, totalSupplierCostMinor: costs._sum.amountMinor ?? 0 }, { status: 201 });
@@ -57,7 +74,13 @@ export async function GET(request: Request) {
     });
 
     const total = costs.filter(c => c.status !== "CANCELLED").reduce((sum, c) => sum + c.amountMinor, 0);
-    return NextResponse.json({ costs, totalSupplierCostMinor: total });
+    const currencies = [...new Set(costs.map((c) => c.currency))];
+    return NextResponse.json({
+      costs,
+      totalSupplierCostMinor: total,
+      currencyIntegrity: currencies.length <= 1,
+      currencies,
+    });
   } catch (error) {
     console.error("Supplier cost list error", error);
     return NextResponse.json({ error: "Unable to load supplier costs." }, { status: 500 });
