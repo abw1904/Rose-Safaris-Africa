@@ -1,7 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma as db } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
-import { CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, CANCELLATION_POLICY_PATH, TERMS_PATH } from "@/lib/policies";
 
 export type NotificationType = "ENQUIRY_RECEIVED"|"QUOTE_READY"|"QUOTE_ACCEPTED"|"BOOKING_CONFIRMED"|"PAYMENT_RECEIVED"|"PAYMENT_FAILED"|"BALANCE_REMINDER"|"ITINERARY_UPDATED"|"EMAIL_VERIFICATION"|"PASSWORD_RESET";
 
@@ -10,7 +9,6 @@ export async function queueNotification(input:{type:NotificationType;recipientEm
 }
 function esc(value:unknown){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"' :"&quot;","'":"&#39;"})[c]!);}
 function render(n:{type:string;recipientName:string|null;subject:string;payload:unknown}){
- const policyVersion = `Terms & Conditions ${CURRENT_TERMS_VERSION}; Cancellation & Refund Policy ${CURRENT_CANCELLATION_POLICY_VERSION}`;
  const p=(n.payload&&typeof n.payload==="object"?n.payload:{}) as Record<string,unknown>;
  const name=esc(n.recipientName||"there");
  const lines:Record<string,string>={
