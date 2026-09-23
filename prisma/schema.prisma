@@ -148,6 +148,11 @@ model Quote {
   grossMarginMinor   Int      @default(0)
   status         QuoteStatus @default(DRAFT)
   expiresAt      DateTime?
+  acceptedAt     DateTime?
+  acceptedByUserId String?
+  acceptedTermsVersion String?
+  acceptedCancellationPolicyVersion String?
+  acceptanceSource String?
   notes          String?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
