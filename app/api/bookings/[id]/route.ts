@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { writeAuditLog } from "@/lib/audit";
+import { queueNotification } from "@/lib/notifications";
+import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
 
 const STATUSES = ["PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED", "CANCELLED"] as const;
 type Status = (typeof STATUSES)[number];
@@ -32,19 +34,57 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const nextStatus = body?.status;
     if (!isStatus(nextStatus)) return NextResponse.json({ error: "Invalid booking status." }, { status: 400 });
 
-    const booking = await prisma.booking.findUnique({ where: { id }, select: { id: true, reference: true, status: true, balanceMinor: true } });
-    if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+    const result = await prisma.$transaction(async (tx) => {
+      const booking = await tx.booking.findUnique({
+        where: { id },
+        select: { id: true, reference: true, status: true, balanceMinor: true, customer: { select: { name: true, email: true } } },
+      });
+      if (!booking) return { kind: "NOT_FOUND" as const };
 
-    const current = booking.status as Status;
-    if (!transitionAllowed(current, nextStatus, booking.balanceMinor)) {
-      if (nextStatus === "CONFIRMED" && booking.balanceMinor > 0) {
+      const current = booking.status as Status;
+      if (!transitionAllowed(current, nextStatus, booking.balanceMinor)) {
+        return { kind: "REJECTED" as const, current, balanceMinor: booking.balanceMinor, reference: booking.reference };
+      }
+
+      const updated = await tx.booking.update({ where: { id }, data: { status: nextStatus } });
+      return { kind: "UPDATED" as const, booking, updated };
+    }, { isolationLevel: "Serializable" });
+
+    if (result.kind === "NOT_FOUND") return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+    if (result.kind === "REJECTED") {
+      if (nextStatus === "CONFIRMED" && result.balanceMinor > 0) {
         return NextResponse.json({ error: "A booking can only be confirmed after the customer balance is fully paid." }, { status: 409 });
       }
-      return NextResponse.json({ error: "Cannot move booking from " + current + " to " + nextStatus + "." }, { status: 409 });
+      return NextResponse.json({ error: "Cannot move booking from " + result.current + " to " + nextStatus + "." }, { status: 409 });
     }
 
-    const updated = await prisma.booking.update({ where: { id }, data: { status: nextStatus } });
-    await writeAuditLog({ actorUserId: auth.session?.user.id, action: "BOOKING_STATUS_CHANGED", entityType: "Booking", entityId: id, metadata: { reference: booking.reference, from: current, to: nextStatus } });
+    const { booking, updated } = result;
+    await writeAuditLog({
+      actorUserId: auth.session?.user.id,
+      action: "BOOKING_STATUS_CHANGED",
+      entityType: "Booking",
+      entityId: id,
+      metadata: { reference: booking.reference, from: booking.status, to: nextStatus },
+    });
+
+    const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
+    const policyVersion = `${CURRENT_TERMS_VERSION} / ${CURRENT_CANCELLATION_POLICY_VERSION}`;
+    await queueNotification({
+      type: "BOOKING_STATUS_UPDATED",
+      recipientEmail: booking.customer.email,
+      recipientName: booking.customer.name,
+      subject: `Rose Safaris Africa booking ${booking.reference} status update`,
+      payload: {
+        bookingReference: booking.reference,
+        status: nextStatus,
+        portalUrl: `${baseUrl}/account`,
+        termsUrl: `${baseUrl}${TERMS_PATH}`,
+        cancellationUrl: `${baseUrl}${CANCELLATION_POLICY_PATH}`,
+        policyVersion,
+      },
+      dedupeKey: `BOOKING_STATUS:${id}:${nextStatus}:${updated.updatedAt.toISOString()}`,
+    }).catch((error) => console.error("Booking status notification queue error", error));
+
     return NextResponse.json({ booking: updated });
   } catch (error) {
     console.error("Booking status update error", error);
