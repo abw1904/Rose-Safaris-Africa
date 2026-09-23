@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { settlePayment } from "@/lib/payment-settlement";
 import { writeAuditLog } from "@/lib/audit";
 import { queueNotification } from "@/lib/notifications";
+import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
 
 type PaystackVerification = {
   status?: boolean;
@@ -94,6 +95,8 @@ export async function reconcilePendingPayments(limit = 20) {
 
         if (settlement) {
           const remainingFormatted = `${payment.currency} ${(settlement.remainingMinor / 100).toFixed(2)}`;
+          const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
+          const policyPayload = { termsUrl: `${baseUrl}${TERMS_PATH}`, cancellationUrl: `${baseUrl}${CANCELLATION_POLICY_PATH}`, policyVersion: `Terms ${CURRENT_TERMS_VERSION}; Cancellation ${CURRENT_CANCELLATION_POLICY_VERSION}` };
           await queueNotification({
             type: "PAYMENT_RECEIVED",
             recipientEmail: payment.booking.customer.email,
@@ -102,7 +105,8 @@ export async function reconcilePendingPayments(limit = 20) {
             payload: {
               bookingReference: payment.booking.reference,
               remainingFormatted,
-              portalUrl: `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account`,
+              portalUrl: `${baseUrl}/account`,
+              ...policyPayload,
             },
             dedupeKey: `PAYMENT_RECEIVED:${payment.id}`,
           });
@@ -115,7 +119,8 @@ export async function reconcilePendingPayments(limit = 20) {
               subject: "Your Rose Safaris Africa booking is confirmed",
               payload: {
                 bookingReference: payment.booking.reference,
-                portalUrl: `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account`,
+                portalUrl: `${baseUrl}/account`,
+                ...policyPayload,
               },
               dedupeKey: `BOOKING_CONFIRMED:${payment.booking.id}`,
             });
