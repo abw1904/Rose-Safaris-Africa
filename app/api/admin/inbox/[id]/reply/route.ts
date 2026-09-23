@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/require-admin";
 import { getReceivedEmail } from "@/lib/resend-inbox";
@@ -55,6 +56,8 @@ export async function POST(
     const references = [previousReferences, inReplyTo].filter(Boolean).join(" ");
 
     const htmlMessage = escapeHtml(message).replace(/\n/g, "<br />");
+    const idempotencyKey = `admin-reply/${id}/${createHash("sha256").update(message).digest("hex")}`;
+
     const result = await sendEmail({
       to: recipient,
       subject,
@@ -65,6 +68,7 @@ ${message}
 
 Regards,
 Rose Safaris Africa`,
+      idempotencyKey,
       headers: {
         ...(inReplyTo ? { "In-Reply-To": inReplyTo } : {}),
         ...(references ? { References: references } : {}),
@@ -83,6 +87,7 @@ Rose Safaris Africa`,
           resendEmailId: result.id ?? null,
           messageId: result.message_id ?? null,
           threadRootMessageId: resolveThreadRoot(email.message_id, email.headers),
+          idempotencyKey,
         },
       },
     });
