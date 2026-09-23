@@ -75,6 +75,7 @@ export default function Cancellations() {
   const [items, setItems] = useState<Item[]>([]);
   const [message, setMessage] = useState("");
   const [busyRefundId, setBusyRefundId] = useState<string | null>(null);
+  const [auditByRefundId, setAuditByRefundId] = useState<Record<string, Array<{ id: string; action: string; actorUserId?: string | null; metadata?: Record<string, unknown> | null; createdAt: string }>>>({});
 
   const money = (n: number, currency: string) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency }).format(n / 100);
@@ -86,7 +87,15 @@ export default function Cancellations() {
       setMessage(data.error ?? "Unable to load cancellation requests.");
       return;
     }
-    setItems(data.cancellations ?? []);
+    const cancellations = data.cancellations ?? [];
+    setItems(cancellations);
+    const refunds = cancellations.map((item: Item) => item.refund?.id).filter(Boolean) as string[];
+    const auditEntries = await Promise.all(refunds.map(async (refundId) => {
+      const auditResponse = await fetch(`/api/audit?entityType=Refund&entityId=${encodeURIComponent(refundId)}&limit=20`, { cache: "no-store" });
+      const auditData = await auditResponse.json();
+      return [refundId, auditResponse.ok ? (auditData.events ?? []) : []] as const;
+    }));
+    setAuditByRefundId(Object.fromEntries(auditEntries));
   };
 
   useEffect(() => {
