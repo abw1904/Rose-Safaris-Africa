@@ -60,6 +60,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "A supplier is required when assigning supplier resources." }, { status: 400 });
     }
 
+    const requestedStatus = statuses.includes(body.status) ? body.status : "REQUESTED";
+    if (requestedStatus === "CONFIRMED" && !supplierId) {
+      return NextResponse.json({ error: "A supplier is required before an assignment can be confirmed." }, { status: 409 });
+    }
+
     const startDate = body.startDate ? new Date(body.startDate) : undefined;
     const endDate = body.endDate ? new Date(body.endDate) : undefined;
     if ((startDate && Number.isNaN(startDate.getTime())) || (endDate && Number.isNaN(endDate.getTime()))) {
@@ -69,7 +74,7 @@ export async function POST(request: Request) {
     const assignment = await prisma.bookingAssignment.create({
       data: {
         bookingId, type, title, supplierId, vehicleId, driverId, accommodationId, activityId,
-        status: statuses.includes(body.status) ? body.status : "REQUESTED",
+        status: requestedStatus,
         notes: typeof body.notes === "string" ? body.notes.trim() : undefined,
         startDate,
         endDate,
