@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { writeAuditLog } from "@/lib/audit";
+import { BOOKING_CURRENCY } from "@/lib/currency";
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -29,7 +30,11 @@ export async function POST(request: Request) {
     const totalMinor = Number(body.totalMinor);
     const supplierCostMinor = Number(body.supplierCostMinor ?? 0);
     const depositPercent = Number(body.depositPercent ?? 50);
-    const currency = typeof body.currency === "string" ? body.currency.toUpperCase() : "USD";
+    const currency = typeof body.currency === "string" ? body.currency.toUpperCase() : BOOKING_CURRENCY;
+
+    if (currency !== BOOKING_CURRENCY) {
+      return NextResponse.json({ error: `Quotes must be created in ${BOOKING_CURRENCY}.` }, { status: 400 });
+    }
 
     if (!enquiryId || !Number.isInteger(totalMinor) || totalMinor <= 0) {
       return NextResponse.json({ error: "Enquiry and a positive total are required." }, { status: 400 });
