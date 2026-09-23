@@ -1,13 +1,2 @@
 import Link from "next/link";
-
-export default function Page() {
-  return <main style={{maxWidth: "820px", margin: "0 auto", padding: "80px 24px", fontFamily: "Arial, sans-serif", lineHeight: 1.7}}>
-    <Link href="/">← Rose Safaris Africa</Link>
-    <h1 style={{marginTop: "40px"}}>Booking Conditions</h1>
-    <p>Quotes are subject to availability until confirmed. Prices, dates, accommodation, transport and activities are based on the confirmed itinerary and may be subject to supplier availability.
-
-Customers should review the itinerary, traveller details, payment schedule, inclusions, exclusions and cancellation terms before accepting a quote. Changes after confirmation may result in additional supplier charges.
-
-The final booking confirmation is the controlling record for the specific journey.</p>
-  </main>;
-}
+export default function Page(){return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/">← Home</Link></nav><section className="legal-page"><p className="eyebrow dark">CUSTOMER INFORMATION</p><h1>Booking conditions</h1><p className="legal-lead">The practical framework for moving from a tailored proposal to a confirmed journey.</p><h2>Quotes</h2><p>Quotes are subject to availability until accepted and confirmed. Accommodation, transport, activities and other supplier services depend on availability at the time of confirmation.</p><h2>Before confirmation</h2><p>Customers should review the itinerary, traveller details, inclusions, exclusions, price, payment schedule and applicable cancellation terms before accepting a quote.</p><h2>Changes</h2><p>Changes requested after confirmation may affect availability, itinerary and price. Any material additional supplier costs will be communicated before the change is confirmed.</p><h2>Booking record</h2><p>The customer portal and written booking confirmation are the primary records for the confirmed journey, including the agreed price and payment status.</p><p className="legal-note">This customer-facing framework should be reviewed by the business's legal adviser against its final supplier agreements and applicable Kenyan law before live commercial use.</p></section></main>}
