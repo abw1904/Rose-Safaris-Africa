@@ -37,6 +37,21 @@ export async function GET() {
     const cancellations = await prisma.cancellationRequest.findMany({
       orderBy: { requestedAt: "desc" },
       include: {
+        refund: {
+          select: {
+            id: true,
+            amountMinor: true,
+            currency: true,
+            provider: true,
+            reference: true,
+            providerTransactionReference: true,
+            providerRefundId: true,
+            providerStatus: true,
+            status: true,
+            processedAt: true,
+            createdAt: true,
+          },
+        },
         booking: {
           select: {
             id: true,
