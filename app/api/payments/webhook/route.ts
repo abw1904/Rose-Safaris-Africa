@@ -37,8 +37,18 @@ export async function POST(request: Request) {
         typeof body?.data?.status === "string"
           ? body.data.status.toLowerCase()
           : body.event.replace("refund.", "");
+      const amountMinor = Number(body?.data?.amount);
+      const currency =
+        typeof body?.data?.currency === "string"
+          ? body.data.currency.toUpperCase()
+          : "";
 
-      if (!transactionReference) {
+      if (
+        !transactionReference ||
+        !Number.isInteger(amountMinor) ||
+        amountMinor <= 0 ||
+        !currency
+      ) {
         return NextResponse.json({ error: "Invalid refund event." }, { status: 400 });
       }
 
@@ -61,13 +71,26 @@ export async function POST(request: Request) {
 
         if (!refund) return { found: false as const };
 
+        if (refund.currency.toUpperCase() !== currency || refund.amountMinor !== amountMinor) {
+          throw new Error("REFUND_MISMATCH");
+        }
+
+        if (refund.status === "PROCESSED" && mappedStatus !== "PROCESSED") {
+          return {
+            found: true as const,
+            refund,
+            cancellationRequestId: refund.cancellationRequestId,
+            ignoredRegression: true,
+          };
+        }
+
         const updated = await tx.refund.update({
           where: { id: refund.id },
           data: {
             providerStatus,
             providerRefundId: providerRefundReference ?? refund.providerRefundId,
             status: mappedStatus,
-            processedAt: mappedStatus === "PROCESSED" ? new Date() : refund.processedAt,
+            processedAt: mappedStatus === "PROCESSED" ? refund.processedAt ?? new Date() : refund.processedAt,
           },
         });
 
@@ -78,7 +101,7 @@ export async function POST(request: Request) {
           });
         }
 
-        return { found: true as const, refund: updated, cancellationRequestId: refund.cancellationRequestId };
+        return { found: true as const, refund: updated, cancellationRequestId: refund.cancellationRequestId, ignoredRegression: false };
       }, { isolationLevel: "Serializable" });
 
       if (!result.found) {
@@ -86,15 +109,15 @@ export async function POST(request: Request) {
       }
 
       await writeAuditLog({
-        action: "PAYSTACK_REFUND_" + mappedStatus,
+        action: result.ignoredRegression ? "PAYSTACK_REFUND_REGRESSION_IGNORED" : "PAYSTACK_REFUND_" + mappedStatus,
         entityType: "Refund",
         entityId: result.refund.id,
         metadata: {
           providerTransactionReference: transactionReference,
           providerRefundId: result.refund.providerRefundId,
           providerStatus,
-          amountMinor: body?.data?.amount,
-          currency: body?.data?.currency,
+          amountMinor,
+          currency,
         },
       });
 
@@ -193,7 +216,7 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "";
     if (message === "PAYMENT_NOT_FOUND") return NextResponse.json({ error: "Payment reference not found." }, { status: 404 });
     if (message === "BOOKING_NOT_FOUND") return NextResponse.json({ error: "Booking not found." }, { status: 404 });
-    if (message === "PROVIDER_MISMATCH" || message === "PAYMENT_MISMATCH" || message === "OVERPAYMENT") {
+    if (message === "PROVIDER_MISMATCH" || message === "PAYMENT_MISMATCH" || message === "OVERPAYMENT" || message === "REFUND_MISMATCH") {
       return NextResponse.json({ error: "Payment could not be reconciled safely." }, { status: 409 });
     }
     console.error("Paystack webhook error", error);
