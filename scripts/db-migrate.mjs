@@ -13,11 +13,6 @@ const warmupAttempts = positiveInt(process.env.DB_MIGRATE_WARMUP_ATTEMPTS, 6);
 const migrateAttempts = positiveInt(process.env.DB_MIGRATE_MAX_ATTEMPTS, 4);
 const connectTimeout = positiveInt(process.env.DB_MIGRATE_CONNECT_TIMEOUT, 30);
 
-if (process.env.DB_MIGRATE_SKIP === "true") {
-  console.log("DB_MIGRATE_SKIP=true — skipping Prisma migrations for this build.");
-  process.exit(0);
-}
-
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
   console.error("DATABASE_URL is required for Prisma migrations.");
