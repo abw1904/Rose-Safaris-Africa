@@ -7,7 +7,7 @@ export type NotificationType = "ENQUIRY_RECEIVED"|"QUOTE_READY"|"QUOTE_ACCEPTED"
 export async function queueNotification(input:{type:NotificationType;recipientEmail:string;recipientName?:string;subject:string;payload:Prisma.InputJsonValue;dedupeKey?:string}) {
   return db.notification.create({data:{dedupeKey:input.dedupeKey,type:input.type,recipientEmail:input.recipientEmail,recipientName:input.recipientName,subject:input.subject,payload:input.payload}});
 }
-function esc(value:unknown){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\\\"":"&quot;","'":"&#39;"})[c]!);}
+function esc(value:unknown){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"' :"&quot;","'":"&#39;"})[c]!);}
 function render(n:{type:string;recipientName:string|null;subject:string;payload:unknown}){
  const p=(n.payload&&typeof n.payload==="object"?n.payload:{}) as Record<string,unknown>;
  const name=esc(n.recipientName||"there");
