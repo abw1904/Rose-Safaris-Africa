@@ -7,7 +7,7 @@ export type NotificationType = "ENQUIRY_RECEIVED"|"QUOTE_READY"|"QUOTE_ACCEPTED"
 export async function queueNotification(input:{type:NotificationType;recipientEmail:string;recipientName?:string;subject:string;payload:Prisma.InputJsonValue;dedupeKey?:string}) {
   return db.notification.create({data:{dedupeKey:input.dedupeKey,type:input.type,recipientEmail:input.recipientEmail,recipientName:input.recipientName,subject:input.subject,payload:input.payload}});
 }
-function esc(value:unknown){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",""":"&quot;","'":"&#39;"})[c]!);}
+function esc(value:unknown){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\\\"":"&quot;","'":"&#39;"})[c]!);}
 function render(n:{type:string;recipientName:string|null;subject:string;payload:unknown}){
  const p=(n.payload&&typeof n.payload==="object"?n.payload:{}) as Record<string,unknown>;
  const name=esc(n.recipientName||"there");
@@ -25,7 +25,11 @@ function render(n:{type:string;recipientName:string|null;subject:string;payload:
  };
  const message=lines[n.type]||"There is an update to your Rose Safaris Africa booking.";
  const textMessage=message.replace(/<a href="([^"]+)">([^<]+)<\/a>/g,"$2: $1").replace(/<[^>]+>/g,"");
- return {html:`<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${name},</p><p>${message}</p><p>Regards,<br>Rose Safaris Africa</p></div>`,text:`Dear ${n.recipientName||"there"},\n\n${textMessage}\n\nRose Safaris Africa`};
+ return {html:`<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${name},</p><p>${message}</p><p>Regards,<br>Rose Safaris Africa</p></div>`,text:`Dear ${n.recipientName||"there"},
+
+${textMessage}
+
+Rose Safaris Africa`};
 }
 export async function queueBalanceReminders(){
  const bookings=await db.booking.findMany({where:{status:{in:["PENDING","CONFIRMED"]},balanceMinor:{gt:0}},include:{customer:true}});
