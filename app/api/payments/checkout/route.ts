@@ -58,12 +58,19 @@ export async function POST(request: Request) {
           throw new Error("BOOKING_NOT_PAYABLE");
         }
 
+        const paidAggregate = await tx.payment.aggregate({
+          where: { bookingId: booking.id, status: "PAID" },
+          _sum: { amountMinor: true },
+        });
+        const paidMinor = paidAggregate._sum.amountMinor ?? 0;
+        const expectedAmount = paidMinor === 0 ? lockedBooking.depositMinor : lockedBooking.balanceMinor;
+
         amountMinor = Number.isInteger(requestedAmount) && requestedAmount > 0
           ? requestedAmount
-          : lockedBooking.balanceMinor;
+          : expectedAmount;
 
-        if (amountMinor > lockedBooking.balanceMinor) {
-          throw new Error("PAYMENT_EXCEEDS_BALANCE");
+        if (amountMinor !== expectedAmount || amountMinor > lockedBooking.balanceMinor) {
+          throw new Error("PAYMENT_AMOUNT_MISMATCH");
         }
 
         const pending = await tx.payment.findFirst({
@@ -101,8 +108,11 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "This booking is no longer available for payment." }, { status: 409 });
       }
 
-      if (message === "PAYMENT_EXCEEDS_BALANCE") {
-        return NextResponse.json({ error: "Payment cannot exceed the current outstanding balance." }, { status: 400 });
+      if (message === "PAYMENT_AMOUNT_MISMATCH") {
+        return NextResponse.json(
+          { error: "Please pay the current amount due for this booking. The deposit or remaining balance must be paid in full." },
+          { status: 400 },
+        );
       }
 
       throw error;
