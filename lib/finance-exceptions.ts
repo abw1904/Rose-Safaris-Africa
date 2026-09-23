@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 
 export type FinanceExceptionInput = {
   code: string;
@@ -9,7 +10,7 @@ export type FinanceExceptionInput = {
   paymentId?: string;
   refundId?: string;
   message: string;
-  details?: Record<string, unknown>;
+  details?: Prisma.InputJsonObject;
 };
 
 const ACTIVE_REFUND_STATUSES = new Set(["PENDING", "PROCESSING", "NEEDS_ATTENTION", "PROCESSED"]);
