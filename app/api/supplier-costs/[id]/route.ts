@@ -27,8 +27,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         if (!isSupplierCostStatus(body.status)) {
           return { kind: "INVALID_STATUS" as const };
         }
-        const nextStatus = body.status as Status;
-        if (!allowedTransitions[cost.status].includes(nextStatus)) {
+        const nextStatus = body.status as SupplierCostStatus;
+        if (!isAllowedSupplierCostTransition(cost.status as SupplierCostStatus, nextStatus)) {
           return { kind: "INVALID_TRANSITION" as const, current: cost.status, nextStatus };
         }
         data.status = nextStatus;
