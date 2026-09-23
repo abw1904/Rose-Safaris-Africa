@@ -40,7 +40,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Webhook not configured." }, { status: 503 });
   }
 
+  const contentLength = request.headers.get("content-length");
+  const MAX_WEBHOOK_BYTES = 256 * 1024;
+  if (contentLength) {
+    const parsedLength = Number(contentLength);
+    if (!Number.isFinite(parsedLength) || parsedLength < 0 || parsedLength > MAX_WEBHOOK_BYTES) {
+      return NextResponse.json({ error: "Webhook payload too large." }, { status: 413 });
+    }
+  }
+
   const payload = await request.text();
+  if (Buffer.byteLength(payload, "utf8") > MAX_WEBHOOK_BYTES) {
+    return NextResponse.json({ error: "Webhook payload too large." }, { status: 413 });
+  }
+
   if (!verifySignature(payload, request.headers, secret)) {
     return NextResponse.json({ error: "Invalid webhook signature." }, { status: 400 });
   }
