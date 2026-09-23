@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { settlePayment } from "@/lib/payment-settlement";
 import { writeAuditLog } from "@/lib/audit";
 import { queueNotification } from "@/lib/notifications";
+import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
 
 function validSignature(payload: string, signature: string | null) {
   const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
         incomingAmountMinor: amountMinor,
       });
 
-      const receivedAt = new Date();
+      const receivedAt = body?.data?.paid_at ? new Date(body.data.paid_at) : new Date();
       await tx.payment.update({
         where: { id: pending.id },
         data: { status: "PAID", receivedAt },
@@ -72,9 +73,40 @@ export async function POST(request: Request) {
     if (!result.duplicate && result.paymentId && result.bookingId) {
       const payment = await prisma.payment.findUnique({ where: { id: result.paymentId }, include: { booking: { include: { customer: true } } } });
       if (payment) {
+        const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
+        const policyPayload = {
+          termsUrl: `${baseUrl}${TERMS_PATH}`,
+          cancellationUrl: `${baseUrl}${CANCELLATION_POLICY_PATH}`,
+          policyVersion: `Terms ${CURRENT_TERMS_VERSION}; Cancellation ${CURRENT_CANCELLATION_POLICY_VERSION}`,
+        };
         const remainingFormatted = `${payment.currency} ${(result.remainingMinor / 100).toFixed(2)}`;
-        await queueNotification({ type: "PAYMENT_RECEIVED", recipientEmail: payment.booking.customer.email, recipientName: payment.booking.customer.name, subject: "Payment received by Rose Safaris Africa", payload: { bookingReference: payment.booking.reference, remainingFormatted }, dedupeKey: `PAYMENT_RECEIVED:${payment.id}` });
-        if (result.fullyPaid) await queueNotification({ type: "BOOKING_CONFIRMED", recipientEmail: payment.booking.customer.email, recipientName: payment.booking.customer.name, subject: "Your Rose Safaris Africa booking is confirmed", payload: { bookingReference: payment.booking.reference }, dedupeKey: `BOOKING_CONFIRMED:${payment.booking.id}` });
+        await queueNotification({
+          type: "PAYMENT_RECEIVED",
+          recipientEmail: payment.booking.customer.email,
+          recipientName: payment.booking.customer.name,
+          subject: "Payment received by Rose Safaris Africa",
+          payload: {
+            bookingReference: payment.booking.reference,
+            remainingFormatted,
+            portalUrl: `${baseUrl}/account`,
+            ...policyPayload,
+          },
+          dedupeKey: `PAYMENT_RECEIVED:${payment.id}`,
+        });
+        if (result.fullyPaid) {
+          await queueNotification({
+            type: "BOOKING_CONFIRMED",
+            recipientEmail: payment.booking.customer.email,
+            recipientName: payment.booking.customer.name,
+            subject: "Your Rose Safaris Africa booking is confirmed",
+            payload: {
+              bookingReference: payment.booking.reference,
+              portalUrl: `${baseUrl}/account`,
+              ...policyPayload,
+            },
+            dedupeKey: `BOOKING_CONFIRMED:${payment.booking.id}`,
+          });
+        }
         await writeAuditLog({ action: "PAYMENT_RECEIVED", entityType: "Payment", entityId: payment.id, metadata: { bookingId: payment.bookingId, amountMinor, currency, reference } });
       }
     }
