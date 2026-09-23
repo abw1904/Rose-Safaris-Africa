@@ -3,6 +3,19 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+type Allocation = {
+  id: string;
+  paymentId: string;
+  amountMinor: number;
+  currency: string;
+  providerTransactionReference: string;
+  providerRefundId?: string | null;
+  providerStatus?: string | null;
+  status: string;
+  processedAt?: string | null;
+  createdAt: string;
+};
+
 type Refund = {
   id: string;
   amountMinor: number;
@@ -15,6 +28,7 @@ type Refund = {
   status: string;
   processedAt?: string | null;
   createdAt: string;
+  allocations?: Allocation[];
 };
 
 type Item = {
@@ -53,6 +67,9 @@ const REFUND_ACTIONABLE_STATUSES = new Set([
   "NEEDS_ATTENTION",
   "FAILED",
 ]);
+
+const statusLabel = (status: string) =>
+  status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
 export default function Cancellations() {
   const [items, setItems] = useState<Item[]>([]);
@@ -137,7 +154,7 @@ export default function Cancellations() {
 
       setMessage(
         response.ok
-          ? "Paystack refund submitted. Refresh or reconcile the provider status as it progresses."
+          ? "Paystack refund submitted. Review the allocation ledger below for each payment."
           : (data.error ?? "Unable to initiate Paystack refund."),
       );
 
@@ -149,7 +166,9 @@ export default function Cancellations() {
 
   async function reconcileRefund(refund: Refund) {
     if (refund.provider !== "PAYSTACK" || !refund.providerRefundId) {
-      setMessage("This refund does not have a Paystack refund ID to reconcile.");
+      setMessage(
+        "This refund has no single Paystack refund ID. Reconciliation is available per allocation when provider IDs exist.",
+      );
       return;
     }
 
@@ -188,18 +207,17 @@ export default function Cancellations() {
       </nav>
 
       <section className="admin-content">
-        <p className="eyebrow dark">CUSTOMER CARE</p>
+        <p className="eyebrow dark">CUSTOMER CARE · FINANCE OPERATIONS</p>
         <h1>Cancellations</h1>
         <p className="admin-intro">
-          Review requests against the current cancellation policy. Paystack refunds
-          are tracked against the internal refund ledger and can be reconciled
-          against the provider without initiating a second refund.
+          Review cancellation requests against policy and manage refunds from the
+          internal ledger. Multi-payment refunds are shown allocation-by-allocation,
+          including provider references and reconciliation state.
         </p>
 
         {attentionCount > 0 && (
           <p className="form-message">
-            {attentionCount} refund{attentionCount === 1 ? "" : "s"} require
-            provider-status attention.
+            {attentionCount} refund{attentionCount === 1 ? "" : "s"} require provider-status attention.
           </p>
         )}
 
@@ -216,19 +234,19 @@ export default function Cancellations() {
                 refund.provider === "PAYSTACK" &&
                 Boolean(refund.providerRefundId) &&
                 REFUND_ACTIONABLE_STATUSES.has(refund.status);
+              const allocations = refund?.allocations ?? [];
+              const allocatedMinor = allocations.reduce((sum, a) => sum + a.amountMinor, 0);
+              const processedMinor = allocations
+                .filter((a) => a.status === "PROCESSED")
+                .reduce((sum, a) => sum + a.amountMinor, 0);
 
               return (
                 <article className="admin-list-item" key={item.id}>
                   <div>
-                    <strong>
-                      {item.booking.reference} · {item.status}
-                    </strong>
+                    <strong>{item.booking.reference} · {item.status}</strong>
+                    <p>{item.booking.customer.name} · {item.booking.customer.email}</p>
                     <p>
-                      {item.booking.customer.name} · {item.booking.customer.email}
-                    </p>
-                    <p>
-                      Requested {new Date(item.requestedAt).toLocaleString()} · Policy{" "}
-                      {item.policyVersion}
+                      Requested {new Date(item.requestedAt).toLocaleString()} · Policy {item.policyVersion}
                     </p>
                     {item.reason && <p>Reason: {item.reason}</p>}
                     {item.reviewNotes && <p>Notes: {item.reviewNotes}</p>}
@@ -246,63 +264,79 @@ export default function Cancellations() {
                     <p>Balance {money(item.booking.balanceMinor, item.booking.currency)}</p>
                     {item.policyAssessment && (
                       <>
-                        <p>
-                          Paid{" "}
-                          {money(
-                            item.policyAssessment.paidMinor,
-                            item.booking.currency,
-                          )}
-                        </p>
-                        <p>
-                          Policy charge{" "}
-                          {money(
-                            item.policyAssessment.assessedChargeMinor,
-                            item.booking.currency,
-                          )}
-                        </p>
-                        <p>
-                          Recommended refund{" "}
-                          {money(
-                            item.policyAssessment.recommendedRefundMinor,
-                            item.booking.currency,
-                          )}
-                        </p>
+                        <p>Paid {money(item.policyAssessment.paidMinor, item.booking.currency)}</p>
+                        <p>Policy charge {money(item.policyAssessment.assessedChargeMinor, item.booking.currency)}</p>
+                        <p>Recommended refund {money(item.policyAssessment.recommendedRefundMinor, item.booking.currency)}</p>
                       </>
                     )}
                     {item.approvedRefundMinor != null && (
-                      <p>
-                        Approved refund{" "}
-                        {money(item.approvedRefundMinor, item.booking.currency)}
-                      </p>
+                      <p>Approved refund {money(item.approvedRefundMinor, item.booking.currency)}</p>
                     )}
                   </div>
 
                   {refund && (
-                    <div>
+                    <div className="admin-refund-panel">
                       <strong>
-                        Refund · {refund.status}
+                        Refund · {statusLabel(refund.status)}
                         {refund.status === "NEEDS_ATTENTION" ? " · ACTION REQUIRED" : ""}
                       </strong>
                       <p>
                         {money(refund.amountMinor, refund.currency)} · {refund.provider}
                       </p>
                       <p>Internal reference: {refund.reference}</p>
-                      {refund.providerRefundId && (
-                        <p>Provider refund ID: {refund.providerRefundId}</p>
+
+                      {allocations.length > 0 ? (
+                        <>
+                          <p>
+                            Allocation ledger: {allocations.length} payment{allocations.length === 1 ? "" : "s"} ·{" "}
+                            {money(allocatedMinor, refund.currency)} allocated ·{" "}
+                            {money(processedMinor, refund.currency)} processed
+                          </p>
+                          <div className="admin-refund-allocations">
+                            {allocations.map((allocation, index) => (
+                              <div className="admin-refund-allocation" key={allocation.id}>
+                                <strong>
+                                  Payment {index + 1} · {money(allocation.amountMinor, allocation.currency)} ·{" "}
+                                  {statusLabel(allocation.status)}
+                                </strong>
+                                <p>Payment ID: {allocation.paymentId}</p>
+                                <p>Paystack transaction: {allocation.providerTransactionReference}</p>
+                                <p>
+                                  Paystack refund ID:{" "}
+                                  {allocation.providerRefundId ?? "Not assigned"}
+                                </p>
+                                <p>
+                                  Provider status:{" "}
+                                  {allocation.providerStatus ?? "Not yet confirmed"}
+                                </p>
+                                {allocation.processedAt && (
+                                  <p>
+                                    Processed {new Date(allocation.processedAt).toLocaleString()}
+                                  </p>
+                                )}
+                                {allocation.status === "NEEDS_ATTENTION" && (
+                                  <p className="form-message">
+                                    Provider outcome requires reconciliation before this allocation is retried.
+                                  </p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {refund.providerRefundId && <p>Provider refund ID: {refund.providerRefundId}</p>}
+                          {refund.providerTransactionReference && (
+                            <p>Provider transaction: {refund.providerTransactionReference}</p>
+                          )}
+                          {refund.providerStatus && <p>Provider status: {refund.providerStatus}</p>}
+                        </>
                       )}
-                      {refund.providerTransactionReference && (
-                        <p>
-                          Provider transaction: {refund.providerTransactionReference}
-                        </p>
-                      )}
-                      {refund.providerStatus && (
-                        <p>Provider status: {refund.providerStatus}</p>
-                      )}
+
                       {refund.processedAt && (
-                        <p>
-                          Processed {new Date(refund.processedAt).toLocaleString()}
-                        </p>
+                        <p>Processed {new Date(refund.processedAt).toLocaleString()}</p>
                       )}
+
                       {canReconcile && (
                         <button
                           className="admin-button"
@@ -321,26 +355,17 @@ export default function Cancellations() {
 
                   <div className="admin-actions">
                     {item.status === "REQUESTED" && (
-                      <button
-                        className="admin-button"
-                        onClick={() => void update(item, "UNDER_REVIEW")}
-                      >
+                      <button className="admin-button" onClick={() => void update(item, "UNDER_REVIEW")}>
                         Start review
                       </button>
                     )}
 
                     {(item.status === "REQUESTED" || item.status === "UNDER_REVIEW") && (
                       <>
-                        <button
-                          className="admin-button"
-                          onClick={() => void update(item, "APPROVED")}
-                        >
+                        <button className="admin-button" onClick={() => void update(item, "APPROVED")}>
                           Approve & cancel
                         </button>
-                        <button
-                          className="text-button"
-                          onClick={() => void update(item, "DECLINED")}
-                        >
+                        <button className="text-button" onClick={() => void update(item, "DECLINED")}>
                           Decline
                         </button>
                       </>
@@ -353,14 +378,9 @@ export default function Cancellations() {
                           disabled={busyRefundId === item.id}
                           onClick={() => void initiateRefund(item)}
                         >
-                          {busyRefundId === item.id
-                            ? "Initiating…"
-                            : "Initiate Paystack refund"}
+                          {busyRefundId === item.id ? "Initiating…" : "Initiate Paystack refund"}
                         </button>
-                        <button
-                          className="text-button"
-                          onClick={() => void update(item, "REFUNDED")}
-                        >
+                        <button className="text-button" onClick={() => void update(item, "REFUNDED")}>
                           Record manual refund
                         </button>
                       </>
