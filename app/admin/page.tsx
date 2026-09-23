@@ -9,6 +9,7 @@ const modules = [
   ["02","Quotes","Build itineraries, supplier costs and customer pricing.","/admin/quotes"],
   ["03","Bookings","Track confirmed trips, deposits and outstanding balances.","/admin/bookings"],
   ["04","Suppliers","Manage drivers, vehicles, hotels and experience partners.","/admin/suppliers"],
+    ["05","Payments","Monitor settlement, gateway exceptions and customer payment activity.","/admin/payments"],
 ] as const;
 
 export default async function Admin() {
@@ -54,7 +55,7 @@ export default async function Admin() {
     <section className="admin-grid">
       {modules.map(([n,title,description,href])=><Link href={href} className="admin-card" key={title}><span>{n}</span><h2>{title}</h2><p>{description}</p><b>Open →</b></Link>)}
       <Link href="/admin/inbox" className="admin-card admin-card-inbox">
-        <span>05</span>
+        <span>06</span>
         <div className="admin-card-title-row">
           <h2>Inbox</h2>
           {unreadCount > 0 ? <strong className="admin-unread-badge">{unreadCount} unread</strong> : null}
