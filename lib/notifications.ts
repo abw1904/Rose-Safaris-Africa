@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma as db } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
+import { CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, CANCELLATION_POLICY_PATH, TERMS_PATH } from "@/lib/policies";
 
 export type NotificationType = "ENQUIRY_RECEIVED"|"QUOTE_READY"|"QUOTE_ACCEPTED"|"BOOKING_CONFIRMED"|"PAYMENT_RECEIVED"|"PAYMENT_FAILED"|"BALANCE_REMINDER"|"ITINERARY_UPDATED"|"EMAIL_VERIFICATION"|"PASSWORD_RESET";
 
@@ -9,14 +10,15 @@ export async function queueNotification(input:{type:NotificationType;recipientEm
 }
 function esc(value:unknown){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"' :"&quot;","'":"&#39;"})[c]!);}
 function render(n:{type:string;recipientName:string|null;subject:string;payload:unknown}){
+ const policyVersion = `Terms & Conditions ${CURRENT_TERMS_VERSION}; Cancellation & Refund Policy ${CURRENT_CANCELLATION_POLICY_VERSION}`;
  const p=(n.payload&&typeof n.payload==="object"?n.payload:{}) as Record<string,unknown>;
  const name=esc(n.recipientName||"there");
  const lines:Record<string,string>={
   ENQUIRY_RECEIVED:`Thank you for contacting Rose Safaris Africa. We have received your journey enquiry and our team will review it shortly. <a href="${esc(p.portalUrl)}">View your journey portal</a>.`,
   QUOTE_READY:`Your Rose Safaris Africa quote is ready. We have prepared a tailored proposal for your journey. <a href="${esc(p.portalUrl)}">Review your quote and continue</a>.`,
-  QUOTE_ACCEPTED:`Your Rose Safaris Africa quote has been accepted and booking ${esc(p.bookingReference)} is now ready in your portal. <a href="${esc(p.portalUrl)}">View your booking</a>.`,
-  BOOKING_CONFIRMED:`Your Rose Safaris Africa booking is confirmed. We look forward to welcoming you. <a href="${esc(p.portalUrl)}">View your journey</a>.`,
-  PAYMENT_RECEIVED:`We have received your payment for booking ${esc(p.bookingReference)}. Your remaining balance is ${esc(p.remainingFormatted)}.`,
+  QUOTE_ACCEPTED:`Your Rose Safaris Africa quote has been accepted and booking ${esc(p.bookingReference)} is now ready in your portal. <a href="${esc(p.portalUrl)}">View your booking</a>. The booking is subject to our <a href="${esc(p.termsUrl)}">Terms & Conditions</a> and <a href="${esc(p.cancellationUrl)}">Cancellation & Refund Policy</a> (versions ${esc(p.policyVersion)}).`,
+  BOOKING_CONFIRMED:`Your Rose Safaris Africa booking is confirmed. We look forward to welcoming you. <a href="${esc(p.portalUrl)}">View your journey</a>. Your booking remains subject to our <a href="${esc(p.termsUrl)}">Terms & Conditions</a> and <a href="${esc(p.cancellationUrl)}">Cancellation & Refund Policy</a> (versions ${esc(p.policyVersion)}).`,
+  PAYMENT_RECEIVED:`We have received your payment for booking ${esc(p.bookingReference)}. Your remaining balance is ${esc(p.remainingFormatted)}. <a href="${esc(p.portalUrl)}">View your booking</a>.`,
   PAYMENT_FAILED:`We could not confirm your payment for booking ${esc(p.bookingReference)}. Please try again or contact our team.`,
   BALANCE_REMINDER:`This is a reminder that booking ${esc(p.bookingReference)} has an outstanding balance of ${esc(p.balanceFormatted)}.`,
   ITINERARY_UPDATED:`Your Rose Safaris Africa itinerary has been updated. Please review the latest itinerary details. <a href="${esc(p.portalUrl)}">View your itinerary</a>.`,
