@@ -110,3 +110,16 @@
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.75);
 }
+
+
+.admin-exception-details {
+  margin: 12px 0 0;
+  padding: 12px;
+  overflow-x: auto;
+  border: 1px solid rgba(0,0,0,.12);
+  background: rgba(0,0,0,.025);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
