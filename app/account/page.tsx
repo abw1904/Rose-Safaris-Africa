@@ -1,5 +1,6 @@
-import SiteNav from "@/components/site-nav";
 "use client";
+
+import SiteNav from "@/components/site-nav";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
