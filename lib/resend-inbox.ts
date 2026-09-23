@@ -27,6 +27,21 @@ export type ReceivedEmail = ReceivedEmailSummary & {
   headers?: Record<string, string | string[]>;
 };
 
+export type SentEmail = {
+  id: string;
+  to: string[];
+  from: string;
+  created_at: string;
+  subject: string;
+  message_id?: string | null;
+  html?: string | null;
+  text?: string | null;
+  cc?: string[] | null;
+  bcc?: string[] | null;
+  reply_to?: string[] | null;
+  headers?: Record<string, string | string[]>;
+};
+
 function apiKey() {
   const value = process.env.RESEND_API_KEY;
   if (!value) throw new Error("RESEND_API_KEY_NOT_CONFIGURED");
@@ -73,6 +88,14 @@ export async function getReceivedEmail(id: string) {
 
   return resendRequest<ReceivedEmail>(
     `/emails/receiving/${encodeURIComponent(id)}`,
+  );
+}
+
+export async function getSentEmail(id: string) {
+  validateId(id, "INVALID_EMAIL_ID");
+
+  return resendRequest<SentEmail>(
+    `/emails/${encodeURIComponent(id)}`,
   );
 }
 
