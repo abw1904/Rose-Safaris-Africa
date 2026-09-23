@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
-import { getReceivedEmail } from "@/lib/resend-inbox";
+import { getReceivedEmail, getSentEmail } from "@/lib/resend-inbox";
 import { prisma } from "@/lib/prisma";
+import { headerValue, resolveThreadRoot } from "@/lib/email-thread";
 import AdminEmailReply from "@/components/admin-email-reply";
 
 function formatDate(value: string) {
@@ -16,6 +17,12 @@ function formatDate(value: string) {
 function extractEmailAddress(value: string) {
   const match = value.match(/<([^>]+)>/);
   return (match?.[1] ?? value).trim().toLowerCase();
+}
+
+function metadataString(metadata: unknown, key: string) {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return undefined;
+  const value = (metadata as Record<string, unknown>)[key];
+  return typeof value === "string" ? value : undefined;
 }
 
 export default async function AdminInboxEmailPage({
@@ -32,6 +39,7 @@ export default async function AdminInboxEmailPage({
   try {
     const email = await getReceivedEmail(id);
     const senderEmail = extractEmailAddress(email.reply_to?.[0] ?? email.from);
+    const threadRootMessageId = resolveThreadRoot(email.message_id, email.headers);
 
     const customer = await prisma.customer.findUnique({
       where: { email: senderEmail },
@@ -64,6 +72,81 @@ export default async function AdminInboxEmailPage({
       },
     });
 
+    const threadEvents = await prisma.auditLog.findMany({
+      where: {
+        entityType: "INBOX_EMAIL",
+        action: { in: ["INBOX_EMAIL_RECEIVED", "INBOX_REPLY_SENT"] },
+      },
+      orderBy: { createdAt: "asc" },
+      take: 250,
+      select: {
+        id: true,
+        action: true,
+        entityId: true,
+        metadata: true,
+        createdAt: true,
+        actorUserId: true,
+      },
+    });
+
+    const relatedEvents = threadEvents.filter((event) => {
+      const eventRoot = metadataString(event.metadata, "threadRootMessageId");
+      const eventMessageId = metadataString(event.metadata, "messageId");
+      return (
+        (threadRootMessageId && eventRoot === threadRootMessageId) ||
+        (email.message_id && eventMessageId === email.message_id) ||
+        event.entityId === id
+      );
+    });
+
+    const threadItems = await Promise.all(
+      relatedEvents.map(async (event) => {
+        const resendEmailId =
+          metadataString(event.metadata, "resendEmailId") ??
+          (event.action === "INBOX_EMAIL_RECEIVED" ? event.entityId : undefined);
+
+        try {
+          if (event.action === "INBOX_EMAIL_RECEIVED") {
+            const item = await getReceivedEmail(resendEmailId!);
+            return {
+              id: event.id,
+              direction: "inbound" as const,
+              date: item.created_at,
+              from: item.from,
+              to: item.to.join(", "),
+              subject: item.subject || "(No subject)",
+              text: item.text || "This message has no plain-text body.",
+            };
+          }
+
+          if (resendEmailId) {
+            const item = await getSentEmail(resendEmailId);
+            return {
+              id: event.id,
+              direction: "outbound" as const,
+              date: item.created_at,
+              from: item.from,
+              to: item.to.join(", "),
+              subject: item.subject || "(No subject)",
+              text: item.text || "This sent message has no plain-text body.",
+            };
+          }
+        } catch (threadError) {
+          console.error("Admin inbox thread item error", threadError);
+        }
+
+        return {
+          id: event.id,
+          direction: event.action === "INBOX_EMAIL_RECEIVED" ? ("inbound" as const) : ("outbound" as const),
+          date: event.createdAt.toISOString(),
+          from: event.action === "INBOX_EMAIL_RECEIVED" ? "Customer" : "Rose Safaris Africa",
+          to: event.action === "INBOX_EMAIL_RECEIVED" ? "Rose Safaris Africa" : senderEmail,
+          subject: metadataString(event.metadata, "subject") || "(No subject)",
+          text: "Message content is unavailable.",
+        };
+      }),
+    );
+
     return (
       <main>
         <nav className="nav solid">
@@ -84,6 +167,7 @@ export default async function AdminInboxEmailPage({
             {email.cc?.length ? <p><strong>CC</strong>{email.cc.join(", ")}</p> : null}
             {email.reply_to?.length ? <p><strong>Reply-To</strong>{email.reply_to.join(", ")}</p> : null}
             <p><strong>Received</strong>{formatDate(email.created_at)}</p>
+            {email.message_id ? <p><strong>Message-ID</strong>{email.message_id}</p> : null}
           </div>
 
           {customer ? (
@@ -113,9 +197,34 @@ export default async function AdminInboxEmailPage({
             </aside>
           )}
 
-          <article className="email-body">
-            <pre>{email.text || "This message has no plain-text body."}</pre>
-          </article>
+          <section className="email-thread">
+            <div className="email-thread-heading">
+              <div>
+                <p className="eyebrow dark">CORRESPONDENCE</p>
+                <h2>Conversation history.</h2>
+              </div>
+              <span>{threadItems.length} message{threadItems.length === 1 ? "" : "s"}</span>
+            </div>
+
+            {threadItems.length ? (
+              <div className="email-thread-list">
+                {threadItems.map((item) => (
+                  <article className={`email-thread-item ${item.direction}`} key={item.id}>
+                    <div className="email-thread-meta">
+                      <strong>{item.direction === "inbound" ? "Customer" : "Rose Safaris Africa"}</strong>
+                      <span>{formatDate(item.date)}</span>
+                    </div>
+                    <p><strong>From:</strong> {item.from}</p>
+                    <p><strong>To:</strong> {item.to}</p>
+                    <h3>{item.subject}</h3>
+                    <pre>{item.text}</pre>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="email-thread-empty">No additional messages have been linked to this conversation yet.</p>
+            )}
+          </section>
 
           {email.attachments?.length ? (
             <section className="email-attachments">
@@ -124,6 +233,9 @@ export default async function AdminInboxEmailPage({
                 <div className="attachment-row" key={attachment.id}>
                   <span>{attachment.filename}</span>
                   <span>{attachment.content_type}{attachment.size ? ` · ${Math.round(attachment.size / 1024)} KB` : ""}</span>
+                  <Link href={`/api/admin/inbox/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachment.id)}`} target="_blank">
+                    Open
+                  </Link>
                 </div>
               ))}
             </section>
