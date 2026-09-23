@@ -171,6 +171,7 @@ model Booking {
   supplierCosts SupplierCost[]
   assignments  BookingAssignment[]
   itinerary     Itinerary?
+  cancellationRequests CancellationRequest[]
 
   @@index([customerId])
   @@index([status])
