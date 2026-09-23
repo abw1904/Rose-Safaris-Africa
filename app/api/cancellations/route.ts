@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { writeAuditLog } from "@/lib/audit";
 import { queueNotification } from "@/lib/notifications";
+import { assessCancellation } from "@/lib/cancellation-policy";
 
 const STATUSES = ["REQUESTED", "UNDER_REVIEW", "APPROVED", "DECLINED", "REFUNDED"] as const;
 type Status = typeof STATUSES[number];
@@ -10,7 +11,20 @@ const allowed: Record<Status, Status[]> = { REQUESTED: ["REQUESTED", "UNDER_REVI
 
 export async function GET() {
  const auth = await requireAdmin(); if (auth.response) return auth.response;
- try { const cancellations = await prisma.cancellationRequest.findMany({ orderBy: { requestedAt: "desc" }, include: { booking: { select: { id: true, reference: true, status: true, totalMinor: true, balanceMinor: true, currency: true, customer: { select: { name: true, email: true } } } } } }); return NextResponse.json({ cancellations }); }
+ try {
+  const cancellations = await prisma.cancellationRequest.findMany({
+   orderBy: { requestedAt: "desc" },
+   include: { booking: { select: { id: true, reference: true, status: true, totalMinor: true, balanceMinor: true, currency: true, travelStart: true, customer: { select: { name: true, email: true } } } } },
+  });
+  return NextResponse.json({
+   cancellations: cancellations.map((item) => ({
+    ...item,
+    policyAssessment: item.booking.travelStart
+      ? assessCancellation({ totalMinor: item.booking.totalMinor, balanceMinor: item.booking.balanceMinor, travelStart: item.booking.travelStart, requestedAt: item.requestedAt })
+      : null,
+   })),
+  });
+ }
  catch (error) { console.error("Cancellation list error", error); return NextResponse.json({ error: "Unable to load cancellation requests." }, { status: 500 }); }
 }
 
@@ -23,22 +37,31 @@ export async function PATCH(request: Request) {
    const item = await tx.cancellationRequest.findUnique({ where: { id }, include: { booking: { include: { customer: true } } } });
    if (!item) return { kind: "NOT_FOUND" as const };
    if (!allowed[item.status].includes(nextStatus)) return { kind: "REJECTED" as const, current: item.status };
-   const refund = body?.approvedRefundMinor; const charge = body?.assessedChargeMinor;
+   const suppliedRefund = body?.approvedRefundMinor;
+   const suppliedCharge = body?.assessedChargeMinor;
    const paidMinor = item.booking.totalMinor - item.booking.balanceMinor;
-   if (nextStatus === "APPROVED" && (refund == null || charge == null)) return { kind: "INVALID" as const, reason: "APPROVAL_AMOUNTS_REQUIRED" };
+   const policyAssessment = item.booking.travelStart
+     ? assessCancellation({ totalMinor: item.booking.totalMinor, balanceMinor: item.booking.balanceMinor, travelStart: item.booking.travelStart, requestedAt: item.requestedAt })
+     : null;
+   if (nextStatus === "APPROVED" && !policyAssessment) return { kind: "INVALID" as const, reason: "TRAVEL_DATE_REQUIRED" };
+   const charge = nextStatus === "APPROVED" && suppliedCharge == null ? policyAssessment!.assessedChargeMinor : suppliedCharge;
+   const refund = nextStatus === "APPROVED" && suppliedRefund == null ? policyAssessment!.recommendedRefundMinor : suppliedRefund;
+   const reviewNotes = typeof body?.reviewNotes === "string" ? body.reviewNotes.trim().slice(0, 4000) : item.reviewNotes;
+   const override = nextStatus === "APPROVED" && (suppliedCharge != null || suppliedRefund != null);
+   if (override && !reviewNotes) return { kind: "INVALID" as const, reason: "POLICY_OVERRIDE_NOTE_REQUIRED" };
+   if (nextStatus === "APPROVED" && charge! < policyAssessment!.assessedChargeMinor) return { kind: "INVALID" as const, reason: "CHARGE_BELOW_POLICY" };
+   if (nextStatus === "APPROVED" && refund! > policyAssessment!.recommendedRefundMinor) return { kind: "INVALID" as const, reason: "REFUND_ABOVE_POLICY" };
    if (refund != null && (!Number.isInteger(refund) || refund < 0 || refund > paidMinor)) return { kind: "INVALID" as const, reason: "REFUND_EXCEEDS_PAID" };
    if (charge != null && (!Number.isInteger(charge) || charge < 0 || charge > paidMinor)) return { kind: "INVALID" as const, reason: "CHARGE_EXCEEDS_PAID" };
-   if (refund != null && charge != null && refund + charge > paidMinor) return { kind: "INVALID" as const, reason: "REFUND_CHARGE_EXCEED_PAID" }
-   if (refund != null && (!Number.isInteger(refund) || refund < 0)) return { kind: "INVALID" as const };
-   if (charge != null && (!Number.isInteger(charge) || charge < 0)) return { kind: "INVALID" as const };
-   const updated = await tx.cancellationRequest.update({ where: { id }, data: { status: nextStatus, reviewedAt: nextStatus === "REQUESTED" ? item.reviewedAt : new Date(), reviewedByUserId: auth.session?.user.id, approvedRefundMinor: refund == null ? item.approvedRefundMinor : refund, assessedChargeMinor: charge == null ? item.assessedChargeMinor : charge, reviewNotes: typeof body?.reviewNotes === "string" ? body.reviewNotes.trim().slice(0, 4000) : item.reviewNotes } });
+   if (refund != null && charge != null && refund + charge > paidMinor) return { kind: "INVALID" as const, reason: "REFUND_CHARGE_EXCEED_PAID" };
+   const updated = await tx.cancellationRequest.update({ where: { id }, data: { status: nextStatus, reviewedAt: nextStatus === "REQUESTED" ? item.reviewedAt : new Date(), reviewedByUserId: auth.session?.user.id, approvedRefundMinor: refund == null ? item.approvedRefundMinor : refund, assessedChargeMinor: charge == null ? item.assessedChargeMinor : charge, reviewNotes } });
    if (nextStatus === "APPROVED" && item.booking.status !== "CANCELLED") await tx.booking.update({ where: { id: item.bookingId }, data: { status: "CANCELLED" } });
    return { kind: "UPDATED" as const, updated, booking: item.booking };
   }, { isolationLevel: "Serializable" });
   if (result.kind === "NOT_FOUND") return NextResponse.json({ error: "Cancellation request not found." }, { status: 404 });
   if (result.kind === "REJECTED") return NextResponse.json({ error: "Cannot move cancellation request from " + result.current + " to " + nextStatus + "." }, { status: 409 });
   if (result.kind === "INVALID") {
-   const errors: Record<string,string> = { APPROVAL_AMOUNTS_REQUIRED: "Approval requires both an assessed charge and approved refund amount.", REFUND_EXCEEDS_PAID: "Approved refund cannot exceed the amount already paid.", CHARGE_EXCEEDS_PAID: "Assessed charge cannot exceed the amount already paid.", REFUND_CHARGE_EXCEED_PAID: "Refund plus assessed charge cannot exceed the amount already paid." };
+   const errors: Record<string,string> = { TRAVEL_DATE_REQUIRED: "A travel start date is required before a cancellation can be approved.", POLICY_OVERRIDE_NOTE_REQUIRED: "A policy amount override requires review notes.", CHARGE_BELOW_POLICY: "The assessed charge cannot be lower than the applicable cancellation policy charge.", REFUND_ABOVE_POLICY: "The approved refund cannot exceed the applicable cancellation policy refund.", REFUND_EXCEEDS_PAID: "Approved refund cannot exceed the amount already paid.", CHARGE_EXCEEDS_PAID: "Assessed charge cannot exceed the amount already paid.", REFUND_CHARGE_EXCEED_PAID: "Refund plus assessed charge cannot exceed the amount already paid." };
    const reason = "reason" in result ? result.reason : undefined;
    return NextResponse.json({ error: (reason ? errors[reason] : undefined) ?? "Refund and assessed charge are invalid." }, { status: 400 });
   }
