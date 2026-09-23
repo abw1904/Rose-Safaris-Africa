@@ -10,20 +10,20 @@ export async function GET() {
     await prisma.$queryRaw`SELECT 1`;
 
     const required = [
-      ["DATABASE_URL", process.env.DATABASE_URL],
-      ["BETTER_AUTH_SECRET", process.env.BETTER_AUTH_SECRET],
-      ["BETTER_AUTH_URL", process.env.BETTER_AUTH_URL],
-      ["PAYSTACK_SECRET_KEY", process.env.PAYSTACK_SECRET_KEY],
-      ["RESEND_API_KEY", process.env.RESEND_API_KEY],
-      ["EMAIL_FROM", process.env.EMAIL_FROM],
-      ["CRON_SECRET", process.env.CRON_SECRET],
-    ] as const;
+      process.env.DATABASE_URL,
+      process.env.BETTER_AUTH_SECRET,
+      process.env.BETTER_AUTH_URL,
+      process.env.PAYSTACK_SECRET_KEY,
+      process.env.RESEND_API_KEY,
+      process.env.EMAIL_FROM,
+      process.env.CRON_SECRET,
+    ];
 
-    const missing = required.filter(([, value]) => !value).map(([name]) => name);
+    const configured = required.every(Boolean);
 
-    if (missing.length > 0) {
+    if (!configured) {
       return NextResponse.json(
-        { status: "degraded", database: "ok", missingConfiguration: missing, responseTimeMs: Date.now() - startedAt },
+        { status: "degraded", database: "ok", responseTimeMs: Date.now() - startedAt },
         { status: 503 },
       );
     }
