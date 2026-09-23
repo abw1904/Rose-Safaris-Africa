@@ -12,6 +12,8 @@ export async function sendEmail(input: EmailInput) {
   const from = process.env.EMAIL_FROM;
   if (!apiKey || !from) throw new Error("EMAIL_NOT_CONFIGURED");
 
+  const replyTo = process.env.EMAIL_REPLY_TO || "bookings@rosesafarisafrica.com";
+
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -27,7 +29,10 @@ export async function sendEmail(input: EmailInput) {
       subject: input.subject,
       html: input.html,
       text: input.text,
-      ...(input.headers ? { headers: input.headers } : {}),
+      headers: {
+        ...(input.headers ?? {}),
+        "Reply-To": replyTo,
+      },
     }),
   });
 
