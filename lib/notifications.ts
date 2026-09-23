@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma as db } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 
-export type NotificationType = "ENQUIRY_RECEIVED"|"QUOTE_READY"|"QUOTE_ACCEPTED"|"BOOKING_CONFIRMED"|"PAYMENT_RECEIVED"|"PAYMENT_FAILED"|"BALANCE_REMINDER"|"ITINERARY_UPDATED"|"EMAIL_VERIFICATION"|"PASSWORD_RESET";
+export type NotificationType = "ENQUIRY_RECEIVED"|"QUOTE_READY"|"QUOTE_ACCEPTED"|"BOOKING_CONFIRMED"|"BOOKING_STATUS_UPDATED"|"PAYMENT_RECEIVED"|"PAYMENT_FAILED"|"BALANCE_REMINDER"|"ITINERARY_UPDATED"|"EMAIL_VERIFICATION"|"PASSWORD_RESET";
 
 export async function queueNotification(input:{type:NotificationType;recipientEmail:string;recipientName?:string;subject:string;payload:Prisma.InputJsonValue;dedupeKey?:string}) {
   return db.notification.create({data:{dedupeKey:input.dedupeKey,type:input.type,recipientEmail:input.recipientEmail,recipientName:input.recipientName,subject:input.subject,payload:input.payload}});
@@ -16,6 +16,7 @@ function render(n:{type:string;recipientName:string|null;subject:string;payload:
   QUOTE_READY:`Your Rose Safaris Africa quote is ready. We have prepared a tailored proposal for your journey. <a href="${esc(p.portalUrl)}">Review your quote and continue</a>.`,
   QUOTE_ACCEPTED:`Your Rose Safaris Africa quote has been accepted and booking ${esc(p.bookingReference)} is now ready in your portal. <a href="${esc(p.portalUrl)}">View your booking</a>. The booking is subject to our <a href="${esc(p.termsUrl)}">Terms & Conditions</a> and <a href="${esc(p.cancellationUrl)}">Cancellation & Refund Policy</a> (versions ${esc(p.policyVersion)}).`,
   BOOKING_CONFIRMED:`Your Rose Safaris Africa booking is confirmed. We look forward to welcoming you. <a href="${esc(p.portalUrl)}">View your journey</a>. Your booking remains subject to our <a href="${esc(p.termsUrl)}">Terms & Conditions</a> and <a href="${esc(p.cancellationUrl)}">Cancellation & Refund Policy</a> (versions ${esc(p.policyVersion)}).`,
+  BOOKING_STATUS_UPDATED:`Your Rose Safaris Africa booking ${esc(p.bookingReference)} has been updated to <strong>${esc(p.status)}</strong>. <a href="${esc(p.portalUrl)}">View your journey</a>. Your booking remains subject to our <a href="${esc(p.termsUrl)}">Terms & Conditions</a> and <a href="${esc(p.cancellationUrl)}">Cancellation & Refund Policy</a> (versions ${esc(p.policyVersion)}).`,
   PAYMENT_RECEIVED:`We have received your payment for booking ${esc(p.bookingReference)}. Your remaining balance is ${esc(p.remainingFormatted)}. <a href="${esc(p.portalUrl)}">View your booking</a>. The booking remains subject to our <a href="${esc(p.termsUrl)}">Terms & Conditions</a> and <a href="${esc(p.cancellationUrl)}">Cancellation & Refund Policy</a> (versions ${esc(p.policyVersion)}).`,
   PAYMENT_FAILED:`We could not confirm your payment for booking ${esc(p.bookingReference)}. Please try again or contact our team.`,
   BALANCE_REMINDER:`This is a reminder that booking ${esc(p.bookingReference)} has an outstanding balance of ${esc(p.balanceFormatted)}.`,
