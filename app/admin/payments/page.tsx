@@ -83,6 +83,7 @@ export default function Payments(){
               <span><small>STATUS</small>{p.status}</span>
               <span><small>{p.status==="PAID"?"RECEIVED":"CREATED"}</small>{date(p.status==="PAID"?p.receivedAt:p.createdAt)}</span>
             </div>
+            {p.booking.refunds?.map(r=><p key={r.id}><strong>REFUND</strong> · {money(r.amountMinor,r.currency)} · {r.reference} · {date(r.processedAt)}</p>)}
             <Link className="text-button" href={"/admin/bookings/"+p.booking.id}>Booking →</Link>
           </article>)
         }
