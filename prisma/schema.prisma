@@ -182,6 +182,7 @@ model Booking {
   customer      Customer         @relation(fields: [customerId], references: [id])
   quote         Quote            @relation(fields: [quoteId], references: [id])
   payments      Payment[]
+  refundAllocations RefundAllocation[]
   supplierCosts SupplierCost[]
   assignments  BookingAssignment[]
   itinerary     Itinerary?
@@ -253,11 +254,35 @@ model Refund {
 
   booking             Booking            @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   cancellationRequest CancellationRequest @relation(fields: [cancellationRequestId], references: [id])
+  allocations         RefundAllocation[]
 
   @@index([bookingId])
   @@index([status])
   @@index([providerTransactionReference])
   @@index([provider, status])
+}
+
+model RefundAllocation {
+  id                       String       @id @default(cuid())
+  refundId                 String
+  paymentId                String
+  amountMinor              Int
+  currency                 String
+  providerTransactionReference String
+  providerRefundId         String?
+  providerStatus           String?
+  status                   RefundStatus @default(PENDING)
+  processedAt              DateTime?
+  createdAt                DateTime     @default(now())
+  updatedAt                DateTime     @updatedAt
+
+  refund  Refund  @relation(fields: [refundId], references: [id], onDelete: Cascade)
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@unique([refundId, paymentId])
+  @@index([paymentId])
+  @@index([status])
+  @@index([providerTransactionReference])
 }
 
 model Supplier {
