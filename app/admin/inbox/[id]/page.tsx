@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { getReceivedEmail, getSentEmail } from "@/lib/resend-inbox";
 import { prisma } from "@/lib/prisma";
-import { headerValue, resolveThreadRoot } from "@/lib/email-thread";
+import { resolveThreadRoot } from "@/lib/email-thread";
 import AdminEmailReply from "@/components/admin-email-reply";
 
 function formatDate(value: string) {
@@ -50,12 +50,33 @@ export default async function AdminInboxEmailPage({
         phone: true,
         country: true,
         bookings: {
-          select: { id: true, reference: true, status: true },
+          select: {
+            id: true,
+            reference: true,
+            status: true,
+            quoteId: true,
+            balanceMinor: true,
+            currency: true,
+          },
           orderBy: { createdAt: "desc" },
           take: 5,
         },
         enquiries: {
-          select: { id: true, status: true, createdAt: true },
+          select: {
+            id: true,
+            status: true,
+            createdAt: true,
+            destinations: true,
+            quotes: {
+              select: {
+                id: true,
+                status: true,
+                booking: { select: { id: true, reference: true } },
+              },
+              orderBy: { createdAt: "desc" },
+              take: 3,
+            },
+          },
           orderBy: { createdAt: "desc" },
           take: 5,
         },
@@ -85,7 +106,6 @@ export default async function AdminInboxEmailPage({
         entityId: true,
         metadata: true,
         createdAt: true,
-        actorUserId: true,
       },
     });
 
@@ -176,16 +196,54 @@ export default async function AdminInboxEmailPage({
               <h2>{customer.name}</h2>
               <p>{customer.email}{customer.phone ? ` · ${customer.phone}` : ""}</p>
               {customer.country ? <p>{customer.country}</p> : null}
+
               <div className="email-customer-links">
                 <span>{customer.enquiries.length} recent enquiries</span>
                 <span>{customer.bookings.length} recent bookings</span>
               </div>
+
+              {customer.enquiries.length ? (
+                <div className="email-related-list">
+                  <strong>Journey pipeline</strong>
+                  {customer.enquiries.map((enquiry) => (
+                    <div className="email-related-item" key={enquiry.id}>
+                      <div>
+                        <span>{enquiry.destinations.join(" · ") || "Custom journey"}</span>
+                        <small>{enquiry.status} · {formatDate(enquiry.createdAt.toISOString())}</small>
+                      </div>
+                      <Link href={`/admin/quotes?enquiry=${encodeURIComponent(enquiry.id)}`}>Open enquiry →</Link>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
               {customer.bookings.length ? (
                 <div className="email-related-list">
                   <strong>Bookings</strong>
                   {customer.bookings.map((booking) => (
-                    <span key={booking.id}>{booking.reference} · {booking.status}</span>
+                    <div className="email-related-item" key={booking.id}>
+                      <div>
+                        <span>{booking.reference}</span>
+                        <small>{booking.status} · {booking.currency} {(booking.balanceMinor / 100).toFixed(2)} balance</small>
+                      </div>
+                      <Link href={`/admin/bookings/${encodeURIComponent(booking.id)}`}>Open booking →</Link>
+                    </div>
                   ))}
+                </div>
+              ) : null}
+
+              {customer.enquiries.some((enquiry) => enquiry.quotes.some((quote) => quote.status === "ACCEPTED" && !quote.booking)) ? (
+                <div className="email-related-list">
+                  <strong>Ready for booking</strong>
+                  {customer.enquiries.flatMap((enquiry) => enquiry.quotes.filter((quote) => quote.status === "ACCEPTED" && !quote.booking).map((quote) => (
+                    <div className="email-related-item" key={quote.id}>
+                      <div>
+                        <span>Accepted quote</span>
+                        <small>Ready to convert into a booking</small>
+                      </div>
+                      <Link href={`/admin/bookings?quote=${encodeURIComponent(quote.id)}`}>Create booking →</Link>
+                    </div>
+                  )))}
                 </div>
               ) : null}
             </aside>
