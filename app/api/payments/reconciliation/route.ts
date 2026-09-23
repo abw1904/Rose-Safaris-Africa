@@ -79,9 +79,9 @@ export async function GET() {
           reference: booking.reference,
           currency: booking.currency.toUpperCase(),
           recordedPaidMinor: booking.totalMinor - booking.balanceMinor,
-          derivedPaidMinor: integrity.paidMinor ?? null,
+          derivedPaidMinor: "paidMinor" in integrity ? integrity.paidMinor : null,
           deltaMinor:
-            typeof integrity.paidMinor === "number"
+            "paidMinor" in integrity
               ? integrity.paidMinor - (booking.totalMinor - booking.balanceMinor)
               : null,
           paymentCurrencies: integrity.paymentCurrencies ?? [],
