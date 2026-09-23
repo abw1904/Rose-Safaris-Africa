@@ -14,29 +14,35 @@ export async function GET(
     const booking = await prisma.booking.findUnique({
       where: { id },
       include: {
-        payments: { select: { amountMinor: true, status: true } },
-        supplierCosts: { select: { amountMinor: true, status: true, dueDate: true } },
+        payments: { select: { amountMinor: true, status: true, currency: true } },
+        supplierCosts: { select: { amountMinor: true, status: true, dueDate: true, currency: true } },
       },
     });
 
     if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
 
+    const paymentCurrencies = [...new Set(booking.payments.map((payment) => payment.currency))];
+    const supplierCurrencies = [...new Set(booking.supplierCosts.map((cost) => cost.currency))];
+    const paymentCurrencyMismatch = paymentCurrencies.some((currency) => currency !== booking.currency);
+    const supplierCurrencyMismatch = supplierCurrencies.some((currency) => currency !== booking.currency);
+    const financialIntegrity = !paymentCurrencyMismatch && !supplierCurrencyMismatch;
+
     const customerPaidMinor = booking.payments
-      .filter((payment) => payment.status === "PAID")
+      .filter((payment) => payment.status === "PAID" && payment.currency === booking.currency)
       .reduce((sum, payment) => sum + payment.amountMinor, 0);
 
     const customerOutstandingMinor = Math.max(booking.totalMinor - customerPaidMinor, 0);
 
     const supplierEstimatedMinor = booking.supplierCosts
-      .filter((cost) => cost.status === "ESTIMATED")
+      .filter((cost) => cost.status === "ESTIMATED" && cost.currency === booking.currency)
       .reduce((sum, cost) => sum + cost.amountMinor, 0);
 
     const supplierConfirmedMinor = booking.supplierCosts
-      .filter((cost) => cost.status === "CONFIRMED")
+      .filter((cost) => cost.status === "CONFIRMED" && cost.currency === booking.currency)
       .reduce((sum, cost) => sum + cost.amountMinor, 0);
 
     const supplierPaidMinor = booking.supplierCosts
-      .filter((cost) => cost.status === "PAID")
+      .filter((cost) => cost.status === "PAID" && cost.currency === booking.currency)
       .reduce((sum, cost) => sum + cost.amountMinor, 0);
 
     const supplierCommittedMinor = supplierConfirmedMinor + supplierPaidMinor;
@@ -49,6 +55,16 @@ export async function GET(
       bookingId: booking.id,
       reference: booking.reference,
       currency: booking.currency,
+      financialIntegrity,
+      integrityIssues: [
+        ...(paymentCurrencyMismatch ? ["One or more customer payments use a currency different from the booking currency."] : []),
+        ...(supplierCurrencyMismatch ? ["One or more supplier costs use a currency different from the booking currency."] : []),
+      ],
+      currencies: {
+        booking: booking.currency,
+        payments: paymentCurrencies,
+        suppliers: supplierCurrencies,
+      },
       revenue: {
         totalMinor: booking.totalMinor,
         paidMinor: customerPaidMinor,
@@ -61,11 +77,11 @@ export async function GET(
         committedMinor: supplierCommittedMinor,
         projectedMinor: supplierProjectedMinor,
       },
-      margin: {
+      margin: financialIntegrity ? {
         projectedMinor: projectedMarginMinor,
         committedMinor: committedMarginMinor,
         cashAfterPaidSuppliersMinor,
-      },
+      } : null,
       supplierDueDates: booking.supplierCosts
         .filter((cost) => cost.status !== "PAID" && cost.status !== "CANCELLED" && cost.dueDate)
         .map((cost) => cost.dueDate),
