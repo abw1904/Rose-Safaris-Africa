@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { headers } from "next/headers";
@@ -8,6 +9,7 @@ import { queueNotification } from "@/lib/notifications";
 import { writeAuditLog } from "@/lib/audit";
 import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
 import { BOOKING_CURRENCY } from "@/lib/currency";
+import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
 import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
 
 function reference() {
