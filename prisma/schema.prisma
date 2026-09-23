@@ -60,6 +60,11 @@ enum CancellationRequestStatus {
   REFUNDED
 }
 
+enum RefundStatus {
+  PROCESSED
+  VOIDED
+}
+
 enum SupplierCostStatus {
   ESTIMATED
   CONFIRMED
@@ -172,6 +177,7 @@ model Booking {
   assignments  BookingAssignment[]
   itinerary     Itinerary?
   cancellationRequests CancellationRequest[]
+  refunds       Refund[]
 
   @@index([customerId])
   @@index([status])
@@ -212,9 +218,32 @@ model CancellationRequest {
   updatedAt           DateTime                  @updatedAt
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  refund  Refund?
 
   @@index([bookingId, status])
   @@index([status, requestedAt])
+}
+
+
+model Refund {
+  id                    String       @id @default(cuid())
+  bookingId             String
+  cancellationRequestId String       @unique
+  amountMinor           Int
+  currency              String
+  provider              PaymentProvider @default(MANUAL)
+  reference             String       @unique
+  status                RefundStatus @default(PROCESSED)
+  processedAt           DateTime     @default(now())
+  notes                 String?
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  booking             Booking            @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  cancellationRequest CancellationRequest @relation(fields: [cancellationRequestId], references: [id])
+
+  @@index([bookingId])
+  @@index([status])
 }
 
 model Supplier {
