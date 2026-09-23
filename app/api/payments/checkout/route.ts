@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
 
 function makeReference() {
-  return `RSA-PAY-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  return `RSA-PAY-${Date.now()}-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
 }
 
 export async function POST(request: Request) {
