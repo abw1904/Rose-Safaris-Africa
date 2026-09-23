@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { assessBookingPaymentIntegrity } from "./booking-payment-integrity";
+import { assessBookingPaymentIntegrity, assessBookingRefundIntegrity } from "./booking-payment-integrity";
 
 describe("assessBookingPaymentIntegrity", () => {
   it("accepts an exact full-payment ledger", () => {
@@ -97,7 +97,6 @@ describe("assessBookingPaymentIntegrity", () => {
 
 describe("assessBookingRefundIntegrity", () => {
   it("accepts processed refunds within gross paid", async () => {
-    const { assessBookingRefundIntegrity } = await import("./booking-payment-integrity");
     assert.deepStrictEqual(
       assessBookingRefundIntegrity({
         bookingCurrency: "USD",
@@ -115,7 +114,6 @@ describe("assessBookingRefundIntegrity", () => {
   });
 
   it("rejects processed refunds above gross paid", async () => {
-    const { assessBookingRefundIntegrity } = await import("./booking-payment-integrity");
     const result = assessBookingRefundIntegrity({
       bookingCurrency: "USD",
       paidPayments: [{ amountMinor: 300000, currency: "USD" }],
@@ -126,7 +124,6 @@ describe("assessBookingRefundIntegrity", () => {
   });
 
   it("rejects refund currency mismatches", async () => {
-    const { assessBookingRefundIntegrity } = await import("./booking-payment-integrity");
     const result = assessBookingRefundIntegrity({
       bookingCurrency: "USD",
       paidPayments: [{ amountMinor: 300000, currency: "USD" }],
