@@ -182,7 +182,6 @@ model Booking {
   customer      Customer         @relation(fields: [customerId], references: [id])
   quote         Quote            @relation(fields: [quoteId], references: [id])
   payments      Payment[]
-  refundAllocations RefundAllocation[]
   supplierCosts SupplierCost[]
   assignments  BookingAssignment[]
   itinerary     Itinerary?
@@ -206,6 +205,7 @@ model Payment {
   createdAt     DateTime      @default(now())
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  refundAllocations RefundAllocation[]
 
   @@index([bookingId])
   @@index([status])
