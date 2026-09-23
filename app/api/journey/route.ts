@@ -25,13 +25,22 @@ function stringArray(value: unknown) {
 
 export async function POST(request: Request) {
   const limit = await enforceRateLimit(`journey:${requestIp(request)}`, 10, 60);
-  if (!limit.allowed) return NextResponse.json({ error: "Too many requests. Please try again shortly." }, { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter) } },
+    );
+  }
 
   try {
     const body = await request.json();
     const session = await auth.api.getSession({ headers: await headers() });
-    const name = typeof body.name === "string" ? body.name.trim().slice(0, 120) : "";
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+
+    const submittedName = typeof body.name === "string" ? body.name.trim().slice(0, 120) : "";
+    const submittedEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const email = session?.user?.email?.trim().toLowerCase() || submittedEmail;
+    const name = session?.user?.name?.trim().slice(0, 120) || submittedName;
+
     const guests = Number.isInteger(body.guests) ? Number(body.guests) : Number.parseInt(String(body.guests ?? ""), 10);
     const normalizedGuests = Number.isInteger(guests) && guests > 0 && guests <= 100 ? guests : undefined;
     const startDate = parseDate(body.startDate ?? body.arrival);
@@ -41,15 +50,23 @@ export async function POST(request: Request) {
     if (!name || !/^\S+@\S+\.\S+$/.test(email)) {
       return NextResponse.json({ error: "A valid name and email are required." }, { status: 400 });
     }
+
+    if (session?.user?.email && submittedEmail && submittedEmail !== session.user.email.trim().toLowerCase()) {
+      return NextResponse.json({ error: "Your journey request must use the email address on your account." }, { status: 403 });
+    }
+
     if ((body.startDate ?? body.arrival) && !startDate || (body.endDate ?? body.departure) && !endDate) {
       return NextResponse.json({ error: "Travel dates must be valid." }, { status: 400 });
     }
+
     if (startDate && endDate && endDate < startDate) {
       return NextResponse.json({ error: "Travel end date cannot be before the start date." }, { status: 400 });
     }
+
     if (body.guests !== undefined && normalizedGuests === undefined) {
       return NextResponse.json({ error: "Guest count must be a whole number between 1 and 100." }, { status: 400 });
     }
+
     if ((body.travelStyle ?? body.style) !== undefined && !travelStyle) {
       return NextResponse.json({ error: "Invalid travel style." }, { status: 400 });
     }
@@ -78,10 +95,17 @@ export async function POST(request: Request) {
       recipientEmail: email,
       recipientName: name,
       subject: "We received your Rose Safaris Africa enquiry",
-      payload: { enquiryId: enquiry.id, portalUrl: `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account` },
+      payload: {
+        enquiryId: enquiry.id,
+        portalUrl: `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account`,
+      },
     });
 
-    return NextResponse.json({ success: true, message: "Your journey request has been received.", enquiryId: enquiry.id });
+    return NextResponse.json({
+      success: true,
+      message: "Your journey request has been received.",
+      enquiryId: enquiry.id,
+    });
   } catch (error) {
     console.error("Journey enquiry error", error);
     return NextResponse.json({ error: "We could not save your journey request. Please try again." }, { status: 500 });
