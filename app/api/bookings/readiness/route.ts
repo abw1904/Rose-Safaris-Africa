@@ -17,6 +17,7 @@ export async function GET(request: Request) {
         reference: true,
         status: true,
         totalMinor: true,
+        currency: true,
         balanceMinor: true,
         travelStart: true,
         travelEnd: true,
