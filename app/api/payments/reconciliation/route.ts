@@ -81,7 +81,7 @@ export async function GET() {
           recordedPaidMinor: booking.totalMinor - booking.balanceMinor,
           derivedPaidMinor: "paidMinor" in integrity ? integrity.paidMinor : null,
           deltaMinor:
-            "paidMinor" in integrity
+            "paidMinor" in integrity && typeof integrity.paidMinor === "number"
               ? integrity.paidMinor - (booking.totalMinor - booking.balanceMinor)
               : null,
           paymentCurrencies: integrity.paymentCurrencies ?? [],
