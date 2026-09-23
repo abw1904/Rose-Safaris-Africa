@@ -73,3 +73,40 @@
 }
 
 .booking-filter{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 24px}.filter-button{border:1px solid var(--line);background:transparent;padding:8px 11px;font:inherit;font-size:9px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:var(--muted)}.filter-button.active,.filter-button:hover{background:#ebe5d9;color:var(--ink)}.payment-admin-row{align-items:flex-start}.payment-admin-row>div:first-child{min-width:220px}.payment-admin-row .admin-metrics{margin-left:auto}@media(max-width:800px){.payment-admin-row{display:block}.payment-admin-row .admin-metrics{margin:20px 0}.booking-filter{margin-top:18px}}
+.admin-refund-panel {
+  grid-column: 1 / -1;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid rgba(30, 41, 59, 0.14);
+  border-radius: 14px;
+  background: rgba(248, 250, 252, 0.7);
+}
+
+.admin-refund-allocations {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0.8rem 0 1rem;
+}
+
+.admin-refund-allocation {
+  padding: 0.85rem 1rem;
+  border-left: 3px solid currentColor;
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.admin-refund-audit {
+  margin-top: 1rem;
+  border-top: 1px solid rgba(30, 41, 59, 0.12);
+  padding-top: 0.8rem;
+}
+
+.admin-refund-audit summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.admin-refund-audit-event {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.75);
+}
