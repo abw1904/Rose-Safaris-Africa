@@ -1,0 +1,158 @@
+import { prisma } from "@/lib/prisma";
+import { settlePayment } from "@/lib/payment-settlement";
+import { writeAuditLog } from "@/lib/audit";
+import { queueNotification } from "@/lib/notifications";
+
+type PaystackVerification = {
+  status?: boolean;
+  message?: string;
+  data?: {
+    status?: string;
+    reference?: string;
+    amount?: number;
+    currency?: string;
+  };
+};
+
+export async function reconcilePendingPayments(limit = 20) {
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret) return { checked: 0, paid: 0, failed: 0 };
+
+  const cutoff = new Date(Date.now() - 10 * 60 * 1000);
+  const pending = await prisma.payment.findMany({
+    where: {
+      provider: "PAYSTACK",
+      status: "PENDING",
+      createdAt: { lt: cutoff },
+    },
+    include: { booking: { include: { customer: true } } },
+    orderBy: { createdAt: "asc" },
+    take: limit,
+  });
+
+  let paid = 0;
+  let failed = 0;
+
+  for (const payment of pending) {
+    if (!payment.transactionId) continue;
+
+    try {
+      const response = await fetch(
+        `https://api.paystack.co/transaction/verify/${encodeURIComponent(payment.transactionId)}`,
+        {
+          headers: { Authorization: `Bearer ${secret}` },
+          cache: "no-store",
+        },
+      );
+
+      const result = (await response.json()) as PaystackVerification;
+      const remoteStatus = result.data?.status;
+      const remoteAmount = result.data?.amount;
+      const remoteCurrency = result.data?.currency?.toUpperCase();
+
+      if (
+        response.ok &&
+        result.status === true &&
+        remoteStatus === "success" &&
+        remoteAmount === payment.amountMinor &&
+        remoteCurrency === payment.currency.toUpperCase()
+      ) {
+        const settlement = await prisma.$transaction(async (tx) => {
+          const current = await tx.payment.findUnique({
+            where: { id: payment.id },
+            include: { booking: true },
+          });
+
+          if (!current || current.status !== "PENDING") return null;
+
+          const paidAggregate = await tx.payment.aggregate({
+            where: { bookingId: current.bookingId, status: "PAID" },
+            _sum: { amountMinor: true },
+          });
+
+          const settlementResult = settlePayment({
+            bookingTotalMinor: current.booking.totalMinor,
+            alreadyPaidMinor: paidAggregate._sum.amountMinor ?? 0,
+            incomingAmountMinor: current.amountMinor,
+          });
+
+          await tx.payment.update({
+            where: { id: current.id },
+            data: { status: "PAID", receivedAt: new Date() },
+          });
+
+          await tx.booking.update({
+            where: { id: current.bookingId },
+            data: {
+              balanceMinor: settlementResult.remainingMinor,
+              status: settlementResult.fullyPaid ? "CONFIRMED" : current.booking.status,
+            },
+          });
+
+          return settlementResult;
+        }, { isolationLevel: "Serializable" });
+
+        if (settlement) {
+          const remainingFormatted = `${payment.currency} ${(settlement.remainingMinor / 100).toFixed(2)}`;
+          await queueNotification({
+            type: "PAYMENT_RECEIVED",
+            recipientEmail: payment.booking.customer.email,
+            recipientName: payment.booking.customer.name,
+            subject: "Payment received by Rose Safaris Africa",
+            payload: {
+              bookingReference: payment.booking.reference,
+              remainingFormatted,
+              portalUrl: `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account`,
+            },
+            dedupeKey: `PAYMENT_RECEIVED:${payment.id}`,
+          });
+
+          if (settlement.fullyPaid) {
+            await queueNotification({
+              type: "BOOKING_CONFIRMED",
+              recipientEmail: payment.booking.customer.email,
+              recipientName: payment.booking.customer.name,
+              subject: "Your Rose Safaris Africa booking is confirmed",
+              payload: {
+                bookingReference: payment.booking.reference,
+                portalUrl: `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account`,
+              },
+              dedupeKey: `BOOKING_CONFIRMED:${payment.booking.id}`,
+            });
+          }
+
+          await writeAuditLog({
+            action: "PAYMENT_RECONCILED",
+            entityType: "Payment",
+            entityId: payment.id,
+            metadata: {
+              bookingId: payment.bookingId,
+              amountMinor: payment.amountMinor,
+              currency: payment.currency,
+              reference: payment.transactionId,
+            },
+          });
+
+          paid++;
+        }
+      } else if (
+        response.ok &&
+        result.status === true &&
+        ["failed", "abandoned", "reversed"].includes(remoteStatus || "")
+      ) {
+        const updated = await prisma.payment.updateMany({
+          where: { id: payment.id, status: "PENDING" },
+          data: { status: "FAILED" },
+        });
+        if (updated.count) failed++;
+      }
+    } catch (error) {
+      console.error("Pending payment reconciliation error", {
+        paymentId: payment.id,
+        error,
+      });
+    }
+  }
+
+  return { checked: pending.length, paid, failed };
+}
