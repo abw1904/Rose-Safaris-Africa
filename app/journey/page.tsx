@@ -1,8 +1,8 @@
-import SiteNav from "@/components/site-nav";
 "use client";
 
+import SiteNav from "@/components/site-nav";
+
 import { useState } from "react";
-import Link from "next/link";
 
 const interests = ["Wildlife", "Beaches", "Culture", "Food", "Adventure", "Photography", "Relaxation"];
 const destinations = ["Nairobi", "Maasai Mara", "Amboseli", "Samburu", "Diani", "Mombasa", "Naivasha", "Mount Kenya"];
