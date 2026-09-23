@@ -4,8 +4,17 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { settlePayment } from "@/lib/payment-settlement";
 import { queueNotification } from "@/lib/notifications";
+import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
+  const limit = await enforceRateLimit(`payment-status:${requestIp(request)}`, 30, 60);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many payment status requests. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter) } },
+    );
+  }
+
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.email) {
     return NextResponse.json({ error: "You must be signed in." }, { status: 401 });
