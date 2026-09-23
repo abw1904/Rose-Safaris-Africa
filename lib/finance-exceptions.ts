@@ -191,14 +191,14 @@ export async function scanFinanceExceptions() {
     for (const allocation of refund.allocations) {
       if (!allocation.providerRefundId) continue;
       const previous = providerRefundOwners.get(allocation.providerRefundId);
-      if (previous && previous.refundId !== refund.id) {
+      if (previous) {
         addException(exceptions, {
           code: "DUPLICATE_PROVIDER_REFUND_ID", severity: "CRITICAL", entityType: "RefundAllocation", entityId: allocation.id,
           bookingId: refund.bookingId, refundId: refund.id, paymentId: allocation.paymentId,
           message: "The same provider refund ID is attached to multiple refund records or allocations.",
           details: { providerRefundId: allocation.providerRefundId, previous },
         });
-      } else if (!previous) {
+      } else {
         providerRefundOwners.set(allocation.providerRefundId, { refundId: refund.id, allocationId: allocation.id, bookingId: refund.bookingId });
       }
     }
