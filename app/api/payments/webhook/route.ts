@@ -76,13 +76,42 @@ export async function POST(request: Request) {
           throw new Error("REFUND_MISMATCH");
         }
 
-        if (refund.status === "PROCESSED" && mappedStatus !== "PROCESSED") {
+        const currentRank =
+          refund.status === "PROCESSED" ? 4 :
+          refund.status === "NEEDS_ATTENTION" ? 3 :
+          refund.status === "PROCESSING" ? 2 :
+          refund.status === "PENDING" ? 1 :
+          refund.status === "FAILED" ? 1 : 0;
+        const incomingRank =
+          mappedStatus === "PROCESSED" ? 4 :
+          mappedStatus === "NEEDS_ATTENTION" ? 3 :
+          mappedStatus === "PROCESSING" ? 2 :
+          mappedStatus === "PENDING" ? 1 : 1;
+
+        if (
+          (refund.status === "PROCESSED" && mappedStatus !== "PROCESSED") ||
+          (refund.status === "NEEDS_ATTENTION" && incomingRank < currentRank) ||
+          (refund.status === "PROCESSING" && mappedStatus === "PENDING") ||
+          (refund.status === "FAILED" && mappedStatus === "PENDING")
+        ) {
           return {
             found: true as const,
             refund,
             cancellationRequestId: refund.cancellationRequestId,
             ignoredRegression: true,
           };
+        }
+
+        if (providerRefundReference) {
+          const duplicateRefund = await tx.refund.findFirst({
+            where: { providerRefundId: providerRefundReference, id: { not: refund.id } },
+            select: { id: true },
+          });
+          const duplicateAllocation = await tx.refundAllocation.findFirst({
+            where: { providerRefundId: providerRefundReference },
+            select: { id: true },
+          });
+          if (duplicateRefund || duplicateAllocation) throw new Error("DUPLICATE_PROVIDER_REFUND_ID");
         }
 
         const updated = await tx.refund.update({
@@ -232,6 +261,7 @@ export async function POST(request: Request) {
       message === "OVERPAYMENT" ||
       message === "REFUND_MISMATCH" ||
       message === "BOOKING_PAYMENT_CURRENCY_MISMATCH" ||
+      message === "DUPLICATE_PROVIDER_REFUND_ID" ||
       message === "BOOKING_PAID_EXCEEDS_TOTAL" ||
       message === "BOOKING_BALANCE_MISMATCH" ||
       message === "INVALID_BOOKING_TOTAL" ||
