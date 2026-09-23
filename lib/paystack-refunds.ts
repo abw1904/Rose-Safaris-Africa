@@ -74,7 +74,12 @@ export async function initiatePaystackRefund({
     throw error;
   }
 
-  if (body.data.currency?.toUpperCase() !== BOOKING_CURRENCY || body.data.amount !== amountMinor) {
+  const refundData = body.data;
+  if (
+    typeof refundData.currency !== "string" ||
+    refundData.currency.toUpperCase() !== BOOKING_CURRENCY ||
+    refundData.amount !== amountMinor
+  ) {
     throw new Error("PAYSTACK_REFUND_MISMATCH");
   }
 
@@ -91,7 +96,7 @@ export async function initiatePaystackRefund({
 export async function fetchPaystackRefund(refundId: string): Promise<PaystackRefundStatusResult> {
   const secret = process.env.PAYSTACK_SECRET_KEY;
   if (!secret) throw new Error("PAYSTACK_NOT_CONFIGURED");
-  if (!/^\\d+$/.test(refundId)) throw new Error("PAYSTACK_REFUND_ID_REQUIRED");
+  if (!/^\d+$/.test(refundId)) throw new Error("PAYSTACK_REFUND_ID_REQUIRED");
 
   const response = await fetch(`https://api.paystack.co/refund/${encodeURIComponent(refundId)}`, {
     headers: { Authorization: `Bearer ${secret}` },
