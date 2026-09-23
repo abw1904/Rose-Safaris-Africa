@@ -16,8 +16,50 @@ function validSignature(payload: string, signature: string | null) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+const MAX_WEBHOOK_BYTES = 256 * 1024;
+
+async function readBodyWithLimit(request: Request) {
+  const contentLength = request.headers.get("content-length");
+  if (contentLength) {
+    const length = Number(contentLength);
+    if (!Number.isFinite(length) || length > MAX_WEBHOOK_BYTES) return null;
+  }
+
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > MAX_WEBHOOK_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(body);
+}
+
 export async function POST(request: Request) {
-  const raw = await request.text();
+  const raw = await readBodyWithLimit(request);
+  if (raw === null) {
+    return NextResponse.json({ error: "Webhook payload too large." }, { status: 413 });
+  }
   if (!validSignature(raw, request.headers.get("x-paystack-signature"))) {
     return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
   }
