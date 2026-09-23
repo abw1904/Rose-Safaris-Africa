@@ -99,6 +99,9 @@ export async function POST(request: Request) {
         enquiryId: enquiry.id,
         portalUrl: `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account`,
       },
+      dedupeKey: `ENQUIRY_RECEIVED:${enquiry.id}`,
+    }).catch((error) => {
+      console.error("Journey enquiry notification queue error", error);
     });
 
     return NextResponse.json({
