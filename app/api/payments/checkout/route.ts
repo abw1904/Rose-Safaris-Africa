@@ -154,8 +154,17 @@ export async function POST(request: Request) {
       const data = await response.json();
 
       if (!response.ok || !data?.status || !data?.data?.authorization_url) {
-        await prisma.payment.update({ where: { transactionId: reference }, data: { status: "FAILED" } });
+        const failed = await prisma.payment.updateMany({
+          where: { transactionId: reference, status: "PENDING" },
+          data: { status: "FAILED" },
+        });
         console.error("Paystack initialization failed", data);
+        if (failed.count === 0) {
+          return NextResponse.json(
+            { error: "Payment status changed while the gateway response was being processed. Please check your payment status before retrying.", reference },
+            { status: 409 },
+          );
+        }
         return NextResponse.json({ error: "Unable to start payment." }, { status: 502 });
       }
 
