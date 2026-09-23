@@ -1,4 +1,10 @@
-type EmailInput = { to: string; subject: string; html: string; text: string };
+type EmailInput = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  headers?: Record<string, string>;
+};
 
 export async function sendEmail(input: EmailInput) {
   const apiKey = process.env.RESEND_API_KEY;
@@ -7,11 +13,26 @@ export async function sendEmail(input: EmailInput) {
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from, to: [input.to], subject: input.subject, html: input.html, text: input.text }),
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: [input.to],
+      subject: input.subject,
+      html: input.html,
+      text: input.text,
+      ...(input.headers ? { headers: input.headers } : {}),
+    }),
   });
 
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(typeof data?.message === "string" ? data.message : "EMAIL_SEND_FAILED");
-  return data;
+  if (!response.ok) {
+    throw new Error(
+      typeof data?.message === "string" ? data.message : "EMAIL_SEND_FAILED",
+    );
+  }
+
+  return data as { id?: string; message_id?: string };
 }
