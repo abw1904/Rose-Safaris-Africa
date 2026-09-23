@@ -5,7 +5,7 @@ import { requireAdmin } from "@/lib/require-admin";
 import { writeAuditLog } from "@/lib/audit";
 
 function reference() {
-  return `RSA-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+  return `RSA-${new Date().getFullYear()}-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
 }
 
 export async function GET() {
