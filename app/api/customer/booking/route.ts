@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { headers } from "next/headers";
@@ -19,7 +20,7 @@ async function getCustomer() {
   return { session, customer };
 }
 
-const bookingSelect = {
+const bookingSelect: Prisma.BookingSelect = {
   id: true,
   reference: true,
   currency: true,
@@ -33,19 +34,19 @@ const bookingSelect = {
   payments: {
     where: { status: { in: ["PAID", "PARTIALLY_REFUNDED"] } },
     select: { amountMinor: true, currency: true, status: true, receivedAt: true },
-    orderBy: { createdAt: "desc" as const },
+    orderBy: { createdAt: "desc" },
   },
   itinerary: {
     select: {
       title: true,
       notes: true,
       days: {
-        orderBy: { dayNumber: "asc" as const },
+        orderBy: { dayNumber: "asc" },
         select: { dayNumber: true, date: true, title: true, description: true, location: true },
       },
     },
   },
-} as const;
+};
 
 export async function GET() {
   try {
