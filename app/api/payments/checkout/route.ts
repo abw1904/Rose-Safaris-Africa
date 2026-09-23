@@ -10,7 +10,12 @@ function makeReference() {
 
 export async function POST(request: Request) {
   const limit = await enforceRateLimit(`checkout:${requestIp(request)}`, 10, 60);
-  if (!limit.allowed) return NextResponse.json({ error: "Too many payment attempts. Please try again shortly." }, { status: 429, headers: { "Retry-After": String(limit.retryAfter) } });
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many payment attempts. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter) } },
+    );
+  }
 
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user?.email) {
@@ -61,8 +66,20 @@ export async function POST(request: Request) {
 
         const pending = await tx.payment.findFirst({
           where: { bookingId: booking.id, provider: "PAYSTACK", status: "PENDING" },
+          orderBy: { createdAt: "desc" },
         });
-        if (pending) throw new Error("PAYMENT_IN_PROGRESS");
+
+        if (pending) {
+          const staleAfterMs = 15 * 60 * 1000;
+          if (Date.now() - pending.createdAt.getTime() < staleAfterMs) {
+            throw new Error("PAYMENT_IN_PROGRESS");
+          }
+
+          await tx.payment.update({
+            where: { id: pending.id },
+            data: { status: "FAILED" },
+          });
+        }
 
         await tx.payment.create({
           data: {
@@ -78,18 +95,22 @@ export async function POST(request: Request) {
       }, { isolationLevel: "Serializable" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
+
       if (message === "PAYMENT_IN_PROGRESS") {
         return NextResponse.json(
           { error: "A payment is already in progress for this booking. Complete it or wait for it to expire before starting another." },
           { status: 409 },
         );
       }
+
       if (message === "BOOKING_NOT_PAYABLE") {
         return NextResponse.json({ error: "This booking is no longer available for payment." }, { status: 409 });
       }
+
       if (message === "PAYMENT_EXCEEDS_BALANCE") {
         return NextResponse.json({ error: "Payment cannot exceed the current outstanding balance." }, { status: 400 });
       }
+
       throw error;
     }
 
@@ -118,6 +139,7 @@ export async function POST(request: Request) {
       });
 
       const data = await response.json();
+
       if (!response.ok || !data?.status || !data?.data?.authorization_url) {
         await prisma.payment.update({ where: { transactionId: reference }, data: { status: "FAILED" } });
         console.error("Paystack initialization failed", data);
@@ -127,9 +149,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ authorizationUrl: data.data.authorization_url, reference });
     } catch (error) {
       console.error("Paystack network error; leaving payment pending for reconciliation", error);
-      return NextResponse.json({ error: "Payment gateway did not respond. Your payment is still being reconciled; please check your payment status shortly.", reference }, { status: 502 });
+      return NextResponse.json(
+        { error: "Payment gateway did not respond. Your payment is still being reconciled; please check your payment status shortly.", reference },
+        { status: 502 },
+      );
     }
-
   } catch (error) {
     console.error("Checkout initialization error", error);
     return NextResponse.json({ error: "Unable to start payment." }, { status: 500 });
