@@ -46,7 +46,8 @@ export async function PATCH(request: Request) {
    await prisma.$transaction(async tx => {
     const existing = await tx.refund.findUnique({ where: { cancellationRequestId: id } });
     if (existing) return;
-    const reference = "RSA-REF-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    const reference = typeof body?.refundReference === "string" ? body.refundReference.trim().slice(0, 120) : "";
+   if (!reference) throw new Error("REFUND_REFERENCE_REQUIRED");
     await tx.refund.create({ data: { bookingId: result.updated.bookingId, cancellationRequestId: id, amountMinor: result.updated.approvedRefundMinor!, currency: result.booking.currency, provider: "MANUAL", reference, notes: typeof body?.refundNotes === "string" ? body.refundNotes.trim().slice(0, 2000) : null } });
     await writeAuditLog({ actorUserId: auth.session?.user.id, action: "REFUND_RECORDED", entityType: "Refund", entityId: id, metadata: { bookingId: result.updated.bookingId, bookingReference: result.booking.reference, amountMinor: result.updated.approvedRefundMinor, reference } });
    }, { isolationLevel: "Serializable" });
@@ -56,6 +57,6 @@ export async function PATCH(request: Request) {
   await writeAuditLog({ actorUserId: auth.session?.user.id, action: "CANCELLATION_" + nextStatus, entityType: "CancellationRequest", entityId: id, metadata: { bookingId: result.updated.bookingId, bookingReference: result.booking.reference, status: nextStatus, approvedRefundMinor: result.updated.approvedRefundMinor, assessedChargeMinor: result.updated.assessedChargeMinor, policyVersion: result.updated.policyVersion } });
   await queueNotification({ type: "CANCELLATION_DECISION", recipientEmail: result.booking.customer.email, recipientName: result.booking.customer.name, subject: "Rose Safaris Africa cancellation update for " + result.booking.reference, payload: { bookingReference: result.booking.reference, status: nextStatus, message, portalUrl: baseUrl + "/account" }, dedupeKey: "CANCELLATION_DECISION:" + id + ":" + nextStatus }).catch(error => console.error("Cancellation decision notification error", error));
   return NextResponse.json({ cancellation: result.updated });
- } catch (error) { console.error("Cancellation update error", error); return NextResponse.json({ error: "Unable to update cancellation request." }, { status: 500 });
+ } catch (error) { console.error("Cancellation update error", error); if (error instanceof Error && error.message === "REFUND_REFERENCE_REQUIRED") return NextResponse.json({ error: "A refund reference is required." }, { status: 400 }); return NextResponse.json({ error: "Unable to update cancellation request." }, { status: 500 });
  }
 }
