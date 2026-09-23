@@ -107,7 +107,12 @@ export async function fetchPaystackRefund(refundId: string): Promise<PaystackRef
   if (!["pending", "processing", "needs-attention", "failed", "processed"].includes(status)) {
     throw new Error("PAYSTACK_REFUND_STATUS_UNSUPPORTED");
   }
-  if (body.data.currency?.toUpperCase() !== BOOKING_CURRENCY || !Number.isInteger(body.data.amount) || body.data.amount <= 0) {
+  const amountMinor = body.data.amount;
+  if (
+    body.data.currency?.toUpperCase() !== BOOKING_CURRENCY ||
+    !Number.isInteger(amountMinor) ||
+    amountMinor <= 0
+  ) {
     throw new Error("PAYSTACK_REFUND_MISMATCH");
   }
 
@@ -115,7 +120,7 @@ export async function fetchPaystackRefund(refundId: string): Promise<PaystackRef
     refundId: String(body.data.id),
     providerTransactionReference: body.data.transaction.reference,
     providerStatus: status as PaystackRefundStatus,
-    amountMinor: body.data.amount,
+    amountMinor,
     currency: BOOKING_CURRENCY,
   };
 }
