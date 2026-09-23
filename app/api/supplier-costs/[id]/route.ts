@@ -24,7 +24,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const data: { status?: SupplierCostStatus; dueDate?: Date | null } = {};
 
       if (typeof body.status === "string") {
-        if (!statuses.includes(body.status as Status)) {
+        if (!isSupplierCostStatus(body.status)) {
           return { kind: "INVALID_STATUS" as const };
         }
         const nextStatus = body.status as Status;
