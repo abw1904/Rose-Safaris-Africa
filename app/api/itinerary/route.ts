@@ -107,7 +107,9 @@ export async function PUT(request: Request) {
       recipientName: booking.customer.name,
       subject: `Your Rose Safaris Africa itinerary has been updated — ${booking.reference}`,
       payload: { bookingReference: booking.reference, portalUrl: `${baseUrl}/account` },
-    });
+    }).catch((error) =>
+      console.error("Itinerary notification queue error", error),
+    );
 
     await writeAuditLog({
       actorUserId: auth.session?.user.id,
@@ -115,7 +117,9 @@ export async function PUT(request: Request) {
       entityType: "Itinerary",
       entityId: itinerary?.id ?? booking.id,
       metadata: { bookingId: booking.id, reference: booking.reference, dayCount: days.length },
-    });
+    }).catch((error) =>
+      console.error("Itinerary audit error", error),
+    );
 
     return NextResponse.json({ itinerary });
   } catch (error) {
