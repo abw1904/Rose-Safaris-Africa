@@ -4,137 +4,101 @@ import { FormEvent, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
 type Booking={id:string;reference:string;currency:string;totalMinor:number;depositMinor:number;balanceMinor:number;status:string;travelStart?:string;travelEnd?:string;customer:{name:string;email:string};payments:{amountMinor:number;currency:string;status:string;receivedAt?:string}[];itinerary?:{title?:string;notes?:string;days:{dayNumber:number;date?:string;title?:string;description?:string;location?:string}[]}};
+type Quote={id:string;currency:string;totalMinor:number;depositMinor:number;balanceMinor:number;depositPercent?:number;status:string;expiresAt?:string;notes?:string;createdAt:string;enquiry:{startDate?:string;endDate?:string;guests?:number;destinations:string[];travelStyle?:string};booking?:{id:string;reference:string;status:string}|null};
+type Enquiry={id:string;status:string;createdAt:string;startDate?:string;endDate?:string;guests?:number;destinations:string[];interests:string[];notes?:string;quotes:Quote[]};
+const interests=["Wildlife","Beaches","Culture","Food","Adventure","Photography","Relaxation"];
+const destinations=["Nairobi","Maasai Mara","Amboseli","Samburu","Diani","Mombasa","Naivasha","Mount Kenya"];
 const money=(n:number,c:string)=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(n/100);
 const date=(v?:string)=>v?new Intl.DateTimeFormat("en-GB",{dateStyle:"medium"}).format(new Date(v)):"—";
 
 export default function Account(){
  const {data:session,isPending}=authClient.useSession();
- const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[name,setName]=useState(""),[mode,setMode]=useState<"sign-in"|"sign-up">("sign-in"),[booking,setBooking]=useState<Booking|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(false),[paymentMessage,setPaymentMessage]=useState(""),[verificationEmail,setVerificationEmail]=useState(""),[resending,setResending]=useState(false);
- useEffect(()=>{if(session)load()},[session]);
- async function load(){setError("");const r=await fetch("/api/customer/booking",{method:"POST"});const d=await r.json();if(!r.ok){setError(d.error??"No booking found.");return}setBooking(d.booking)}
+ const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[name,setName]=useState(""),[mode,setMode]=useState<"sign-in"|"sign-up">("sign-in");
+ const [booking,setBooking]=useState<Booking|null>(null),[enquiries,setEnquiries]=useState<Enquiry[]>([]),[quotes,setQuotes]=useState<Quote[]>([]);
+ const [error,setError]=useState(""),[loading,setLoading]=useState(false),[paymentMessage,setPaymentMessage]=useState(""),[verificationEmail,setVerificationEmail]=useState(""),[resending,setResending]=useState(false);
+ const [showPlanner,setShowPlanner]=useState(false),[selected,setSelected]=useState<string[]>([]),[plannerStatus,setPlannerStatus]=useState("");
+ const [plannerName,setPlannerName]=useState(""),[plannerEmail,setPlannerEmail]=useState(""),[plannerStart,setPlannerStart]=useState(""),[plannerEnd,setPlannerEnd]=useState(""),[plannerGuests,setPlannerGuests]=useState("2"),[plannerStyle,setPlannerStyle]=useState("COMFORT"),[plannerNotes,setPlannerNotes]=useState("");
+
+ async function load(){
+  const r=await fetch("/api/customer/booking",{cache:"no-store"});
+  const d=await r.json();
+  if(!r.ok){setError(d.error??"Unable to load your journey.");return}
+  setBooking(d.booking??null);setEnquiries(d.enquiries??[]);setQuotes(d.quotes??[]);
+ }
+ useEffect(()=>{if(session){setPlannerName(session.user.name);setPlannerEmail(session.user.email);void load()}},[session]);
  useEffect(()=>{
-   if(!session) return;
-   const reference=new URLSearchParams(window.location.search).get("reference");
-   if(!reference) return;
-   const paymentReference=reference;
-   let cancelled=false;
-   async function check(){
-     for(let attempt=0;attempt<6&&!cancelled;attempt++){
-       try{
-         const r=await fetch("/api/customer/payment-status?reference="+encodeURIComponent(paymentReference),{cache:"no-store"});
-         const d=await r.json();
-         if(r.ok){
-           if(d.payment?.status==="PAID"){
-             setPaymentMessage("Payment received. Your booking balance has been updated.");
-             await load();
-             window.history.replaceState({}, "", "/account");
-             return;
-           }
-           if(d.payment?.status==="FAILED"){setPaymentMessage("The payment was not completed. Your booking remains unchanged.");window.history.replaceState({}, "", "/account");return;}
-         }
-       }catch{}
-       await new Promise(resolve=>setTimeout(resolve,1500));
-     }
-     if(!cancelled){
-       setPaymentMessage("Payment is being confirmed. Refresh this page shortly if the balance has not updated.");
-       window.history.replaceState({}, "", "/account");
-     }
+  if(!session)return;
+  const reference=new URLSearchParams(window.location.search).get("reference");
+  if(!reference)return;
+  let cancelled=false;
+  async function check(){
+   for(let attempt=0;attempt<6&&!cancelled;attempt++){
+    try{
+     const r=await fetch("/api/customer/payment-status?reference="+encodeURIComponent(reference),{cache:"no-store"});const d=await r.json();
+     if(r.ok&&d.payment?.status==="PAID"){setPaymentMessage("Payment received. Your booking balance has been updated.");await load();window.history.replaceState({},"","/account");return}
+     if(r.ok&&d.payment?.status==="FAILED"){setPaymentMessage("The payment was not completed. Your booking remains unchanged.");window.history.replaceState({},"","/account");return}
+    }catch{}
+    await new Promise(resolve=>setTimeout(resolve,1500));
    }
-   void check();
-   return ()=>{cancelled=true};
+   if(!cancelled){setPaymentMessage("Payment is being confirmed. Refresh this page shortly if the balance has not updated.");window.history.replaceState({},"","/account")}
+  }
+  void check();return()=>{cancelled=true};
  },[session]);
- async function pay(amountMinor:number){setLoading(true);setError("");try{const r=await fetch("/api/payments/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookingId:booking?.id,amountMinor})});const d=await r.json();if(!r.ok)throw new Error(d.error??"Unable to start payment.");if(!d.authorizationUrl)throw new Error("Payment link unavailable.");window.location.href=d.authorizationUrl}catch(e){setError(e instanceof Error?e.message:"Unable to start payment.");setLoading(false)}}
+
+ async function pay(amountMinor:number){
+  setLoading(true);setError("");
+  try{const r=await fetch("/api/payments/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookingId:booking?.id,amountMinor})});const d=await r.json();if(!r.ok)throw new Error(d.error??"Unable to start payment.");if(!d.authorizationUrl)throw new Error("Payment link unavailable.");window.location.href=d.authorizationUrl}catch(e){setError(e instanceof Error?e.message:"Unable to start payment.");setLoading(false)}
+ }
+ async function acceptQuote(id:string){
+  setLoading(true);setError("");
+  try{const r=await fetch(`/api/customer/quotes/${id}/accept`,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.error??"Unable to confirm booking.");setPaymentMessage(`Booking ${d.booking.reference} is ready. You can now secure it with the requested payment.`);await load()}catch(e){setError(e instanceof Error?e.message:"Unable to confirm booking.");}finally{setLoading(false)}
+ }
+ async function submitPlanner(e:FormEvent){
+  e.preventDefault();setPlannerStatus("Submitting your journey…");setError("");
+  try{
+   const r=await fetch("/api/journey",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:plannerName,email:plannerEmail,startDate:plannerStart,endDate:plannerEnd,guests:Number(plannerGuests),travelStyle:plannerStyle,interests:selected.filter(x=>interests.includes(x)),destinations:selected.filter(x=>destinations.includes(x)),notes:plannerNotes})});
+   const d=await r.json();if(!r.ok)throw new Error(d.error??"Unable to submit your journey.");
+   setPlannerStatus("Journey request received. Your Rose team will review it and prepare the next step.");setPlannerNotes("");setSelected([]);await load();
+  }catch(e){setPlannerStatus("");setError(e instanceof Error?e.message:"Unable to submit your journey.")}
+ }
  async function resendVerification(){
-  if(!verificationEmail) return;
-  setResending(true); setError("");
-  const r=await authClient.sendVerificationEmail({
-    email: verificationEmail,
-    callbackURL: `${window.location.origin}/verify-email`,
-  });
-  setResending(false);
-  if(r.error){setError(r.error.message||"We couldn't resend the verification email. Please try again shortly.");return}
-  setError("");
-}
+  if(!verificationEmail)return;setResending(true);setError("");
+  const r=await authClient.sendVerificationEmail({email:verificationEmail,callbackURL:`${window.location.origin}/verify-email`});
+  setResending(false);if(r.error)setError(r.error.message||"We couldn't resend the verification email. Please try again shortly.");
+ }
  async function submit(e:FormEvent){
-  e.preventDefault(); setLoading(true); setError("");
-  const r=mode==="sign-in"
-    ?await authClient.signIn.email({email,password})
-    :await authClient.signUp.email({email,password,name,callbackURL:`${window.location.origin}/verify-email`});
+  e.preventDefault();setLoading(true);setError("");
+  const r=mode==="sign-in"?await authClient.signIn.email({email,password}):await authClient.signUp.email({email,password,name,callbackURL:`${window.location.origin}/verify-email`});
   setLoading(false);
-  if(r.error){
-    if(mode==="sign-in" && r.error.status===403){
-      setVerificationEmail(email);
-      setError("");
-      return;
-    }
-    setError(r.error.message||"Unable to continue.");
-    return;
-  }
-  if(mode==="sign-up"){
-    setVerificationEmail(email);
-    return;
-  }
-  await new Promise(resolve=>setTimeout(resolve,150));
+  if(r.error){if(mode==="sign-in"&&r.error.status===403){setVerificationEmail(email);return}setError(r.error.message||"Unable to continue.");return}
+  if(mode==="sign-up"){setVerificationEmail(email);return}
   window.location.reload();
  }
- if(isPending)return <main><section className="admin-content customer-portal"><h1>Loading…</h1></section></main>;
- if(!session) return (
-  <main>
-    <nav className="nav solid">
-      <Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link>
-      <Link className="text-link dark-link" href="/experiences">Experiences</Link>
-    </nav>
-    <section className="admin-content customer-portal">
-      <p className="eyebrow dark">YOUR JOURNEY</p>
-      <h1>{mode==="sign-in" ? "Welcome back" : "Create your Rose account"}</h1>
-      <p className="admin-intro">
-        {mode==="sign-in"
-          ? "Sign in to view your bookings, payments and itinerary."
-          : "Create an account using the email you gave Rose Safaris Africa."}
-      </p>
-      {verificationEmail ? (
-        <div className="admin-list">
-          <h2>Check your email</h2>
-          <p>We've created your Rose Safaris Africa account and sent a verification link to <strong>{verificationEmail}</strong>.</p>
-          <p>Please verify your email before signing in. The link is valid for one hour.</p>
-          <button type="button" className="admin-button" disabled={resending} onClick={resendVerification}>
-            {resending ? "Sending…" : "Resend verification email"}
-          </button>
-          <p className="form-message">If you don't see the email shortly, please check your spam or junk folder.</p>
-          <button type="button" className="text-button" onClick={() => { setVerificationEmail(""); setMode("sign-in"); }}>
-            Return to sign in
-          </button>
-          {error && <p className="form-message">{error}</p>}
-        </div>
-      ) : (
-        <>
-          <form className="admin-form" onSubmit={submit}>
-            {mode==="sign-up" && (
-              <label>
-                Name
-                <input value={name} onChange={e=>setName(e.target.value)} required autoComplete="name"/>
-              </label>
-            )}
-            <label>
-              Email
-              <input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/>
-            </label>
-            <label>
-              Password
-              <input type="password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)} required autoComplete={mode==="sign-in" ? "current-password" : "new-password"}/>
-            </label>
-            <button className="admin-button" disabled={loading}>
-              {loading ? "Please wait…" : mode==="sign-in" ? "Sign in →" : "Create account →"}
-            </button>
-            {error && <p className="form-message">{error}</p>}
-          </form>
-          <button className="text-button" onClick={() => setMode(mode==="sign-in" ? "sign-up" : "sign-in")}>
-            {mode==="sign-in" ? "Need an account? Create one" : "Already have an account? Sign in"}
-          </button>
-        </>
-      )}
-    </section>
-  </main>
- );
- return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><button className="text-button" onClick={()=>authClient.signOut().then(()=>window.location.reload())}>Sign out</button></nav><section className="admin-content customer-portal"><p className="eyebrow dark">YOUR JOURNEY</p><h1>{session.user.name}</h1><p className="admin-intro">{session.user.email}</p>{paymentMessage&&<div className="pay-card"><div><strong>Payment update</strong><p>{paymentMessage}</p></div></div>}{!booking?<div className="admin-list"><h2>No booking linked yet</h2><p>{error||"Once Rose confirms a booking using this email address, it will appear here."}</p></div>:<><div className="admin-list"><h2>{booking.reference}</h2><p>{booking.status}</p><div className="admin-metrics large"><span><small>TRIP TOTAL</small>{money(booking.totalMinor,booking.currency)}</span><span><small>DEPOSIT</small>{money(booking.depositMinor,booking.currency)}</span><span><small>BALANCE</small>{money(booking.balanceMinor,booking.currency)}</span></div><p><strong>Travel:</strong> {date(booking.travelStart)} — {date(booking.travelEnd)}</p>{booking.balanceMinor>0&&<div className="pay-card"><div><strong>Balance remaining</strong><p>Secure your payment through our hosted checkout.</p></div><button className="admin-button" disabled={loading} onClick={()=>pay(booking.balanceMinor)}>{loading?"Opening checkout…":`Pay balance · ${money(booking.balanceMinor,booking.currency)}`}</button></div>}</div><div className="admin-list"><h2>Payments</h2>{booking.payments.length===0?<p>No payments recorded yet.</p>:booking.payments.map((p,i)=><article className="admin-list-item" key={i}><div><strong>{p.status}</strong><p>{p.receivedAt?date(p.receivedAt):"Pending date"}</p></div><strong>{money(p.amountMinor,p.currency)}</strong></article>)}</div><div className="admin-list"><h2>{booking.itinerary?.title||"Itinerary"}</h2>{booking.itinerary?.notes&&<p>{booking.itinerary.notes}</p>}{booking.itinerary?.days?.length?booking.itinerary.days.map(d=><article className="admin-list-item" key={d.dayNumber}><div><strong>Day {d.dayNumber} · {d.title||"Journey day"}</strong><p>{d.location||""}</p><p>{d.description||"Details will be added as your itinerary is finalized."}</p></div><span>{date(d.date)}</span></article>):<p>Your itinerary is being prepared by Rose Safaris Africa.</p>}</div></>}</section></main>
+ if(isPending)return <main><section className="admin-content customer-portal"><p className="eyebrow dark">YOUR JOURNEY</p><h1>Loading…</h1></section></main>;
+ if(!session)return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/experiences">Experiences</Link></nav><section className="admin-content customer-portal"><p className="eyebrow dark">YOUR JOURNEY</p><h1>{mode==="sign-in"?"Welcome back":"Create your Rose account"}</h1><p className="admin-intro">{mode==="sign-in"?"Sign in to manage your journey, quotes, booking and payments.":"Create your private Rose Safaris Africa journey portal."}</p>{verificationEmail?<div className="admin-list"><h2>Check your email</h2><p>We've sent a verification link to <strong>{verificationEmail}</strong>.</p><p>Please verify your email before signing in. The link is valid for one hour.</p><button type="button" className="admin-button" disabled={resending} onClick={resendVerification}>{resending?"Sending…":"Resend verification email"}</button><p className="form-message">If you don't see it shortly, check your spam or junk folder.</p><button type="button" className="text-button" onClick={()=>{setVerificationEmail("");setMode("sign-in")}}>Return to sign in</button>{error&&<p className="form-message">{error}</p>}</div>:<><form className="admin-form" onSubmit={submit}>{mode==="sign-up"&&<label>Name<input value={name} onChange={e=>setName(e.target.value)} required autoComplete="name"/></label>}<label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label><label>Password<input type="password" minLength={12} value={password} onChange={e=>setPassword(e.target.value)} required autoComplete={mode==="sign-in"?"current-password":"new-password"}/></label><button className="admin-button" disabled={loading}>{loading?"Please wait…":mode==="sign-in"?"Sign in →":"Create account →"}</button>{error&&<p className="form-message">{error}</p>}</form><button className="text-button" onClick={()=>setMode(mode==="sign-in"?"sign-up":"sign-in")}>{mode==="sign-in"?"Need an account? Create one":"Already have an account? Sign in"}</button></>}</section></main>;
+
+ const latestQuote=quotes.find(q=>q.status==="SENT");
+ const latestEnquiry=enquiries[0];
+ return <main>
+  <nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><div className="navlinks"><Link href="/experiences">Experiences</Link><Link href="/journey">Design journey</Link></div><button className="text-button" onClick={()=>authClient.signOut().then(()=>window.location.reload())}>Sign out</button></nav>
+  <section className="customer-hero"><div><p className="eyebrow dark">PRIVATE JOURNEY PORTAL</p><h1>Welcome, <em>{session.user.name.split(" ")[0]}.</em></h1><p>Everything for your Rose Safaris Africa journey, in one place.</p></div><button className="button button-dark" onClick={()=>setShowPlanner(v=>!v)}>{showPlanner?"Close planner":"Plan a new journey →"}</button></section>
+  <section className="customer-content">
+   {paymentMessage&&<div className="notice-card"><strong>Journey update</strong><p>{paymentMessage}</p></div>}
+   {error&&<div className="notice-card error-card"><strong>Something needs attention</strong><p>{error}</p></div>}
+   {showPlanner&&<form className="customer-planner" onSubmit={submitPlanner}><div><p className="eyebrow dark">NEW JOURNEY</p><h2>Tell us how you want to travel.</h2><p>We will prepare a tailored itinerary and quote. No payment is taken at this stage.</p></div><div className="form-section"><label>When are you travelling?</label><div className="form-row"><input type="date" value={plannerStart} onChange={e=>setPlannerStart(e.target.value)} required/><input type="date" value={plannerEnd} onChange={e=>setPlannerEnd(e.target.value)} required/></div></div><div className="form-section"><label>Who is travelling?</label><div className="form-row"><input type="number" min="1" max="100" value={plannerGuests} onChange={e=>setPlannerGuests(e.target.value)} required/><select value={plannerStyle} onChange={e=>setPlannerStyle(e.target.value)}><option value="BUDGET">Budget</option><option value="COMFORT">Comfort</option><option value="LUXURY">Luxury</option><option value="ADVENTURE">Adventure</option><option value="CUSTOM">Custom</option></select></div></div><div className="form-section"><label>What should the journey include?</label><div className="chips">{interests.map(x=><button type="button" className={selected.includes(x)?"chip active":"chip"} onClick={()=>setSelected(s=>s.includes(x)?s.filter(v=>v!==x):[...s,x])} key={x}>{x}</button>)}</div></div><div className="form-section"><label>Where would you like to go?</label><div className="chips">{destinations.map(x=><button type="button" className={selected.includes(x)?"chip active":"chip"} onClick={()=>setSelected(s=>s.includes(x)?s.filter(v=>v!==x):[...s,x])} key={x}>{x}</button>)}</div></div><div className="form-section"><label>Anything else?</label><textarea rows={4} value={plannerNotes} onChange={e=>setPlannerNotes(e.target.value)} placeholder="Tell us what would make this journey yours."/><div className="form-row"><input value={plannerName} onChange={e=>setPlannerName(e.target.value)} required placeholder="Name"/><input type="email" value={plannerEmail} onChange={e=>setPlannerEmail(e.target.value)} required placeholder="Email"/></div></div><button className="admin-button" disabled={loading}>{loading?"Submitting…":"Request my tailored itinerary →"}</button>{plannerStatus&&<p className="fine status">{plannerStatus}</p>}</form>}
+
+   <div className="portal-grid">
+    <div className="portal-main">
+     <section className="portal-card"><div className="portal-card-head"><div><p className="eyebrow dark">JOURNEY STATUS</p><h2>{booking?"Your booking":"Your journey"}</h2></div><span className="status-pill">{booking?.status||latestQuote?.status||latestEnquiry?.status||"PLANNING"}</span></div>
+      <div className="journey-timeline"><div className="timeline-step done"><span>01</span><div><strong>Journey request</strong><p>{latestEnquiry?"Received "+date(latestEnquiry.createdAt):"Tell us where you want to go and when."}</p></div></div><div className={latestQuote?"timeline-step done":"timeline-step"}><span>02</span><div><strong>Tailored quote</strong><p>{latestQuote?"Ready to review":"Our team will prepare your itinerary and pricing."}</p></div></div><div className={booking?"timeline-step done":"timeline-step"}><span>03</span><div><strong>Booking</strong><p>{booking?booking.reference:"Your booking is created when you accept a quote."}</p></div></div><div className={booking?.status==="CONFIRMED"?"timeline-step done":"timeline-step"}><span>04</span><div><strong>Journey secured</strong><p>{booking?.status==="CONFIRMED"?"Confirmed":"Secure your booking online when ready."}</p></div></div></div>
+     </section>
+     {latestQuote&&<section className="portal-card quote-card"><p className="eyebrow dark">YOUR QUOTE</p><h2>{money(latestQuote.totalMinor,latestQuote.currency)}</h2><p>{latestQuote.enquiry.destinations.join(" · ")||"Tailored Kenya journey"} · {latestQuote.enquiry.guests||"Flexible"} guests · {date(latestQuote.enquiry.startDate)} — {date(latestQuote.enquiry.endDate)}</p>{latestQuote.notes&&<div className="quote-notes">{latestQuote.notes}</div>}<div className="admin-metrics"><span><small>DEPOSIT</small>{money(latestQuote.depositMinor,latestQuote.currency)}</span><span><small>BALANCE</small>{money(latestQuote.balanceMinor,latestQuote.currency)}</span></div>{latestQuote.status==="SENT"&&<button className="admin-button" disabled={loading} onClick={()=>acceptQuote(latestQuote.id)}>{loading?"Confirming…":"Accept quote & create booking →"}</button>}{latestQuote.expiresAt&&<p className="fine">Quote valid until {date(latestQuote.expiresAt)}.</p>}</section>}
+     {booking&&<><section className="portal-card"><div className="portal-card-head"><div><p className="eyebrow dark">BOOKING</p><h2>{booking.reference}</h2></div><span className="status-pill">{booking.status}</span></div><div className="admin-metrics large"><span><small>TRIP TOTAL</small>{money(booking.totalMinor,booking.currency)}</span><span><small>DEPOSIT</small>{money(booking.depositMinor,booking.currency)}</span><span><small>BALANCE</small>{money(booking.balanceMinor,booking.currency)}</span></div><p><strong>Travel dates:</strong> {date(booking.travelStart)} — {date(booking.travelEnd)}</p>{booking.balanceMinor>0&&<div className="pay-card"><div><strong>Secure your journey</strong><p>Pay your outstanding balance through our hosted secure checkout.</p></div><button className="admin-button" disabled={loading} onClick={()=>pay(booking.balanceMinor)}>{loading?"Opening checkout…":`Pay balance · ${money(booking.balanceMinor,booking.currency)}`}</button></div>}</section>
+     <section className="portal-card"><p className="eyebrow dark">PAYMENTS</p><h2>Payment history</h2>{booking.payments.length===0?<p>No payments recorded yet.</p>:booking.payments.map((p,i)=><article className="admin-list-item" key={i}><div><strong>{p.status}</strong><p>{p.receivedAt?date(p.receivedAt):"Pending date"}</p></div><strong>{money(p.amountMinor,p.currency)}</strong></article>)}</section>
+     <section className="portal-card"><p className="eyebrow dark">ITINERARY</p><h2>{booking.itinerary?.title||"Your itinerary"}</h2>{booking.itinerary?.notes&&<p>{booking.itinerary.notes}</p>}{booking.itinerary?.days?.length?booking.itinerary.days.map(d=><article className="itinerary-day" key={d.dayNumber}><div className="day-number">DAY {String(d.dayNumber).padStart(2,"0")}</div><div><strong>{d.title||"Journey day"}</strong><p>{d.location||""}</p><p>{d.description||"Details will be added as your itinerary is finalized."}</p></div><span>{date(d.date)}</span></article>):<p>Your itinerary is being prepared by the Rose team.</p>}</section></>}
+    </div>
+    <aside className="portal-side"><section className="portal-card"><p className="eyebrow dark">YOUR DETAILS</p><h3>{session.user.name}</h3><p>{session.user.email}</p><Link className="text-link dark-link" href="/journey">Explore experiences →</Link></section><section className="portal-card"><p className="eyebrow dark">YOUR ENQUIRIES</p>{enquiries.length===0?<p>No journey requests yet.</p>:enquiries.slice(0,4).map(e=><div className="enquiry-row" key={e.id}><div><strong>{e.destinations.join(" · ")||"Tailored journey"}</strong><p>{date(e.startDate)} · {e.status}</p></div></div>)}</section><section className="portal-card"><p className="eyebrow dark">PERSONAL SERVICE</p><p>Questions about your route, stays or arrangements? Your Rose team is here to help.</p><a className="text-link dark-link" href="mailto:bookings@rosesafarisafrica.com">Email bookings →</a></section></aside>
+   </div>
+  </section>
+ </main>
 }
