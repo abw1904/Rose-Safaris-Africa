@@ -238,12 +238,12 @@ export default function Cancellations() {
           ) : (
             items.map((item) => {
               const refund = item.refund;
+              const allocations = refund?.allocations ?? [];
               const canReconcile =
                 refund != null &&
                 refund.provider === "PAYSTACK" &&
-                Boolean(refund.providerRefundId) &&
-                REFUND_ACTIONABLE_STATUSES.has(refund.status);
-              const allocations = refund?.allocations ?? [];
+                REFUND_ACTIONABLE_STATUSES.has(refund.status) &&
+                (Boolean(refund.providerRefundId) || allocations.some((allocation) => Boolean(allocation.providerRefundId)));
               const allocatedMinor = allocations.reduce((sum, a) => sum + a.amountMinor, 0);
               const processedMinor = allocations
                 .filter((a) => a.status === "PROCESSED")
