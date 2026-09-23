@@ -1,20 +1,377 @@
 "use client";
-import Link from "next/link";
-import { useEffect, useState } from "react";
 
-type Item={id:string;status:string;reason?:string|null;policyVersion:string;requestedAt:string;approvedRefundMinor?:number|null;assessedChargeMinor?:number|null;reviewNotes?:string|null;policyAssessment?:{daysUntilTravel:number;chargePercent:number;policyBand:string;paidMinor:number;assessedChargeMinor:number;recommendedRefundMinor:number}|null;booking:{id:string;reference:string;status:string;totalMinor:number;balanceMinor:number;currency:string;travelStart?:string|null;customer:{name:string;email:string}}};
-export default function Cancellations(){
- const [items,setItems]=useState<Item[]>([]); const [message,setMessage]=useState("");
- const money=(n:number,c:string)=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(n/100);
- const load=()=>fetch("/api/cancellations",{cache:"no-store"}).then(r=>r.json()).then(d=>setItems(d.cancellations??[]));
- useEffect(()=>{void load()},[]);
- async function update(item:Item,status:string){
-  let reviewNotes=item.reviewNotes??"";
-  if(status==="APPROVED"&&item.policyAssessment) reviewNotes=window.prompt("Optional review notes. Leave blank to use the automatic policy assessment.",reviewNotes)||"";
-  const refundReference=status==="REFUNDED"?window.prompt("Enter the bank/gateway refund reference used to process the refund:"):null;
-  if(status==="REFUNDED"&&!refundReference?.trim()) return setMessage("A refund reference is required before recording a processed refund.");
-  const r=await fetch("/api/cancellations",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id,status,reviewNotes:reviewNotes.trim()||undefined,refundReference:refundReference?.trim()||undefined})});
-  const d=await r.json(); setMessage(r.ok?"Cancellation request updated.":(d.error??"Unable to update request.")); if(r.ok) await load();
- }
- return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/admin">← Dashboard</Link></nav><section className="admin-content"><p className="eyebrow dark">CUSTOMER CARE</p><h1>Cancellations</h1><p className="admin-intro">Review requests against the current cancellation policy before approving or declining them. Approved Paystack refunds can be initiated here; provider status is finalized through the signed Paystack webhook.</p>{message&&<p className="form-message">{message}</p>}<div className="admin-list">{items.length===0?<p>No cancellation requests.</p>:items.map(i=><article className="admin-list-item" key={i.id}><div><strong>{i.booking.reference} · {i.status}</strong><p>{i.booking.customer.name} · {i.booking.customer.email}</p><p>Requested {new Date(i.requestedAt).toLocaleString()} · Policy {i.policyVersion}</p>{i.reason&&<p>Reason: {i.reason}</p>}{i.reviewNotes&&<p>Notes: {i.reviewNotes}</p>}{i.policyAssessment&&<p>Policy assessment: {i.policyAssessment.policyBand} · {i.policyAssessment.chargePercent}% charge · {i.policyAssessment.daysUntilTravel} days until travel</p>}</div><div><p>Total {money(i.booking.totalMinor,i.booking.currency)}</p><p>Balance {money(i.booking.balanceMinor,i.booking.currency)}</p>{i.policyAssessment&&<><p>Paid {money(i.policyAssessment.paidMinor,i.booking.currency)}</p><p>Policy charge {money(i.policyAssessment.assessedChargeMinor,i.booking.currency)}</p><p>Recommended refund {money(i.policyAssessment.recommendedRefundMinor,i.booking.currency)}</p></>}{i.approvedRefundMinor!=null&&<p>Approved refund {money(i.approvedRefundMinor,i.booking.currency)}</p>}</div><div className="admin-actions">{i.status==="REQUESTED"&&<button className="admin-button" onClick={()=>update(i,"UNDER_REVIEW")}>Start review</button>}{(i.status==="REQUESTED"||i.status==="UNDER_REVIEW")&&<><button className="admin-button" onClick={()=>update(i,"APPROVED")}>Approve & cancel</button><button className="text-button" onClick={()=>update(i,"DECLINED")}>Decline</button></>}{i.status==="APPROVED"&&<><button className="admin-button" onClick={async()=>{const r=await fetch("/api/cancellations/paystack-refund",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({cancellationRequestId:i.id})});const d=await r.json();setMessage(r.ok?"Paystack refund initiated.":(d.error??"Unable to initiate Paystack refund."));if(r.ok) await load();}}>Initiate Paystack refund</button><button className="text-button" onClick={()=>update(i,"REFUNDED")}>Record manual refund</button></>}</div></article>)}</div></section></main>
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+
+type Refund = {
+  id: string;
+  amountMinor: number;
+  currency: string;
+  provider: string;
+  reference: string;
+  providerTransactionReference?: string | null;
+  providerRefundId?: string | null;
+  providerStatus?: string | null;
+  status: string;
+  processedAt?: string | null;
+  createdAt: string;
+};
+
+type Item = {
+  id: string;
+  status: string;
+  reason?: string | null;
+  policyVersion: string;
+  requestedAt: string;
+  approvedRefundMinor?: number | null;
+  assessedChargeMinor?: number | null;
+  reviewNotes?: string | null;
+  policyAssessment?: {
+    daysUntilTravel: number;
+    chargePercent: number;
+    policyBand: string;
+    paidMinor: number;
+    assessedChargeMinor: number;
+    recommendedRefundMinor: number;
+  } | null;
+  refund?: Refund | null;
+  booking: {
+    id: string;
+    reference: string;
+    status: string;
+    totalMinor: number;
+    balanceMinor: number;
+    currency: string;
+    travelStart?: string | null;
+    customer: { name: string; email: string };
+  };
+};
+
+const REFUND_ACTIONABLE_STATUSES = new Set([
+  "PENDING",
+  "PROCESSING",
+  "NEEDS_ATTENTION",
+  "FAILED",
+]);
+
+export default function Cancellations() {
+  const [items, setItems] = useState<Item[]>([]);
+  const [message, setMessage] = useState("");
+  const [busyRefundId, setBusyRefundId] = useState<string | null>(null);
+
+  const money = (n: number, currency: string) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency }).format(n / 100);
+
+  const load = async () => {
+    const response = await fetch("/api/cancellations", { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok) {
+      setMessage(data.error ?? "Unable to load cancellation requests.");
+      return;
+    }
+    setItems(data.cancellations ?? []);
+  };
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  const attentionCount = useMemo(
+    () => items.filter((item) => item.refund?.status === "NEEDS_ATTENTION").length,
+    [items],
+  );
+
+  async function update(item: Item, status: string) {
+    let reviewNotes = item.reviewNotes ?? "";
+
+    if (status === "APPROVED" && item.policyAssessment) {
+      reviewNotes =
+        window.prompt(
+          "Optional review notes. Leave blank to use the automatic policy assessment.",
+          reviewNotes,
+        ) || "";
+    }
+
+    const refundReference =
+      status === "REFUNDED"
+        ? window.prompt("Enter the bank/gateway refund reference used to process the refund:")
+        : null;
+
+    if (status === "REFUNDED" && !refundReference?.trim()) {
+      setMessage("A refund reference is required before recording a processed refund.");
+      return;
+    }
+
+    const response = await fetch("/api/cancellations", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: item.id,
+        status,
+        reviewNotes: reviewNotes.trim() || undefined,
+        refundReference: refundReference?.trim() || undefined,
+      }),
+    });
+
+    const data = await response.json();
+    setMessage(
+      response.ok
+        ? "Cancellation request updated."
+        : (data.error ?? "Unable to update request."),
+    );
+
+    if (response.ok) await load();
+  }
+
+  async function initiateRefund(item: Item) {
+    setBusyRefundId(item.id);
+    setMessage("");
+
+    try {
+      const response = await fetch("/api/cancellations/paystack-refund", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cancellationRequestId: item.id }),
+      });
+      const data = await response.json();
+
+      setMessage(
+        response.ok
+          ? "Paystack refund submitted. Refresh or reconcile the provider status as it progresses."
+          : (data.error ?? "Unable to initiate Paystack refund."),
+      );
+
+      if (response.ok) await load();
+    } finally {
+      setBusyRefundId(null);
+    }
+  }
+
+  async function reconcileRefund(refund: Refund) {
+    if (refund.provider !== "PAYSTACK" || !refund.providerRefundId) {
+      setMessage("This refund does not have a Paystack refund ID to reconcile.");
+      return;
+    }
+
+    setBusyRefundId(refund.id);
+    setMessage("");
+
+    try {
+      const response = await fetch("/api/cancellations/paystack-refund/reconcile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refundId: refund.id }),
+      });
+      const data = await response.json();
+
+      setMessage(
+        response.ok
+          ? `Provider status reconciled: ${data.refund?.providerStatus ?? "updated"}.`
+          : (data.error ?? "Unable to reconcile the Paystack refund."),
+      );
+
+      if (response.ok) await load();
+    } finally {
+      setBusyRefundId(null);
+    }
+  }
+
+  return (
+    <main>
+      <nav className="nav solid">
+        <Link className="brand" href="/">
+          ROSE <span>SAFARIS AFRICA</span>
+        </Link>
+        <Link className="text-link dark-link" href="/admin">
+          ← Dashboard
+        </Link>
+      </nav>
+
+      <section className="admin-content">
+        <p className="eyebrow dark">CUSTOMER CARE</p>
+        <h1>Cancellations</h1>
+        <p className="admin-intro">
+          Review requests against the current cancellation policy. Paystack refunds
+          are tracked against the internal refund ledger and can be reconciled
+          against the provider without initiating a second refund.
+        </p>
+
+        {attentionCount > 0 && (
+          <p className="form-message">
+            {attentionCount} refund{attentionCount === 1 ? "" : "s"} require
+            provider-status attention.
+          </p>
+        )}
+
+        {message && <p className="form-message">{message}</p>}
+
+        <div className="admin-list">
+          {items.length === 0 ? (
+            <p>No cancellation requests.</p>
+          ) : (
+            items.map((item) => {
+              const refund = item.refund;
+              const canReconcile =
+                refund != null &&
+                refund.provider === "PAYSTACK" &&
+                Boolean(refund.providerRefundId) &&
+                REFUND_ACTIONABLE_STATUSES.has(refund.status);
+
+              return (
+                <article className="admin-list-item" key={item.id}>
+                  <div>
+                    <strong>
+                      {item.booking.reference} · {item.status}
+                    </strong>
+                    <p>
+                      {item.booking.customer.name} · {item.booking.customer.email}
+                    </p>
+                    <p>
+                      Requested {new Date(item.requestedAt).toLocaleString()} · Policy{" "}
+                      {item.policyVersion}
+                    </p>
+                    {item.reason && <p>Reason: {item.reason}</p>}
+                    {item.reviewNotes && <p>Notes: {item.reviewNotes}</p>}
+                    {item.policyAssessment && (
+                      <p>
+                        Policy assessment: {item.policyAssessment.policyBand} ·{" "}
+                        {item.policyAssessment.chargePercent}% charge ·{" "}
+                        {item.policyAssessment.daysUntilTravel} days until travel
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <p>Total {money(item.booking.totalMinor, item.booking.currency)}</p>
+                    <p>Balance {money(item.booking.balanceMinor, item.booking.currency)}</p>
+                    {item.policyAssessment && (
+                      <>
+                        <p>
+                          Paid{" "}
+                          {money(
+                            item.policyAssessment.paidMinor,
+                            item.booking.currency,
+                          )}
+                        </p>
+                        <p>
+                          Policy charge{" "}
+                          {money(
+                            item.policyAssessment.assessedChargeMinor,
+                            item.booking.currency,
+                          )}
+                        </p>
+                        <p>
+                          Recommended refund{" "}
+                          {money(
+                            item.policyAssessment.recommendedRefundMinor,
+                            item.booking.currency,
+                          )}
+                        </p>
+                      </>
+                    )}
+                    {item.approvedRefundMinor != null && (
+                      <p>
+                        Approved refund{" "}
+                        {money(item.approvedRefundMinor, item.booking.currency)}
+                      </p>
+                    )}
+                  </div>
+
+                  {refund && (
+                    <div>
+                      <strong>
+                        Refund · {refund.status}
+                        {refund.status === "NEEDS_ATTENTION" ? " · ACTION REQUIRED" : ""}
+                      </strong>
+                      <p>
+                        {money(refund.amountMinor, refund.currency)} · {refund.provider}
+                      </p>
+                      <p>Internal reference: {refund.reference}</p>
+                      {refund.providerRefundId && (
+                        <p>Provider refund ID: {refund.providerRefundId}</p>
+                      )}
+                      {refund.providerTransactionReference && (
+                        <p>
+                          Provider transaction: {refund.providerTransactionReference}
+                        </p>
+                      )}
+                      {refund.providerStatus && (
+                        <p>Provider status: {refund.providerStatus}</p>
+                      )}
+                      {refund.processedAt && (
+                        <p>
+                          Processed {new Date(refund.processedAt).toLocaleString()}
+                        </p>
+                      )}
+                      {canReconcile && (
+                        <button
+                          className="admin-button"
+                          disabled={busyRefundId === refund.id}
+                          onClick={() => void reconcileRefund(refund)}
+                        >
+                          {busyRefundId === refund.id
+                            ? "Reconciling…"
+                            : refund.status === "NEEDS_ATTENTION"
+                              ? "Reconcile provider status"
+                              : "Refresh provider status"}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="admin-actions">
+                    {item.status === "REQUESTED" && (
+                      <button
+                        className="admin-button"
+                        onClick={() => void update(item, "UNDER_REVIEW")}
+                      >
+                        Start review
+                      </button>
+                    )}
+
+                    {(item.status === "REQUESTED" || item.status === "UNDER_REVIEW") && (
+                      <>
+                        <button
+                          className="admin-button"
+                          onClick={() => void update(item, "APPROVED")}
+                        >
+                          Approve & cancel
+                        </button>
+                        <button
+                          className="text-button"
+                          onClick={() => void update(item, "DECLINED")}
+                        >
+                          Decline
+                        </button>
+                      </>
+                    )}
+
+                    {item.status === "APPROVED" && !refund && (
+                      <>
+                        <button
+                          className="admin-button"
+                          disabled={busyRefundId === item.id}
+                          onClick={() => void initiateRefund(item)}
+                        >
+                          {busyRefundId === item.id
+                            ? "Initiating…"
+                            : "Initiate Paystack refund"}
+                        </button>
+                        <button
+                          className="text-button"
+                          onClick={() => void update(item, "REFUNDED")}
+                        >
+                          Record manual refund
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </div>
+      </section>
+    </main>
+  );
 }
