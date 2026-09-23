@@ -71,11 +71,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid travel style." }, { status: 400 });
     }
 
-    const customer = await prisma.customer.upsert({
-      where: { email },
-      update: { name, ...(session?.user?.id ? { userId: session.user.id } : {}) },
-      create: { name, email, ...(session?.user?.id ? { userId: session.user.id } : {}) },
-    });
+    let customer = session?.user?.id
+      ? await prisma.customer.findUnique({ where: { userId: session.user.id } })
+      : null;
+
+    if (!customer) {
+      customer = await prisma.customer.findUnique({ where: { email } });
+    }
+
+    if (customer?.userId && customer.userId !== session?.user?.id) {
+      return NextResponse.json(
+        { error: "This email is already associated with another customer account." },
+        { status: 409 },
+      );
+    }
+
+    if (customer) {
+      customer = await prisma.customer.update({
+        where: { id: customer.id },
+        data: {
+          name,
+          ...(session?.user?.id ? { userId: session.user.id } : {}),
+        },
+      });
+    } else {
+      customer = await prisma.customer.create({
+        data: {
+          name,
+          email,
+          ...(session?.user?.id ? { userId: session.user.id } : {}),
+        },
+      });
+    }
 
     const enquiry = await prisma.journeyEnquiry.create({
       data: {
