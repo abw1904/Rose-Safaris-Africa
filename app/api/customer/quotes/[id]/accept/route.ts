@@ -9,7 +9,6 @@ import { writeAuditLog } from "@/lib/audit";
 import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
 import { BOOKING_CURRENCY } from "@/lib/currency";
 import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
-import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
 
 function reference() {
   return `RSA-${new Date().getFullYear()}-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
