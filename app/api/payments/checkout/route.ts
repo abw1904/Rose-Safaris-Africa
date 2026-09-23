@@ -35,7 +35,15 @@ export async function POST(request: Request) {
 
     if (!bookingId) return NextResponse.json({ error: "Booking is required." }, { status: 400 });
 
-    const customer = await prisma.customer.findUnique({ where: { email: session.user.email } });
+    const customer = await prisma.customer.findFirst({
+      where: {
+        OR: [
+          { userId: session.user.id },
+          { userId: null, email: session.user.email },
+        ],
+      },
+      orderBy: { userId: "desc" },
+    });
     if (!customer) return NextResponse.json({ error: "Customer profile not found." }, { status: 404 });
 
     const booking = await prisma.booking.findFirst({
