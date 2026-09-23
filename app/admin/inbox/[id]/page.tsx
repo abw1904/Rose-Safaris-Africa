@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { requireAdmin } from "@/lib/require-admin";
+import { notFound, redirect } from "next/navigation";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
 import { getReceivedEmail } from "@/lib/resend-inbox";
 
 function formatDate(value: string) {
@@ -15,8 +16,9 @@ export default async function AdminInboxEmailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const { response } = await requireAdmin();
-  if (response) return response;
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session) redirect("/admin/login");
+  if (session.user.role !== "admin") redirect("/account");
 
   const { id } = await params;
 
