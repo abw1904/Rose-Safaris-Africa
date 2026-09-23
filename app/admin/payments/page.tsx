@@ -18,6 +18,15 @@ type Payment = {
     reference: string;
     status: string;
     customer: { name: string; email: string };
+    refunds?: {
+      id: string;
+      amountMinor: number;
+      currency: string;
+      provider: string;
+      reference: string;
+      processedAt: string;
+      notes?: string | null;
+    }[];
   };
 };
 
