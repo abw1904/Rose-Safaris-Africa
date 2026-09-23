@@ -174,9 +174,12 @@ export default function Cancellations() {
   }
 
   async function reconcileRefund(refund: Refund) {
-    if (refund.provider !== "PAYSTACK" || !refund.providerRefundId) {
+    const hasProviderReference =
+      Boolean(refund.providerRefundId) ||
+      (refund.allocations ?? []).some((allocation) => Boolean(allocation.providerRefundId));
+    if (refund.provider !== "PAYSTACK" || !hasProviderReference) {
       setMessage(
-        "This refund has no single Paystack refund ID. Reconciliation is available per allocation when provider IDs exist.",
+        "This refund has no Paystack refund reference available for reconciliation.",
       );
       return;
     }
