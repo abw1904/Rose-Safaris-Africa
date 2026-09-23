@@ -28,6 +28,7 @@ const bookingSelect: Prisma.BookingSelect = {
   depositMinor: true,
   balanceMinor: true,
   status: true,
+  cancellationRequests: { where: { status: { in: ["REQUESTED", "UNDER_REVIEW", "APPROVED", "DECLINED", "REFUNDED"] } }, orderBy: { requestedAt: "desc" }, take: 3, select: { id: true, status: true, reason: true, policyVersion: true, requestedAt: true, reviewedAt: true, approvedRefundMinor: true, assessedChargeMinor: true, reviewNotes: true } },
   travelStart: true,
   travelEnd: true,
   customer: { select: { name: true, email: true } },
