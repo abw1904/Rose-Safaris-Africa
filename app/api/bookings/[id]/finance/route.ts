@@ -55,11 +55,7 @@ export async function GET(
         committedMinor: finance.supplierCommittedMinor,
         projectedMinor: finance.supplierProjectedMinor,
       },
-      margin: financialIntegrity ? {
-        projectedMinor: projectedMarginMinor,
-        committedMinor: committedMarginMinor,
-        cashAfterPaidSuppliersMinor,
-      } : null,
+      margin: finance.margin,
       supplierDueDates: booking.supplierCosts
         .filter((cost) => cost.status !== "PAID" && cost.status !== "CANCELLED" && cost.dueDate)
         .map((cost) => cost.dueDate),
