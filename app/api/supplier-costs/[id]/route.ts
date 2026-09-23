@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
+import { writeAuditLog } from "@/lib/audit";
 
 const statuses = ["ESTIMATED", "CONFIRMED", "PAID", "CANCELLED"] as const;
 type Status = (typeof statuses)[number];
@@ -66,6 +67,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     });
     const totalSupplierCostMinor = costs.filter((item) => item.status !== "CANCELLED").reduce((sum, item) => sum + item.amountMinor, 0);
 
+    await writeAuditLog({ actorUserId: auth.session?.user.id, action: "SUPPLIER_COST_UPDATED", entityType: "SupplierCost", entityId: cost.id, metadata: { bookingId: cost.bookingId, supplierId: cost.supplierId, description: cost.description, fromStatus: cost.status, toStatus: data.status ?? cost.status, dueDate: data.dueDate === undefined ? cost.dueDate?.toISOString() ?? null : data.dueDate?.toISOString() ?? null } });
+
     return NextResponse.json({ cost: updated, totalSupplierCostMinor });
   } catch (error) {
     console.error("Supplier cost update error", error);
@@ -91,6 +94,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       data: { status: "CANCELLED" },
       include: { supplier: true },
     });
+
+    await writeAuditLog({ actorUserId: auth.session?.user.id, action: "SUPPLIER_COST_CANCELLED", entityType: "SupplierCost", entityId: cost.id, metadata: { bookingId: cost.bookingId, supplierId: cost.supplierId, description: cost.description, fromStatus: cost.status, toStatus: "CANCELLED" } });
 
     return NextResponse.json({ cost: updated });
   } catch (error) {
