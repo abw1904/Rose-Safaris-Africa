@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { processPendingNotifications, queueBalanceReminders } from "@/lib/notifications";
+import { reconcilePendingPayments } from "@/lib/payment-reconciliation";
 
 export const dynamic = "force-dynamic";
 
@@ -17,11 +18,18 @@ export async function POST(request: Request) {
   }
 
   try {
+    const payments = await reconcilePendingPayments(20);
     await queueBalanceReminders();
-    const result = await processPendingNotifications(50);
-    return NextResponse.json({ ok: true, ...result, processedAt: new Date().toISOString() });
+    const notifications = await processPendingNotifications(50);
+
+    return NextResponse.json({
+      ok: true,
+      payments,
+      notifications,
+      processedAt: new Date().toISOString(),
+    });
   } catch (error) {
-    console.error("Scheduled notification processing error", error);
-    return NextResponse.json({ error: "Notification processing failed." }, { status: 500 });
+    console.error("Scheduled operations processing error", error);
+    return NextResponse.json({ error: "Scheduled operations processing failed." }, { status: 500 });
   }
 }
