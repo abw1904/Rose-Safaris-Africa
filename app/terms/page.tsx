@@ -10,7 +10,7 @@ export default function Page() {
       <section className="legal-page">
         <p className="eyebrow dark">CUSTOMER INFORMATION</p>
         <h1>Terms & Conditions</h1>
-        <p className="legal-lead">These terms govern enquiries, quotations, bookings and travel services arranged by Rose Safaris Africa.</p>
+        <p className="legal-lead">These terms govern enquiries, quotations, bookings and travel services arranged by Rose Safaris Africa.</p><p className="fine">Effective version: 2026-09-23</p>
 
         <h2>1. Booking and acceptance</h2>
         <p>A quotation is an invitation to book and is not a confirmed reservation until Rose Safaris Africa has received the required payment and issued booking confirmation. By accepting a quote or making a booking, the customer confirms that the information supplied is accurate and agrees to these Terms, the applicable Booking & Payment Policy and Cancellation & Refund Policy.</p>
@@ -51,7 +51,7 @@ export default function Page() {
         <h2>13. Policy changes</h2>
         <p>Rose Safaris Africa may update its website policies from time to time. The policy version applicable to a confirmed booking is the version accepted or incorporated into the customer's booking documentation.</p>
 
-        <p className="legal-note">This document is a business-policy draft and should receive final review by the business's Kenyan legal adviser before being treated as the definitive contract.</p>
+        
       </section>
     </main>
   );
