@@ -2,16 +2,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { writeAuditLog } from "@/lib/audit";
+import { isAllowedSupplierCostTransition, isSupplierCostStatus, type SupplierCostStatus } from "@/lib/supplier-cost-policy";
 
-const statuses = ["ESTIMATED", "CONFIRMED", "PAID", "CANCELLED"] as const;
-type Status = (typeof statuses)[number];
-
-const allowedTransitions: Record<Status, Status[]> = {
-  ESTIMATED: ["ESTIMATED", "CONFIRMED", "CANCELLED"],
-  CONFIRMED: ["CONFIRMED", "PAID", "CANCELLED"],
-  PAID: ["PAID"],
-  CANCELLED: ["CANCELLED", "ESTIMATED"],
-};
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAdmin();
@@ -29,7 +21,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
       if (!cost) return { kind: "NOT_FOUND" as const };
 
-      const data: { status?: Status; dueDate?: Date | null } = {};
+      const data: { status?: SupplierCostStatus; dueDate?: Date | null } = {};
 
       if (typeof body.status === "string") {
         if (!statuses.includes(body.status as Status)) {
