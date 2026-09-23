@@ -349,14 +349,26 @@ export async function POST(request: Request) {
 
         const status = mapRefundStatus(initiated.providerStatus);
 
-        await prisma.$transaction(async (tx) => {
+        const persistence = await prisma.$transaction(async (tx) => {
           const current = await tx.refundAllocation.findUnique({
             where: { id: allocation.id },
+            select: { status: true, providerRefundId: true },
           });
-          if (!current || current.status === "PROCESSED") return;
+          if (!current) return { persisted: false, currentStatus: null as string | null };
+          // A Paystack webhook can arrive between the provider call and this
+          // database write. Once the webhook has attached a provider refund ID
+          // or advanced the state, never overwrite that authoritative state
+          // with the response from the initiation request.
+          if (current.status !== "PENDING" || current.providerRefundId) {
+            return { persisted: false, currentStatus: current.status };
+          }
 
           await tx.refundAllocation.update({
-            where: { id: allocation.id },
+            where: {
+              id: allocation.id,
+              status: "PENDING",
+              providerRefundId: null,
+            },
             data: {
               providerRefundId: initiated.refundId,
               providerTransactionReference: initiated.providerTransactionReference,
@@ -365,7 +377,20 @@ export async function POST(request: Request) {
               processedAt: status === "PROCESSED" ? new Date() : null,
             },
           });
+
+          return { persisted: true, currentStatus: status };
         }, { isolationLevel: "Serializable" });
+
+        if (!persistence.persisted) {
+          if (
+            persistence.currentStatus === "NEEDS_ATTENTION" ||
+            persistence.currentStatus === "PROCESSING"
+          ) {
+            haltedOnUncertainOutcome = persistence.currentStatus === "NEEDS_ATTENTION";
+            break;
+          }
+          continue;
+        }
 
         if (status === "NEEDS_ATTENTION") {
           haltedOnUncertainOutcome = true;
@@ -375,12 +400,15 @@ export async function POST(request: Request) {
         const message = error instanceof Error ? error.message : "PAYSTACK_REFUND_FAILED";
         const uncertain = !isKnownRefundInitiationFailure(message);
 
-        await prisma.refundAllocation.update({
-          where: { id: allocation.id },
+        await prisma.refundAllocation.updateMany({
+          where: {
+            id: allocation.id,
+            status: "PENDING",
+            providerRefundId: null,
+          },
           data: {
             status: uncertain ? "NEEDS_ATTENTION" : "FAILED",
             providerStatus: uncertain ? "unknown" : "failed",
-            providerRefundId: null,
           },
         }).catch((updateError) =>
           console.error("Refund allocation failure state update error", updateError),
