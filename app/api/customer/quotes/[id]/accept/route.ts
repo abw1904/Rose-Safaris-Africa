@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { queueNotification } from "@/lib/notifications";
 import { writeAuditLog } from "@/lib/audit";
 import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
+import { BOOKING_CURRENCY } from "@/lib/currency";
 
 function reference() {
   return `RSA-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
@@ -29,6 +30,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         throw new Error("QUOTE_EXPIRED");
       }
       if (quote.booking) throw new Error("ALREADY_BOOKED");
+      if (quote.currency !== BOOKING_CURRENCY) throw new Error("UNSUPPORTED_CURRENCY");
+      if (
+        quote.totalMinor <= 0 ||
+        quote.depositMinor <= 0 ||
+        quote.balanceMinor < 0 ||
+        quote.depositMinor + quote.balanceMinor !== quote.totalMinor
+      ) {
+        throw new Error("INVALID_QUOTE_TOTALS");
+      }
       const acceptedAt = new Date();
       const accepted = await tx.quote.update({
         where: { id },
@@ -61,9 +71,16 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (message === "QUOTE_NOT_OPEN") return NextResponse.json({ error: "This quote is no longer awaiting your decision." }, { status: 409 });
     if (message === "QUOTE_EXPIRED") return NextResponse.json({ error: "This quote has expired." }, { status: 409 });
     if (message === "ALREADY_BOOKED") return NextResponse.json({ error: "This quote has already been converted into a booking." }, { status: 409 });
+    if (message === "UNSUPPORTED_CURRENCY") return NextResponse.json({ error: "This quote cannot be converted because it is not denominated in USD." }, { status: 409 });
+    if (message === "INVALID_QUOTE_TOTALS") return NextResponse.json({ error: "This quote contains inconsistent commercial totals and cannot be converted safely." }, { status: 409 });
     if (typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "P2002") {
       const existing = await prisma.booking.findUnique({ where: { quoteId: id } });
-      if (existing) return NextResponse.json({ booking: existing, alreadyAccepted: true }, { status: 200 });
+      if (existing) {
+        if (existing.customerId !== (await prisma.customer.findFirst({ where: { userId: session.user.id }, select: { id: true } }))?.id) {
+          return NextResponse.json({ error: "This quote has already been converted into a booking." }, { status: 409 });
+        }
+        return NextResponse.json({ booking: existing, alreadyAccepted: true }, { status: 200 });
+      }
     }
     if (typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "P2034") {
       return NextResponse.json({ error: "This quote is being processed. Please refresh and try again." }, { status: 409 });
