@@ -6,6 +6,7 @@ const modules = [
   ["02","Quotes","Build itineraries, supplier costs and customer pricing.","/admin/quotes"],
   ["03","Bookings","Track confirmed trips, deposits and outstanding balances.","/admin/bookings"],
   ["04","Suppliers","Manage drivers, vehicles, hotels and experience partners.","/admin/suppliers"],
+  ["05","Inbox","Read booking and customer correspondence received through Resend.","/admin/inbox"],
 ];
 
 export default function Admin() {
