@@ -4,12 +4,15 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { queueNotification } from "@/lib/notifications";
 import { writeAuditLog } from "@/lib/audit";
+import { CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION } from "@/lib/policies";
 
 function reference() {
   return `RSA-${new Date().getFullYear()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 }
 
-export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const body = await request.json().catch(() => ({}));
+  if (body?.termsAccepted !== true) return NextResponse.json({ error: "You must agree to the Rose Safaris Africa Terms & Conditions and Cancellation & Refund Policy before creating a booking." }, { status: 400 });
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return NextResponse.json({ error: "Please sign in to accept this quote." }, { status: 401 });
   try {
@@ -31,9 +34,11 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       await tx.journeyEnquiry.update({ where: { id: quote.enquiryId }, data: { status: "CONVERTED" } });
       return { quote: accepted, booking };
     });
+    const forwardedFor = request.headers.get("x-forwarded-for");
+    const ipAddress = forwardedFor?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || null;
     const portalUrl = `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account`;
     await queueNotification({ type: "QUOTE_ACCEPTED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Your Rose Safaris Africa booking is ready", payload: { bookingReference: result.booking.reference, portalUrl }, dedupeKey: `QUOTE_ACCEPTED:${result.quote.id}` });
-    await writeAuditLog({ actorUserId: session.user.id, action: "CUSTOMER_QUOTE_ACCEPTED", entityType: "Quote", entityId: result.quote.id, metadata: { bookingId: result.booking.id } });
+    await writeAuditLog({ actorUserId: session.user.id, action: "CUSTOMER_QUOTE_ACCEPTED", entityType: "Quote", entityId: result.quote.id, ipAddress, metadata: { bookingId: result.booking.id, termsVersion: CURRENT_TERMS_VERSION, cancellationPolicyVersion: CURRENT_CANCELLATION_POLICY_VERSION, acceptedAt: new Date().toISOString(), acceptanceSource: "CUSTOMER_PORTAL_QUOTE_ACCEPTANCE" } });
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
