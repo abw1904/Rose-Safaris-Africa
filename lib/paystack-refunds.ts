@@ -12,6 +12,16 @@ type PaystackRefundResponse = {
   };
 };
 
+export type PaystackRefundStatus = "pending" | "processing" | "needs-attention" | "failed" | "processed";
+
+export type PaystackRefundStatusResult = {
+  refundId: string;
+  providerTransactionReference: string;
+  providerStatus: PaystackRefundStatus;
+  amountMinor: number;
+  currency: typeof BOOKING_CURRENCY;
+};
+
 export type InitiatedPaystackRefund = {
   refundId: string;
   providerTransactionReference: string;
@@ -73,6 +83,39 @@ export async function initiatePaystackRefund({
     providerTransactionReference: body.data.transaction.reference,
     providerStatus,
     amountMinor,
+    currency: BOOKING_CURRENCY,
+  };
+}
+
+
+export async function fetchPaystackRefund(refundId: string): Promise<PaystackRefundStatusResult> {
+  const secret = process.env.PAYSTACK_SECRET_KEY;
+  if (!secret) throw new Error("PAYSTACK_NOT_CONFIGURED");
+  if (!/^\\d+$/.test(refundId)) throw new Error("PAYSTACK_REFUND_ID_REQUIRED");
+
+  const response = await fetch(`https://api.paystack.co/refund/${encodeURIComponent(refundId)}`, {
+    headers: { Authorization: `Bearer ${secret}` },
+    cache: "no-store",
+  });
+  const body = (await response.json()) as PaystackRefundResponse;
+  const status = typeof body.data?.status === "string" ? body.data.status.toLowerCase() : "";
+
+  if (!response.ok || body.status !== true || !body.data?.id || !body.data?.transaction?.reference || !status) {
+    throw new Error(body.message || "PAYSTACK_REFUND_LOOKUP_FAILED");
+  }
+
+  if (!["pending", "processing", "needs-attention", "failed", "processed"].includes(status)) {
+    throw new Error("PAYSTACK_REFUND_STATUS_UNSUPPORTED");
+  }
+  if (body.data.currency?.toUpperCase() !== BOOKING_CURRENCY || !Number.isInteger(body.data.amount) || body.data.amount <= 0) {
+    throw new Error("PAYSTACK_REFUND_MISMATCH");
+  }
+
+  return {
+    refundId: String(body.data.id),
+    providerTransactionReference: body.data.transaction.reference,
+    providerStatus: status as PaystackRefundStatus,
+    amountMinor: body.data.amount,
     currency: BOOKING_CURRENCY,
   };
 }
