@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
+import { calculateBookingFinance } from "@/lib/booking-finance";
 
 export async function GET(
   request: Request,
@@ -21,61 +22,38 @@ export async function GET(
 
     if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
 
-    const paymentCurrencies = [...new Set(booking.payments.map((payment) => payment.currency))];
-    const supplierCurrencies = [...new Set(booking.supplierCosts.map((cost) => cost.currency))];
-    const paymentCurrencyMismatch = paymentCurrencies.some((currency) => currency !== booking.currency);
-    const supplierCurrencyMismatch = supplierCurrencies.some((currency) => currency !== booking.currency);
-    const financialIntegrity = !paymentCurrencyMismatch && !supplierCurrencyMismatch;
-
-    const customerPaidMinor = booking.payments
-      .filter((payment) => payment.status === "PAID" && payment.currency === booking.currency)
-      .reduce((sum, payment) => sum + payment.amountMinor, 0);
-
-    const customerOutstandingMinor = Math.max(booking.totalMinor - customerPaidMinor, 0);
-
-    const supplierEstimatedMinor = booking.supplierCosts
-      .filter((cost) => cost.status === "ESTIMATED" && cost.currency === booking.currency)
-      .reduce((sum, cost) => sum + cost.amountMinor, 0);
-
-    const supplierConfirmedMinor = booking.supplierCosts
-      .filter((cost) => cost.status === "CONFIRMED" && cost.currency === booking.currency)
-      .reduce((sum, cost) => sum + cost.amountMinor, 0);
-
-    const supplierPaidMinor = booking.supplierCosts
-      .filter((cost) => cost.status === "PAID" && cost.currency === booking.currency)
-      .reduce((sum, cost) => sum + cost.amountMinor, 0);
-
-    const supplierCommittedMinor = supplierConfirmedMinor + supplierPaidMinor;
-    const supplierProjectedMinor = supplierEstimatedMinor + supplierCommittedMinor;
-    const projectedMarginMinor = booking.totalMinor - supplierProjectedMinor;
-    const committedMarginMinor = booking.totalMinor - supplierCommittedMinor;
-    const cashAfterPaidSuppliersMinor = customerPaidMinor - supplierPaidMinor;
+    const finance = calculateBookingFinance({
+      totalMinor: booking.totalMinor,
+      bookingCurrency: booking.currency,
+      payments: booking.payments,
+      supplierCosts: booking.supplierCosts,
+    });
 
     return NextResponse.json({
       bookingId: booking.id,
       reference: booking.reference,
       currency: booking.currency,
-      financialIntegrity,
+      financialIntegrity: finance.financialIntegrity,
       integrityIssues: [
-        ...(paymentCurrencyMismatch ? ["One or more customer payments use a currency different from the booking currency."] : []),
-        ...(supplierCurrencyMismatch ? ["One or more supplier costs use a currency different from the booking currency."] : []),
+        ...(finance.paymentCurrencyMismatch ? ["One or more customer payments use a currency different from the booking currency."] : []),
+        ...(finance.supplierCurrencyMismatch ? ["One or more supplier costs use a currency different from the booking currency."] : []),
       ],
       currencies: {
         booking: booking.currency,
-        payments: paymentCurrencies,
-        suppliers: supplierCurrencies,
+        payments: finance.paymentCurrencies,
+        suppliers: finance.supplierCurrencies,
       },
       revenue: {
         totalMinor: booking.totalMinor,
-        paidMinor: customerPaidMinor,
-        outstandingMinor: customerOutstandingMinor,
+        paidMinor: finance.customerPaidMinor,
+        outstandingMinor: finance.customerOutstandingMinor,
       },
       suppliers: {
-        estimatedMinor: supplierEstimatedMinor,
-        confirmedMinor: supplierConfirmedMinor,
-        paidMinor: supplierPaidMinor,
-        committedMinor: supplierCommittedMinor,
-        projectedMinor: supplierProjectedMinor,
+        estimatedMinor: finance.supplierEstimatedMinor,
+        confirmedMinor: finance.supplierConfirmedMinor,
+        paidMinor: finance.supplierPaidMinor,
+        committedMinor: finance.supplierCommittedMinor,
+        projectedMinor: finance.supplierProjectedMinor,
       },
       margin: financialIntegrity ? {
         projectedMinor: projectedMarginMinor,
