@@ -36,8 +36,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     });
     const forwardedFor = request.headers.get("x-forwarded-for");
     const ipAddress = forwardedFor?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || null;
-    const portalUrl = `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account`;
-    await queueNotification({ type: "QUOTE_ACCEPTED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Your Rose Safaris Africa booking is ready", payload: { bookingReference: result.booking.reference, portalUrl }, dedupeKey: `QUOTE_ACCEPTED:${result.quote.id}` });
+    const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
+    const portalUrl = `${baseUrl}/account`;
+    await queueNotification({ type: "QUOTE_ACCEPTED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Your Rose Safaris Africa booking is ready", payload: { bookingReference: result.booking.reference, portalUrl, termsUrl: `${baseUrl}${TERMS_PATH}`, cancellationUrl: `${baseUrl}${CANCELLATION_POLICY_PATH}`, policyVersion: `Terms ${CURRENT_TERMS_VERSION}; Cancellation ${CURRENT_CANCELLATION_POLICY_VERSION}` }, dedupeKey: `QUOTE_ACCEPTED:${result.quote.id}` });
     await writeAuditLog({ actorUserId: session.user.id, action: "CUSTOMER_QUOTE_ACCEPTED", entityType: "Quote", entityId: result.quote.id, ipAddress, metadata: { bookingId: result.booking.id, termsVersion: CURRENT_TERMS_VERSION, cancellationPolicyVersion: CURRENT_CANCELLATION_POLICY_VERSION, acceptedAt: new Date().toISOString(), acceptanceSource: "CUSTOMER_PORTAL_QUOTE_ACCEPTANCE" } });
     return NextResponse.json(result, { status: 201 });
   } catch (error) {
