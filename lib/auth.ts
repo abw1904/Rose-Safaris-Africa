@@ -17,7 +17,7 @@ export const auth = betterAuth({
         recipientName: user.name,
         subject: "Reset your Rose Safaris Africa password",
         payload: { resetUrl: url },
-      });
+      }).catch((error) => console.error("Password reset notification queue error", error));
     },
   },
   emailVerification: {
@@ -32,7 +32,7 @@ export const auth = betterAuth({
         recipientName: user.name,
         subject: "Verify your Rose Safaris Africa email",
         payload: { verificationUrl: url },
-      });
+      }).catch((error) => console.error("Email verification notification queue error", error));
     },
   },
   user: {
