@@ -12,6 +12,7 @@ type PaystackVerification = {
     reference?: string;
     amount?: number;
     currency?: string;
+    paid_at?: string;
   };
 };
 
@@ -77,9 +78,12 @@ export async function reconcilePendingPayments(limit = 20) {
             incomingAmountMinor: current.amountMinor,
           });
 
+          const verifiedPaidAt = result.data?.paid_at ? new Date(result.data.paid_at) : null;
+          const receivedAt = verifiedPaidAt && !Number.isNaN(verifiedPaidAt.getTime()) ? verifiedPaidAt : new Date();
+
           await tx.payment.update({
             where: { id: current.id },
-            data: { status: "PAID", receivedAt: new Date() },
+            data: { status: "PAID", receivedAt },
           });
 
           await tx.booking.update({
@@ -96,7 +100,11 @@ export async function reconcilePendingPayments(limit = 20) {
         if (settlement) {
           const remainingFormatted = `${payment.currency} ${(settlement.remainingMinor / 100).toFixed(2)}`;
           const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
-          const policyPayload = { termsUrl: `${baseUrl}${TERMS_PATH}`, cancellationUrl: `${baseUrl}${CANCELLATION_POLICY_PATH}`, policyVersion: `Terms ${CURRENT_TERMS_VERSION}; Cancellation ${CURRENT_CANCELLATION_POLICY_VERSION}` };
+          const policyPayload = {
+            termsUrl: `${baseUrl}${TERMS_PATH}`,
+            cancellationUrl: `${baseUrl}${CANCELLATION_POLICY_PATH}`,
+            policyVersion: `Terms ${CURRENT_TERMS_VERSION}; Cancellation ${CURRENT_CANCELLATION_POLICY_VERSION}`,
+          };
           await queueNotification({
             type: "PAYMENT_RECEIVED",
             recipientEmail: payment.booking.customer.email,
