@@ -16,7 +16,7 @@ type Quote = {
   grossMarginMinor: number;
   currency: string;
   status: string;
-  enquiry: { customer: { name: string }; destinations: string[] };
+  enquiry: { id: string; customer: { name: string }; destinations: string[] };
   booking?: { reference: string } | null;
 };
 
@@ -31,6 +31,12 @@ export default function Quotes() {
   const [supplierCost, setSupplierCost] = useState("");
   const [deposit, setDeposit] = useState("50");
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedEnquiry = params.get("enquiry");
+    if (requestedEnquiry) setEnquiryId(requestedEnquiry);
+  }, []);
 
   async function load() {
     const [e, q] = await Promise.all([fetch("/api/enquiries"), fetch("/api/quotes")]);
