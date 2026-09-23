@@ -8,7 +8,7 @@ export async function GET() {
   if (auth.response) return auth.response;
   try {
     const payments = await prisma.payment.findMany({
-      include: { booking: { include: { customer: true } } },
+      include: { booking: { include: { customer: true, refunds: { where: { status: "PROCESSED" }, orderBy: { processedAt: "desc" } } } } },
       orderBy: { createdAt: "desc" },
     });
     return NextResponse.json({ payments });
