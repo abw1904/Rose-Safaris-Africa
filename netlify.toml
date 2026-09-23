@@ -4,6 +4,7 @@
 
   [build.environment]
     SECRETS_SCAN_OMIT_KEYS = "BETTER_AUTH_URL,BETTER_AUTH_TRUSTED_ORIGINS"
+    NETLIFY_NEXT_SKEW_PROTECTION = "true"
 
 [functions]
   directory = "netlify/functions"
