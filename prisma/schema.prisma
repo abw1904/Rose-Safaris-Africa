@@ -52,6 +52,14 @@ enum PaymentProvider {
   INTASEND
 }
 
+enum CancellationRequestStatus {
+  REQUESTED
+  UNDER_REVIEW
+  APPROVED
+  DECLINED
+  REFUNDED
+}
+
 enum SupplierCostStatus {
   ESTIMATED
   CONFIRMED
