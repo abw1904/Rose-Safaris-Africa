@@ -32,6 +32,7 @@ export async function GET(request: Request) {
     const unconfirmedAssignments = activeAssignments.filter((a) => a.status !== "CONFIRMED" && a.status !== "COMPLETED");
     const missingSupplierAssignments = activeAssignments.filter((a) => !a.supplierId);
     const activeCosts = booking.supplierCosts.filter((c) => c.status !== "CANCELLED");
+    const estimatedCosts = activeCosts.filter((c) => c.status === "ESTIMATED");
     const unpaidConfirmedCosts = activeCosts.filter((c) => c.status === "CONFIRMED");
     const checks = [
       { key: "payment", label: "Customer balance fully settled", state: booking.balanceMinor === 0 ? "READY" : "ACTION_REQUIRED", detail: booking.balanceMinor === 0 ? "Paid in full." : "Outstanding customer balance remains." },
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
       { key: "itinerary", label: "Customer itinerary prepared", state: booking.itinerary?.days.length ? "READY" : "ACTION_REQUIRED", detail: booking.itinerary?.days.length ? `${booking.itinerary.days.length} itinerary day(s) published.` : "Create and publish the customer itinerary." },
       { key: "assignments", label: "Operational assignments confirmed", state: activeAssignments.length > 0 && unconfirmedAssignments.length === 0 ? "READY" : activeAssignments.length === 0 ? "ACTION_REQUIRED" : "ACTION_REQUIRED", detail: activeAssignments.length === 0 ? "No active operational assignments have been added." : unconfirmedAssignments.length === 0 ? `${activeAssignments.length} active assignment(s) confirmed or completed.` : `${unconfirmedAssignments.length} assignment(s) still require confirmation.` },
       { key: "suppliers", label: "Assignments have suppliers", state: missingSupplierAssignments.length === 0 && activeAssignments.length > 0 ? "READY" : "WARNING", detail: missingSupplierAssignments.length === 0 && activeAssignments.length > 0 ? "All active assignments have suppliers." : missingSupplierAssignments.length ? `${missingSupplierAssignments.length} active assignment(s) are unassigned.` : "No active assignments yet." },
-      { key: "supplier-costs", label: "Supplier commitments reviewed", state: unpaidConfirmedCosts.length === 0 ? "READY" : "WARNING", detail: unpaidConfirmedCosts.length === 0 ? "No confirmed supplier costs are awaiting supplier payment." : `${unpaidConfirmedCosts.length} confirmed supplier cost(s) remain unpaid.` },
+      { key: "supplier-costs", label: "Supplier commitments reviewed", state: estimatedCosts.length > 0 ? "ACTION_REQUIRED" : unpaidConfirmedCosts.length > 0 ? "WARNING" : activeCosts.length > 0 ? "READY" : "REVIEW", detail: estimatedCosts.length > 0 ? `${estimatedCosts.length} supplier cost(s) are still estimated. Confirm or cancel them before execution.` : unpaidConfirmedCosts.length > 0 ? `${unpaidConfirmedCosts.length} confirmed supplier cost(s) remain unpaid; supplier payment is still outstanding.` : activeCosts.length > 0 ? "All active supplier costs have been reviewed." : "No active supplier costs have been recorded yet." },
     ];
 
     const blocking = checks.filter((check) => check.state === "ACTION_REQUIRED");
