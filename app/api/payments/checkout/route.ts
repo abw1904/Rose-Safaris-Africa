@@ -62,7 +62,9 @@ export async function POST(request: Request) {
           ? requestedAmount
           : lockedBooking.balanceMinor;
 
-        if (amountMinor > lockedBooking.balanceMinor) throw new Error("PAYMENT_EXCEEDS_BALANCE");
+        if (amountMinor > lockedBooking.balanceMinor) {
+          throw new Error("PAYMENT_EXCEEDS_BALANCE");
+        }
 
         const pending = await tx.payment.findFirst({
           where: { bookingId: booking.id, provider: "PAYSTACK", status: "PENDING" },
@@ -70,15 +72,7 @@ export async function POST(request: Request) {
         });
 
         if (pending) {
-          const staleAfterMs = 15 * 60 * 1000;
-          if (Date.now() - pending.createdAt.getTime() < staleAfterMs) {
-            throw new Error("PAYMENT_IN_PROGRESS");
-          }
-
-          await tx.payment.update({
-            where: { id: pending.id },
-            data: { status: "FAILED" },
-          });
+          throw new Error("PAYMENT_IN_PROGRESS");
         }
 
         await tx.payment.create({
@@ -98,7 +92,7 @@ export async function POST(request: Request) {
 
       if (message === "PAYMENT_IN_PROGRESS") {
         return NextResponse.json(
-          { error: "A payment is already in progress for this booking. Complete it or wait for it to expire before starting another." },
+          { error: "A payment is already in progress for this booking. We will automatically reconcile its status shortly." },
           { status: 409 },
         );
       }
