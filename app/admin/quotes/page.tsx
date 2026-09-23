@@ -107,7 +107,7 @@ export default function Quotes() {
         </p>
 
         <form className="admin-form" onSubmit={createQuote}>
-          <h2>Create draft quote</h2>
+          <h2>Create draft quote · USD</h2>
           <label>
             Enquiry
             <select value={enquiryId} onChange={(e) => setEnquiryId(e.target.value)} required>
