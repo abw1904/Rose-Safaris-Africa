@@ -14,7 +14,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     if (quote.status !== "DRAFT") return NextResponse.json({ error: "Only draft quotes can be sent." }, { status: 409 });
     if (quote.expiresAt && quote.expiresAt.getTime() <= Date.now()) return NextResponse.json({ error: "This quote has expired." }, { status: 409 });
     const sent = await prisma.quote.update({ where: { id }, data: { status: "SENT" } });
-    const portalUrl = `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account`;
+    const portalUrl = new URL("/account", (process.env.BETTER_AUTH_URL || process.env.URL || "https://rosesafarisafrica.com").replace(/\/+$/, "")).toString();
     await queueNotification({
       type: "QUOTE_READY",
       recipientEmail: quote.enquiry.customer.email,
