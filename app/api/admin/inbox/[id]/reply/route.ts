@@ -3,20 +3,11 @@ import { requireAdmin } from "@/lib/require-admin";
 import { getReceivedEmail } from "@/lib/resend-inbox";
 import { sendEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import { headerValue, resolveThreadRoot } from "@/lib/email-thread";
 
 function extractEmailAddress(value: string) {
   const match = value.match(/<([^>]+)>/);
   return (match?.[1] ?? value).trim().toLowerCase();
-}
-
-function headerValue(
-  headers: Record<string, string | string[]> | undefined,
-  name: string,
-) {
-  if (!headers) return undefined;
-  const key = Object.keys(headers).find((candidate) => candidate.toLowerCase() === name.toLowerCase());
-  const value = key ? headers[key] : undefined;
-  return Array.isArray(value) ? value.join(" ") : value;
 }
 
 function escapeHtml(value: string) {
@@ -91,6 +82,7 @@ Rose Safaris Africa`,
           subject,
           resendEmailId: result.id ?? null,
           messageId: result.message_id ?? null,
+          threadRootMessageId: resolveThreadRoot(email.message_id, email.headers),
         },
       },
     });
