@@ -48,7 +48,7 @@ export async function POST(request: Request) {
   const financeExceptions = await runStage(
     "finance-exception-scan",
     () => scanFinanceExceptions(),
-    { scanned: 0, opened: 0, resolved: 0 },
+    { detected: 0, exceptions: [] },
   );
   await runStage("balance-reminders", () => queueBalanceReminders(), undefined);
   const notifications = await runStage(
