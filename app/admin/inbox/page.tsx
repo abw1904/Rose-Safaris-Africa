@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { listReceivedEmails } from "@/lib/resend-inbox";
+import { prisma } from "@/lib/prisma";
+import styles from "./inbox.module.css";
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", {
@@ -11,10 +13,13 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-export default async function AdminInboxPage() {
+export default async function AdminInboxPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect("/admin/login");
   if (session.user.role !== "admin") redirect("/account");
+
+  const params = await searchParams;
+  const query = typeof params.q === "string" ? params.q.trim().toLowerCase() : "";
 
   let emails: Awaited<ReturnType<typeof listReceivedEmails>>["data"] = [];
   let error = false;
@@ -25,6 +30,16 @@ export default async function AdminInboxPage() {
     console.error("Admin inbox page error", err);
     error = true;
   }
+
+  const emailIds = emails.map((email) => email.id);
+  const viewed = emailIds.length
+    ? await prisma.auditLog.findMany({ where: { entityType: "INBOX_EMAIL", action: "INBOX_EMAIL_VIEWED", entityId: { in: emailIds } }, select: { entityId: true } })
+    : [];
+  const readIds = new Set(viewed.map((entry) => entry.entityId));
+  const filteredEmails = query
+    ? emails.filter((email) => [email.from, email.subject, email.to.join(" ")].join(" ").toLowerCase().includes(query))
+    : emails;
+  const unreadCount = emails.filter((email) => !readIds.has(email.id)).length;
 
   return (
     <main>
@@ -40,9 +55,10 @@ export default async function AdminInboxPage() {
         <p className="eyebrow dark">ROSE SAFARIS AFRICA · INBOX</p>
         <h1>Booking<br/><em>correspondence.</em></h1>
         <p className="admin-intro">
-          Incoming messages received through Resend. Open a message to read its
-          contents and attachment metadata.
+          Incoming messages received through Resend. Read, match, reply and manage customer correspondence from one operations workspace.
         </p>
+        <div className={styles.stats}><strong>{emails.length}</strong><span>received</span><strong>{unreadCount}</strong><span>unread</span></div>
+        {!error && emails.length ? <form className={styles.search} method="get"><input name="q" defaultValue={params.q ?? ""} placeholder="Search sender, subject or recipient" aria-label="Search inbox" /><button type="submit">Search</button>{query ? <Link href="/admin/inbox">Clear</Link> : null}</form> : null>
 
         {error ? (
           <div className="empty-state">
@@ -53,7 +69,7 @@ export default async function AdminInboxPage() {
               RESEND_API_KEY and that inbound receiving is configured for the domain.
             </p>
           </div>
-        ) : !emails?.length ? (
+        ) : !filteredEmails.length ? (
           <div className="empty-state">
             <span>NO RECEIVED EMAILS</span>
             <h2>Your inbox is clear.</h2>
@@ -64,10 +80,10 @@ export default async function AdminInboxPage() {
           </div>
         ) : (
           <div className="inbox-list">
-            {emails.map((email) => (
-              <Link href={`/admin/inbox/${encodeURIComponent(email.id)}`} className="inbox-row" key={email.id}>
+            {filteredEmails.map((email) => { const isRead = readIds.has(email.id); return (
+              <Link href={`/admin/inbox/${encodeURIComponent(email.id)}`} className={`inbox-row ${isRead ? "" : styles.unread}`} key={email.id}>
                 <div className="inbox-row-main">
-                  <span className="inbox-from">{email.from}</span>
+                  <span className="inbox-from">{!isRead ? <i className={styles.dot} aria-label="Unread" /> : null}{email.from}</span>
                   <h2>{email.subject || "(No subject)"}</h2>
                   <p>To: {email.to.join(", ")}</p>
                 </div>
@@ -76,7 +92,7 @@ export default async function AdminInboxPage() {
                   <b>{email.attachments?.length ? `${email.attachments.length} attachment${email.attachments.length === 1 ? "" : "s"}` : "Open →"}</b>
                 </div>
               </Link>
-            ))}
+            )})}
           </div>
         )}
       </section>
