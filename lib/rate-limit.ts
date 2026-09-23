@@ -1,32 +1,51 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export async function enforceRateLimit(key: string, limit: number, windowSeconds: number) {
-  const result = await prisma.$transaction(async (tx) => {
-    const now = new Date();
-    const expiresAt = new Date(now.getTime() + windowSeconds * 1000);
-    const current = await tx.rateLimit.findUnique({ where: { key } });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const now = new Date();
+        const expiresAt = new Date(now.getTime() + windowSeconds * 1000);
+        const current = await tx.rateLimit.findUnique({ where: { key } });
 
-    if (!current || current.expiresAt <= now) {
-      await tx.rateLimit.upsert({
-        where: { key },
-        update: { count: 1, windowStartedAt: now, expiresAt },
-        create: { key, count: 1, windowStartedAt: now, expiresAt },
-      });
-      return { allowed: true, retryAfter: 0 };
+        if (!current || current.expiresAt <= now) {
+          await tx.rateLimit.upsert({
+            where: { key },
+            update: { count: 1, windowStartedAt: now, expiresAt },
+            create: { key, count: 1, windowStartedAt: now, expiresAt },
+          });
+          return { allowed: true, retryAfter: 0 };
+        }
+
+        if (current.count >= limit) {
+          return {
+            allowed: false,
+            retryAfter: Math.max(
+              1,
+              Math.ceil((current.expiresAt.getTime() - now.getTime()) / 1000),
+            ),
+          };
+        }
+
+        await tx.rateLimit.update({
+          where: { key },
+          data: { count: { increment: 1 } },
+        });
+        return { allowed: true, retryAfter: 0 };
+      }, { isolationLevel: "Serializable" });
+    } catch (error) {
+      if (
+        !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+        error.code !== "P2034" ||
+        attempt === 2
+      ) {
+        throw error;
+      }
     }
+  }
 
-    if (current.count >= limit) {
-      return { allowed: false, retryAfter: Math.max(1, Math.ceil((current.expiresAt.getTime() - now.getTime()) / 1000)) };
-    }
-
-    await tx.rateLimit.update({
-      where: { key },
-      data: { count: { increment: 1 } },
-    });
-    return { allowed: true, retryAfter: 0 };
-  }, { isolationLevel: "Serializable" });
-
-  return result;
+  throw new Error("RATE_LIMIT_TRANSACTION_FAILED");
 }
 
 export function requestIp(request: Request) {
