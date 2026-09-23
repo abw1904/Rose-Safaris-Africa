@@ -13,6 +13,7 @@ const modules = [
   ["06","Cancellations","Review cancellation requests, policy assessments and refund decisions.","/admin/cancellations"],
   ["07","Reconciliation","Review gateway ageing, refunds and reconciliation activity.","/admin/payments/reconciliation"],
   ["08","Audit Trail","Review operational and financial actions recorded by the platform.","/admin/audit"],
+  ["09","Finance Exceptions","Review ledger inconsistencies and record controlled resolutions.","/admin/finance-exceptions"],
 ] as const;
 
 export default async function Admin() {
@@ -33,7 +34,7 @@ export default async function Admin() {
     <section className="admin-hero"><p className="eyebrow dark">ROSE SAFARIS AFRICA · ADMIN</p><h1>Operations<br/><em>dashboard.</em></h1><p>Manage the journey from first enquiry to confirmed booking.</p></section>
     <section className="admin-grid">
       {modules.map(([n,title,description,href])=><Link href={href} className="admin-card" key={title}><span>{n}</span><h2>{title}</h2><p>{description}</p><b>Open →</b></Link>)}
-      <Link href="/admin/inbox" className="admin-card admin-card-inbox"><span>09</span><div className="admin-card-title-row"><h2>Inbox</h2>{unreadCount > 0 ? <strong className="admin-unread-badge">{unreadCount} unread</strong> : null}</div><p>Read booking and customer correspondence received through Resend.</p><b>Open →</b></Link>
+      <Link href="/admin/inbox" className="admin-card admin-card-inbox"><span>10</span><div className="admin-card-title-row"><h2>Inbox</h2>{unreadCount > 0 ? <strong className="admin-unread-badge">{unreadCount} unread</strong> : null}</div><p>Read booking and customer correspondence received through Resend.</p><b>Open →</b></Link>
     </section>
   </main>;
 }
