@@ -1,0 +1,64 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/require-admin";
+
+export async function GET(request: Request) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+
+  const bookingId = new URL(request.url).searchParams.get("bookingId")?.trim();
+  if (!bookingId) return NextResponse.json({ error: "Booking ID is required." }, { status: 400 });
+
+  try {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        id: true,
+        reference: true,
+        status: true,
+        totalMinor: true,
+        balanceMinor: true,
+        travelStart: true,
+        travelEnd: true,
+        itinerary: { select: { id: true, days: { select: { id: true } } } },
+        assignments: { select: { id: true, status: true, supplierId: true, title: true } },
+        supplierCosts: { select: { id: true, status: true, amountMinor: true } },
+      },
+    });
+
+    if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+
+    const activeAssignments = booking.assignments.filter((a) => a.status !== "CANCELLED");
+    const unconfirmedAssignments = activeAssignments.filter((a) => a.status !== "CONFIRMED" && a.status !== "COMPLETED");
+    const missingSupplierAssignments = activeAssignments.filter((a) => !a.supplierId);
+    const activeCosts = booking.supplierCosts.filter((c) => c.status !== "CANCELLED");
+    const unpaidConfirmedCosts = activeCosts.filter((c) => c.status === "CONFIRMED");
+    const checks = [
+      { key: "payment", label: "Customer balance fully settled", state: booking.balanceMinor === 0 ? "READY" : "ACTION_REQUIRED", detail: booking.balanceMinor === 0 ? "Paid in full." : "Outstanding customer balance remains." },
+      { key: "dates", label: "Travel dates recorded", state: booking.travelStart && booking.travelEnd ? "READY" : "ACTION_REQUIRED", detail: booking.travelStart && booking.travelEnd ? "Travel window is recorded." : "Add both departure and return dates." },
+      { key: "itinerary", label: "Customer itinerary prepared", state: booking.itinerary?.days.length ? "READY" : "ACTION_REQUIRED", detail: booking.itinerary?.days.length ? `${booking.itinerary.days.length} itinerary day(s) published.` : "Create and publish the customer itinerary." },
+      { key: "assignments", label: "Operational assignments confirmed", state: activeAssignments.length > 0 && unconfirmedAssignments.length === 0 ? "READY" : activeAssignments.length === 0 ? "ACTION_REQUIRED" : "ACTION_REQUIRED", detail: activeAssignments.length === 0 ? "No active operational assignments have been added." : unconfirmedAssignments.length === 0 ? `${activeAssignments.length} active assignment(s) confirmed or completed.` : `${unconfirmedAssignments.length} assignment(s) still require confirmation.` },
+      { key: "suppliers", label: "Assignments have suppliers", state: missingSupplierAssignments.length === 0 && activeAssignments.length > 0 ? "READY" : "WARNING", detail: missingSupplierAssignments.length === 0 && activeAssignments.length > 0 ? "All active assignments have suppliers." : missingSupplierAssignments.length ? `${missingSupplierAssignments.length} active assignment(s) are unassigned.` : "No active assignments yet." },
+      { key: "supplier-costs", label: "Supplier commitments reviewed", state: unpaidConfirmedCosts.length === 0 ? "READY" : "WARNING", detail: unpaidConfirmedCosts.length === 0 ? "No confirmed supplier costs are awaiting supplier payment." : `${unpaidConfirmedCosts.length} confirmed supplier cost(s) remain unpaid.` },
+    ];
+
+    const blocking = checks.filter((check) => check.state === "ACTION_REQUIRED");
+    const overall = blocking.length === 0 ? "READY" : "ACTION_REQUIRED";
+
+    return NextResponse.json({
+      booking: { id: booking.id, reference: booking.reference, status: booking.status, totalMinor: booking.totalMinor },
+      overall,
+      checks,
+      summary: {
+        activeAssignments: activeAssignments.length,
+        unconfirmedAssignments: unconfirmedAssignments.length,
+        missingSupplierAssignments: missingSupplierAssignments.length,
+        itineraryDays: booking.itinerary?.days.length ?? 0,
+        activeSupplierCosts: activeCosts.length,
+      },
+    });
+  } catch (error) {
+    console.error("Booking readiness error", error);
+    return NextResponse.json({ error: "Unable to calculate booking readiness." }, { status: 500 });
+  }
+}
