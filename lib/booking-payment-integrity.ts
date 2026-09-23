@@ -13,6 +13,12 @@ export type PaymentLedgerLine = {
   currency: string;
 };
 
+export type RefundLedgerLine = {
+  amountMinor: number;
+  currency: string;
+  status: string;
+};
+
 export function assessBookingPaymentIntegrity({
   totalMinor,
   balanceMinor,
@@ -69,5 +75,62 @@ export function assessBookingPaymentIntegrity({
     paymentCurrencies,
     paidMinor,
     expectedBalanceMinor,
+  };
+}
+
+
+export function assessBookingRefundIntegrity({
+  bookingCurrency,
+  paidPayments,
+  refunds,
+}: {
+  bookingCurrency: string;
+  paidPayments: PaymentLedgerLine[];
+  refunds: RefundLedgerLine[];
+}) {
+  const currency = bookingCurrency.toUpperCase();
+  const paymentCurrencies = [...new Set(paidPayments.map((payment) => payment.currency.toUpperCase()))];
+  const refundCurrencies = [...new Set(refunds.map((refund) => refund.currency.toUpperCase()))];
+
+  if (
+    currency !== BOOKING_CURRENCY ||
+    paymentCurrencies.some((value) => value !== currency) ||
+    refundCurrencies.some((value) => value !== currency)
+  ) {
+    return {
+      ok: false as const,
+      error: BOOKING_PAYMENT_INTEGRITY_ERRORS.CURRENCY_MISMATCH,
+      bookingCurrency: currency,
+      paymentCurrencies,
+      refundCurrencies,
+    };
+  }
+
+  const paidMinor = paidPayments.reduce((sum, payment) => sum + payment.amountMinor, 0);
+  const processedRefundMinor = refunds
+    .filter((refund) => refund.status === "PROCESSED")
+    .reduce((sum, refund) => sum + refund.amountMinor, 0);
+
+  if (
+    !Number.isInteger(paidMinor) ||
+    paidMinor < 0 ||
+    !Number.isInteger(processedRefundMinor) ||
+    processedRefundMinor < 0 ||
+    processedRefundMinor > paidMinor
+  ) {
+    return {
+      ok: false as const,
+      error: "BOOKING_REFUNDS_EXCEED_PAID",
+      paidMinor,
+      processedRefundMinor,
+    };
+  }
+
+  return {
+    ok: true as const,
+    bookingCurrency: currency,
+    paidMinor,
+    processedRefundMinor,
+    netPaidMinor: paidMinor - processedRefundMinor,
   };
 }
