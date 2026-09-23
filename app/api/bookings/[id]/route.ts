@@ -37,11 +37,28 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const result = await prisma.$transaction(async (tx) => {
       const booking = await tx.booking.findUnique({
         where: { id },
-        select: { id: true, reference: true, status: true, balanceMinor: true, customer: { select: { name: true, email: true } } },
+        select: {
+          id: true,
+          reference: true,
+          status: true,
+          balanceMinor: true,
+          customer: { select: { name: true, email: true } },
+          payments: { where: { status: "PAID" }, select: { amountMinor: true } },
+        },
       });
       if (!booking) return { kind: "NOT_FOUND" as const };
 
       const current = booking.status as Status;
+      const paidMinor = booking.payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
+      if (nextStatus === "CANCELLED" && paidMinor > 0) {
+        return {
+          kind: "PAID_CANCELLATION_WORKFLOW_REQUIRED" as const,
+          current,
+          paidMinor,
+          reference: booking.reference,
+        };
+      }
+
       if (!transitionAllowed(current, nextStatus, booking.balanceMinor)) {
         return { kind: "REJECTED" as const, current, balanceMinor: booking.balanceMinor, reference: booking.reference };
       }
@@ -51,6 +68,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }, { isolationLevel: "Serializable" });
 
     if (result.kind === "NOT_FOUND") return NextResponse.json({ error: "Booking not found." }, { status: 404 });
+    if (result.kind === "PAID_CANCELLATION_WORKFLOW_REQUIRED") {
+      return NextResponse.json(
+        { error: "Paid bookings must be cancelled through the customer cancellation review and refund workflow." },
+        { status: 409 },
+      );
+    }
+
     if (result.kind === "REJECTED") {
       if (nextStatus === "CONFIRMED" && result.balanceMinor > 0) {
         return NextResponse.json({ error: "A booking can only be confirmed after the customer balance is fully paid." }, { status: 409 });
