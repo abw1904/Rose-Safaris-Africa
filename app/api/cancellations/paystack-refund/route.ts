@@ -200,21 +200,28 @@ export async function POST(request: Request) {
 
       return NextResponse.json({ refund: updated }, { status: 201 });
     } catch (error) {
+      const message = error instanceof Error ? error.message : "PAYSTACK_REFUND_FAILED";
+      const providerMayHaveAcceptedRequest =
+        !["PAYSTACK_NOT_CONFIGURED", "PAYSTACK_REFUND_MISMATCH"].includes(message);
+
       await prisma.refund.update({
         where: { id: claim.refundId },
         data: {
-          status: "FAILED",
-          providerStatus: "failed",
-          notes: error instanceof Error ? error.message.slice(0, 2000) : "Paystack refund initiation failed.",
+          status: providerMayHaveAcceptedRequest ? "NEEDS_ATTENTION" : "FAILED",
+          providerStatus: providerMayHaveAcceptedRequest ? "unknown" : "failed",
+          notes: providerMayHaveAcceptedRequest
+            ? "Refund initiation outcome is uncertain. Verify the provider transaction/refund status before retrying."
+            : message.slice(0, 2000),
         },
       }).catch((updateError) => console.error("Refund failure state update error", updateError));
 
-      const message = error instanceof Error ? error.message : "PAYSTACK_REFUND_FAILED";
       const safeMessage =
         message === "PAYSTACK_NOT_CONFIGURED"
           ? "Paystack refunds are not configured."
           : message === "PAYSTACK_REFUND_MISMATCH"
             ? "Paystack returned a refund amount or currency that did not match the approved refund."
+            : providerMayHaveAcceptedRequest
+            ? "Paystack refund initiation could not be confirmed. Verify the provider refund status before retrying."
             : "Paystack could not initiate the refund. The refund remains available for a controlled retry.";
 
       return NextResponse.json({ error: safeMessage }, { status: 502 });
