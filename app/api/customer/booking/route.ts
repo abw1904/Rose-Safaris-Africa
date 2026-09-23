@@ -37,6 +37,11 @@ const bookingSelect: Prisma.BookingSelect = {
     select: { amountMinor: true, currency: true, status: true, receivedAt: true },
     orderBy: { createdAt: "desc" },
   },
+  refunds: {
+    where: { status: "PROCESSED" },
+    select: { id: true, amountMinor: true, currency: true, provider: true, reference: true, processedAt: true, notes: true },
+    orderBy: { processedAt: "desc" },
+  },
   itinerary: {
     select: {
       title: true,
