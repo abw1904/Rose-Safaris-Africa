@@ -16,8 +16,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (body?.termsAccepted !== true) return NextResponse.json({ error: "You must agree to the Rose Safaris Africa Terms & Conditions and Cancellation & Refund Policy before creating a booking." }, { status: 400 });
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) return NextResponse.json({ error: "Please sign in to accept this quote." }, { status: 401 });
+  let id = "";
   try {
-    const { id } = await context.params;
+    ({ id } = await context.params);
     const result = await prisma.$transaction(async (tx) => {
       const quote = await tx.quote.findUnique({ where: { id }, include: { enquiry: { include: { customer: true } }, booking: true } });
       if (!quote) throw new Error("QUOTE_NOT_FOUND");
