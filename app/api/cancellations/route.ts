@@ -25,6 +25,8 @@ const errors: Record<string, string> = {
   CHARGE_EXCEEDS_PAID: "Assessed charge cannot exceed the amount already paid.",
   REFUND_CHARGE_EXCEED_PAID: "Refund plus assessed charge cannot exceed the amount already paid.",
   REFUND_REFERENCE_REQUIRED: "A refund reference is required.",
+  REFUND_ALREADY_RECORDED: "A processed refund is already recorded for this cancellation request.",
+  REFUND_AMOUNT_MUTATION_FORBIDDEN: "A processed refund cannot change its approved amount or assessed charge.",
 };
 
 export async function GET() {
@@ -109,14 +111,23 @@ export async function PATCH(request: Request) {
 
       const suppliedRefund = body?.approvedRefundMinor;
       const suppliedCharge = body?.assessedChargeMinor;
+
+      if (nextStatus === "REFUNDED" && (suppliedRefund != null || suppliedCharge != null)) {
+        return { kind: "INVALID" as const, reason: "REFUND_AMOUNT_MUTATION_FORBIDDEN" };
+      }
+
       const charge =
         nextStatus === "APPROVED" && suppliedCharge == null
           ? policyAssessment!.assessedChargeMinor
-          : suppliedCharge;
+          : nextStatus === "REFUNDED"
+            ? item.assessedChargeMinor
+            : suppliedCharge;
       const refund =
         nextStatus === "APPROVED" && suppliedRefund == null
           ? policyAssessment!.recommendedRefundMinor
-          : suppliedRefund;
+          : nextStatus === "REFUNDED"
+            ? item.approvedRefundMinor
+            : suppliedRefund;
 
       const reviewNotes =
         typeof body?.reviewNotes === "string"
@@ -151,6 +162,12 @@ export async function PATCH(request: Request) {
         if (item.approvedRefundMinor == null) {
           return { kind: "INVALID" as const, reason: "REFUND_EXCEEDS_PAID" };
         }
+        const existing = await tx.refund.findUnique({
+          where: { cancellationRequestId: id },
+        });
+        if (existing) {
+          return { kind: "INVALID" as const, reason: "REFUND_ALREADY_RECORDED" };
+        }
         refundReference =
           typeof body?.refundReference === "string"
             ? body.refundReference.trim().slice(0, 120)
@@ -167,9 +184,17 @@ export async function PATCH(request: Request) {
           reviewedAt: nextStatus === "REQUESTED" ? item.reviewedAt : new Date(),
           reviewedByUserId: auth.session?.user.id,
           approvedRefundMinor:
-            refund == null ? item.approvedRefundMinor : refund,
+            nextStatus === "REFUNDED"
+              ? item.approvedRefundMinor
+              : refund == null
+                ? item.approvedRefundMinor
+                : refund,
           assessedChargeMinor:
-            charge == null ? item.assessedChargeMinor : charge,
+            nextStatus === "REFUNDED"
+              ? item.assessedChargeMinor
+              : charge == null
+                ? item.assessedChargeMinor
+                : charge,
           reviewNotes,
         },
       });
