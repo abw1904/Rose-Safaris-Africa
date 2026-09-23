@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AdminSignOut from "@/components/admin-sign-out";
 
 const modules = [
   ["01","Enquiries","Review new journey requests and customer details.","/admin/enquiries"],
@@ -12,7 +13,10 @@ export default function Admin() {
     <nav className="nav solid">
       <Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link>
       <span className="admin-label">OPERATIONS</span>
-      <Link className="text-link dark-link" href="/">View website →</Link>
+      <div className="admin-nav-actions">
+        <Link className="text-link dark-link" href="/">View website →</Link>
+        <AdminSignOut />
+      </div>
     </nav>
     <section className="admin-hero">
       <p className="eyebrow dark">ROSE SAFARIS AFRICA · ADMIN</p>
