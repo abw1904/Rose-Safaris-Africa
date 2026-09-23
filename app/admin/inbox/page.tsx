@@ -58,7 +58,7 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
           Incoming messages received through Resend. Read, match, reply and manage customer correspondence from one operations workspace.
         </p>
         <div className={styles.stats}><strong>{emails.length}</strong><span>received</span><strong>{unreadCount}</strong><span>unread</span></div>
-        {!error && emails.length ? <form className={styles.search} method="get"><input name="q" defaultValue={params.q ?? ""} placeholder="Search sender, subject or recipient" aria-label="Search inbox" /><button type="submit">Search</button>{query ? <Link href="/admin/inbox">Clear</Link> : null}</form> : null>
+        {!error && emails.length ? <form className={styles.search} method="get"><input name="q" defaultValue={params.q ?? ""} placeholder="Search sender, subject or recipient" aria-label="Search inbox" /><button type="submit">Search</button>{query ? <Link href="/admin/inbox">Clear</Link> : null}</form> : null}
 
         {error ? (
           <div className="empty-state">
