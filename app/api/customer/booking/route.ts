@@ -9,8 +9,13 @@ async function getCustomer() {
   if (!session) return { session: null, customer: null };
   let customer = await prisma.customer.findUnique({ where: { userId: session.user.id } });
   if (!customer) {
-    customer = await prisma.customer.findUnique({ where: { email: session.user.email } });
-    if (customer && !customer.userId) {
+    customer = await prisma.customer.findFirst({
+      where: {
+        email: session.user.email.trim().toLowerCase(),
+        userId: null,
+      },
+    });
+    if (customer) {
       customer = await prisma.customer.update({
         where: { id: customer.id },
         data: { userId: session.user.id, name: session.user.name },
