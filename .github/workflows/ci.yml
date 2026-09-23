@@ -14,6 +14,20 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       DATABASE_URL: "postgresql://ci:ci@localhost:5432/rose_safaris_ci?schema=public"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: rose_safaris_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d rose_safaris_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -37,6 +51,12 @@ jobs:
 
       - name: Generate Prisma client
         run: npx prisma generate
+
+      - name: Apply migrations to clean PostgreSQL
+        run: npx prisma migrate deploy
+
+      - name: Verify migration state
+        run: npx prisma migrate status
 
       - name: Typecheck
         run: |
