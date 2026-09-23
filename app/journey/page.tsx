@@ -1,3 +1,4 @@
+import SiteNav from "@/components/site-nav";
 "use client";
 
 import { useState } from "react";
@@ -52,10 +53,7 @@ export default function Journey() {
 
   return (
     <main className="journey-page">
-      <nav className="nav solid">
-        <Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link>
-        <Link className="text-link dark-link" href="/">← Back</Link>
-      </nav>
+      <SiteNav variant="back" backHref="/" backLabel="← Back" />
 
       <section className="journey-wrap">
         <div className="journey-intro">
