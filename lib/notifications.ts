@@ -41,11 +41,58 @@ export async function queueBalanceReminders(){
  }
 }
 export async function processPendingNotifications(limit=25){
- const notifications=await db.notification.findMany({where:{status:"PENDING",attempts:{lt:5}},orderBy:{createdAt:"asc"},take:limit});
+ const staleCutoff=new Date(Date.now()-15*60*1000);
+ await db.notification.updateMany({
+  where:{status:"PROCESSING",claimedAt:{lt:staleCutoff}},
+  data:{status:"PENDING",claimedAt:null},
+ });
+
+ let processed=0;
  let sent=0;
- for(const notification of notifications){
-  try{const rendered=render(notification);await sendEmail({to:notification.recipientEmail,subject:notification.subject,...rendered});await db.notification.update({where:{id:notification.id},data:{status:"SENT",sentAt:new Date(),attempts:{increment:1}}});sent++;}
-  catch(error){await db.notification.update({where:{id:notification.id},data:{attempts:{increment:1},lastError:error instanceof Error?error.message:"EMAIL_SEND_FAILED"}});}
+
+ for(let i=0;i<limit;i++){
+  const notification=await db.$transaction(async tx=>{
+   const candidate=await tx.notification.findFirst({
+    where:{status:"PENDING",attempts:{lt:5}},
+    orderBy:{createdAt:"asc"},
+   });
+   if(!candidate) return null;
+
+   const claimed=await tx.notification.updateMany({
+    where:{id:candidate.id,status:"PENDING",attempts:{lt:5}},
+    data:{status:"PROCESSING",claimedAt:new Date()},
+   });
+   if(!claimed.count) return null;
+
+   return tx.notification.findUnique({where:{id:candidate.id}});
+  });
+  if(!notification) continue;
+
+  processed++;
+  try{
+   const rendered=render(notification);
+   await sendEmail({
+    to:notification.recipientEmail,
+    subject:notification.subject,
+    ...rendered,
+    idempotencyKey:"rose-safaris-notification:"+notification.id,
+   });
+   await db.notification.update({
+    where:{id:notification.id},
+    data:{status:"SENT",sentAt:new Date(),claimedAt:null,attempts:{increment:1}},
+   });
+   sent++;
+  }catch(error){
+   await db.notification.update({
+    where:{id:notification.id},
+    data:{
+     status:"PENDING",
+     claimedAt:null,
+     attempts:{increment:1},
+     lastError:error instanceof Error?error.message:"EMAIL_SEND_FAILED",
+    },
+   });
+  }
  }
- return {processed:notifications.length,sent};
+ return {processed,sent};
 }
