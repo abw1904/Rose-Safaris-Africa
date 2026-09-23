@@ -146,7 +146,7 @@ export async function POST(request: Request) {
       subject: "We received your Rose Safaris Africa enquiry",
       payload: {
         enquiryId: enquiry.id,
-        portalUrl: `${process.env.BETTER_AUTH_URL || process.env.URL || ""}/account`,
+        portalUrl: new URL("/account", (process.env.BETTER_AUTH_URL || process.env.URL || "https://rosesafarisafrica.com").replace(/\/+$/, "")).toString(),
       },
       dedupeKey: `ENQUIRY_RECEIVED:${enquiry.id}`,
     }).catch((error) => {
