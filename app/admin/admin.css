@@ -71,3 +71,5 @@
   .email-reply-heading { align-items: flex-start; flex-direction: column; }
   .email-reply-actions { align-items: flex-start; flex-direction: column; }
 }
+
+.booking-filter{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 24px}.filter-button{border:1px solid var(--line);background:transparent;padding:8px 11px;font:inherit;font-size:9px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;color:var(--muted)}.filter-button.active,.filter-button:hover{background:#ebe5d9;color:var(--ink)}.payment-admin-row{align-items:flex-start}.payment-admin-row>div:first-child{min-width:220px}.payment-admin-row .admin-metrics{margin-left:auto}@media(max-width:800px){.payment-admin-row{display:block}.payment-admin-row .admin-metrics{margin:20px 0}.booking-filter{margin-top:18px}}
