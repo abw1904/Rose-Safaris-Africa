@@ -1,3 +1,5 @@
+export const BOOKING_CURRENCY = "USD" as const;
+
 export const BOOKING_PAYMENT_INTEGRITY_ERRORS = {
   INVALID_TOTAL: "INVALID_BOOKING_TOTAL",
   INVALID_BALANCE: "INVALID_BOOKING_BALANCE",
@@ -9,7 +11,6 @@ export const BOOKING_PAYMENT_INTEGRITY_ERRORS = {
 export type PaymentLedgerLine = {
   amountMinor: number;
   currency: string;
-  status?: string;
 };
 
 export function assessBookingPaymentIntegrity({
@@ -33,9 +34,7 @@ export function assessBookingPaymentIntegrity({
 
   const currency = bookingCurrency.toUpperCase();
   const paymentCurrencies = [...new Set(paidPayments.map((payment) => payment.currency.toUpperCase()))];
-  const currencyMismatch = paymentCurrencies.some((paymentCurrency) => paymentCurrency !== currency);
-
-  if (currencyMismatch) {
+  if (currency !== BOOKING_CURRENCY || paymentCurrencies.some((paymentCurrency) => paymentCurrency !== currency)) {
     return {
       ok: false as const,
       error: BOOKING_PAYMENT_INTEGRITY_ERRORS.CURRENCY_MISMATCH,
