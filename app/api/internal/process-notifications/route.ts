@@ -28,21 +28,41 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  try {
-    const payments = await reconcilePendingPayments(20);
-    const financeExceptions = await scanFinanceExceptions();
-    await queueBalanceReminders();
-    const notifications = await processPendingNotifications(50);
+  const errors: string[] = [];
 
-    return NextResponse.json({
-      ok: true,
-      payments,
-      financeExceptions,
-      notifications,
-      processedAt: new Date().toISOString(),
-    });
-  } catch (error) {
-    console.error("Scheduled operations processing error", error);
-    return NextResponse.json({ error: "Scheduled operations processing failed." }, { status: 500 });
-  }
+  const runStage = async <T>(name: string, operation: () => Promise<T>, fallback: T): Promise<T> => {
+    try {
+      return await operation();
+    } catch (error) {
+      console.error(`Scheduled operations stage failed: ${name}`, error);
+      errors.push(name);
+      return fallback;
+    }
+  };
+
+  const payments = await runStage(
+    "payment-reconciliation",
+    () => reconcilePendingPayments(20),
+    { processed: 0, reconciled: 0, failed: 0 },
+  );
+  const financeExceptions = await runStage(
+    "finance-exception-scan",
+    () => scanFinanceExceptions(),
+    { scanned: 0, opened: 0, resolved: 0 },
+  );
+  await runStage("balance-reminders", () => queueBalanceReminders(), undefined);
+  const notifications = await runStage(
+    "notification-processing",
+    () => processPendingNotifications(50),
+    { processed: 0, sent: 0 },
+  );
+
+  return NextResponse.json({
+    ok: errors.length === 0,
+    errors,
+    payments,
+    financeExceptions,
+    notifications,
+    processedAt: new Date().toISOString(),
+  });
 }
