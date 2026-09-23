@@ -22,21 +22,26 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "You must be signed in." }, { status: 401 });
   }
 
-  const reference = new URL(request.url).searchParams.get("reference")?.trim();
+  const reference = new URL(request.url).searchParams.get("reference")?.trim().slice(0, 200);
   if (!reference) {
     return NextResponse.json({ error: "Payment reference is required." }, { status: 400 });
   }
 
   try {
-    const customer = await prisma.customer.findFirst({
-      where: {
-        OR: [
-          { userId: session.user.id },
-          { email: session.user.email.trim().toLowerCase(), userId: null },
-        ],
-      },
+    let customer = await prisma.customer.findUnique({
+      where: { userId: session.user.id },
       select: { id: true },
     });
+
+    if (!customer) {
+      customer = await prisma.customer.findFirst({
+        where: {
+          email: session.user.email.trim().toLowerCase(),
+          userId: null,
+        },
+        select: { id: true },
+      });
+    }
 
     if (!customer) return NextResponse.json({ error: "Payment not found." }, { status: 404 });
 
