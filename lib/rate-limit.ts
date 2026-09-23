@@ -30,6 +30,14 @@ export async function enforceRateLimit(key: string, limit: number, windowSeconds
 }
 
 export function requestIp(request: Request) {
+  // Netlify supplies the client address in this header at the edge. Prefer it
+  // over forwarding headers that an upstream client can potentially influence.
+  const netlifyIp = request.headers.get("x-nf-client-connection-ip")?.trim();
+  if (netlifyIp) return netlifyIp;
+
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
   const forwarded = request.headers.get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "unknown";
+  return forwarded?.split(",")[0]?.trim() || "unknown";
 }
