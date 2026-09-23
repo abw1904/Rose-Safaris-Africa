@@ -1,13 +1,2 @@
 import Link from "next/link";
-
-export default function Page() {
-  return <main style={{maxWidth: "820px", margin: "0 auto", padding: "80px 24px", fontFamily: "Arial, sans-serif", lineHeight: 1.7}}>
-    <Link href="/">← Rose Safaris Africa</Link>
-    <h1 style={{marginTop: "40px"}}>Cancellation & Refund Policy</h1>
-    <p>Cancellation rights, supplier cancellation charges, non-refundable components and refund timing depend on the booking and the suppliers involved. The cancellation terms applicable to a trip will be stated in its quote or booking confirmation.
-
-Where a refund is approved, Rose Safaris Africa will communicate the amount and method of refund. Payment-provider processing times may affect when funds appear in the customer's account.
-
-This policy is a framework and must be reviewed against the actual supplier contracts, customer terms and applicable Kenyan consumer requirements before accepting bookings.</p>
-  </main>;
-}
+export default function Page(){return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/">← Home</Link></nav><section className="legal-page"><p className="eyebrow dark">CUSTOMER INFORMATION</p><h1>Cancellation & refunds</h1><p className="legal-lead">Cancellation terms are tied to the specific journey and the suppliers involved.</p><h2>Trip-specific terms</h2><p>The cancellation terms applicable to a journey should be stated in its quote or booking confirmation. Supplier cancellation charges and non-refundable components may vary by service and timing.</p><h2>Requesting a cancellation</h2><p>Customers should contact Rose Safaris Africa as soon as possible. The team will confirm the applicable supplier charges and any amount eligible for refund.</p><h2>Refund timing</h2><p>Where a refund is approved, Rose Safaris Africa will communicate the amount and method. Payment-provider processing times can affect when funds are received.</p><p className="legal-note">The final cancellation schedule should be reviewed against supplier contracts and applicable Kenyan consumer requirements before live commercial use.</p></section></main>}
