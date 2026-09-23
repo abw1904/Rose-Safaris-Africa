@@ -246,7 +246,7 @@ model Refund {
   providerRefundId            String?
   providerStatus              String?
   status                      RefundStatus @default(PROCESSED)
-  processedAt           DateTime     @default(now())
+  processedAt           DateTime?
   notes                 String?
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @updatedAt
