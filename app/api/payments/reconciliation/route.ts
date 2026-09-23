@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { reconcilePendingPayments } from "@/lib/payment-reconciliation";
-import { assessBookingPaymentIntegrity } from "@/lib/booking-payment-integrity";
+import { assessBookingPaymentIntegrity, assessBookingRefundIntegrity } from "@/lib/booking-payment-integrity";
 
 type CurrencyTotal = {
   currency: string;
@@ -43,6 +43,10 @@ export async function GET() {
           payments: {
             where: { status: "PAID" },
             select: { amountMinor: true, currency: true },
+          },
+          refunds: {
+            where: { status: { in: ["PENDING", "PROCESSING", "NEEDS_ATTENTION", "PROCESSED"] } },
+            select: { amountMinor: true, currency: true, status: true },
           },
         },
       }),
@@ -91,12 +95,33 @@ export async function GET() {
       return [];
     });
 
+    const refundExceptions = bookings.flatMap((booking) => {
+      const integrity = assessBookingRefundIntegrity({
+        bookingCurrency: booking.currency,
+        paidPayments: booking.payments,
+        refunds: booking.refunds,
+      });
+
+      if (!integrity.ok) {
+        return [{
+          bookingId: booking.id,
+          reference: booking.reference,
+          currency: booking.currency.toUpperCase(),
+          paidMinor: "paidMinor" in integrity ? integrity.paidMinor : null,
+          processedRefundMinor: "processedRefundMinor" in integrity ? integrity.processedRefundMinor : null,
+          error: integrity.error,
+        }];
+      }
+      return [];
+    });
+
     return NextResponse.json({
       pendingOlderThanTenMinutes: pending,
       paid: groupByCurrency(paidPayments),
       failed: groupByCurrency(failedPayments),
       refunds: groupByCurrency(processedRefunds),
       balanceExceptions,
+      refundExceptions,
       recentReconciliations: reconciled,
     });
   } catch (error) {
