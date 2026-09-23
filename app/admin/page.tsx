@@ -10,6 +10,7 @@ const modules = [
   ["03","Bookings","Track confirmed trips, deposits and outstanding balances.","/admin/bookings"],
   ["04","Suppliers","Manage drivers, vehicles, hotels and experience partners.","/admin/suppliers"],
     ["05","Payments","Monitor settlement, gateway exceptions and customer payment activity.","/admin/payments"],
+  ["06","Cancellations","Review cancellation requests, policy assessments and refund decisions.","/admin/cancellations"],
 ] as const;
 
 export default async function Admin() {
