@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { settlePayment } from "@/lib/payment-settlement";
+import { assessBookingPaymentIntegrity } from "@/lib/booking-payment-integrity";
 import { writeAuditLog } from "@/lib/audit";
 import { queueNotification } from "@/lib/notifications";
 import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
@@ -67,14 +68,25 @@ export async function reconcilePendingPayments(limit = 20) {
 
           if (!current || current.status !== "PENDING") return null;
 
-          const paidAggregate = await tx.payment.aggregate({
+          if (current.currency.toUpperCase() !== current.booking.currency.toUpperCase()) {
+            throw new Error("BOOKING_PAYMENT_CURRENCY_MISMATCH");
+          }
+
+          const paidPayments = await tx.payment.findMany({
             where: { bookingId: current.bookingId, status: "PAID" },
-            _sum: { amountMinor: true },
+            select: { amountMinor: true, currency: true },
           });
+          const integrity = assessBookingPaymentIntegrity({
+            totalMinor: current.booking.totalMinor,
+            balanceMinor: current.booking.balanceMinor,
+            bookingCurrency: current.booking.currency,
+            paidPayments,
+          });
+          if (!integrity.ok) throw new Error(integrity.error);
 
           const settlementResult = settlePayment({
             bookingTotalMinor: current.booking.totalMinor,
-            alreadyPaidMinor: paidAggregate._sum.amountMinor ?? 0,
+            alreadyPaidMinor: integrity.paidMinor,
             incomingAmountMinor: current.amountMinor,
           });
 
@@ -117,7 +129,7 @@ export async function reconcilePendingPayments(limit = 20) {
               ...policyPayload,
             },
             dedupeKey: `PAYMENT_RECEIVED:${payment.id}`,
-          });
+          }).catch((error) => console.error("Payment received notification queue error", error));
 
           if (settlement.fullyPaid) {
             await queueNotification({
@@ -131,7 +143,7 @@ export async function reconcilePendingPayments(limit = 20) {
                 ...policyPayload,
               },
               dedupeKey: `BOOKING_CONFIRMED:${payment.booking.id}`,
-            });
+            }).catch((error) => console.error("Booking confirmation notification queue error", error));
           }
 
           await writeAuditLog({
@@ -144,7 +156,7 @@ export async function reconcilePendingPayments(limit = 20) {
               currency: payment.currency,
               reference: payment.transactionId,
             },
-          });
+          }).catch((error) => console.error("Payment reconciliation audit log error", error));
 
           paid++;
         }
