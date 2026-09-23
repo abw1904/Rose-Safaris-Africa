@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { settlePayment } from "@/lib/payment-settlement";
+import { assessBookingPaymentIntegrity } from "@/lib/booking-payment-integrity";
 import { writeAuditLog } from "@/lib/audit";
 import { queueNotification } from "@/lib/notifications";
 import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
@@ -143,14 +144,23 @@ export async function POST(request: Request) {
       const booking = await tx.booking.findUnique({ where: { id: pending.bookingId } });
       if (!booking) throw new Error("BOOKING_NOT_FOUND");
 
-      const paid = await tx.payment.aggregate({
+      if (pending.currency.toUpperCase() !== booking.currency.toUpperCase()) throw new Error("BOOKING_PAYMENT_CURRENCY_MISMATCH");
+
+      const paidPayments = await tx.payment.findMany({
         where: { bookingId: booking.id, status: "PAID" },
-        _sum: { amountMinor: true },
+        select: { amountMinor: true, currency: true },
       });
-      const alreadyPaid = paid._sum.amountMinor ?? 0;
+      const integrity = assessBookingPaymentIntegrity({
+        totalMinor: booking.totalMinor,
+        balanceMinor: booking.balanceMinor,
+        bookingCurrency: booking.currency,
+        paidPayments,
+      });
+      if (!integrity.ok) throw new Error(integrity.error);
+
       const settlement = settlePayment({
         bookingTotalMinor: booking.totalMinor,
-        alreadyPaidMinor: alreadyPaid,
+        alreadyPaidMinor: integrity.paidMinor,
         incomingAmountMinor: amountMinor,
       });
 
@@ -193,7 +203,7 @@ export async function POST(request: Request) {
             ...policyPayload,
           },
           dedupeKey: `PAYMENT_RECEIVED:${payment.id}`,
-        });
+        }).catch((error) => console.error("Payment received notification queue error", error));
         if (result.fullyPaid) {
           await queueNotification({
             type: "BOOKING_CONFIRMED",
@@ -206,9 +216,9 @@ export async function POST(request: Request) {
               ...policyPayload,
             },
             dedupeKey: `BOOKING_CONFIRMED:${payment.booking.id}`,
-          });
+          }).catch((error) => console.error("Booking confirmation notification queue error", error));
         }
-        await writeAuditLog({ action: "PAYMENT_RECEIVED", entityType: "Payment", entityId: payment.id, metadata: { bookingId: payment.bookingId, amountMinor, currency, reference } });
+        await writeAuditLog({ action: "PAYMENT_RECEIVED", entityType: "Payment", entityId: payment.id, metadata: { bookingId: payment.bookingId, amountMinor, currency, reference } }).catch((error) => console.error("Payment audit log error", error));
       }
     }
     return NextResponse.json({ ok: true, duplicate: result.duplicate, remainingMinor: result.remainingMinor });
@@ -216,7 +226,17 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "";
     if (message === "PAYMENT_NOT_FOUND") return NextResponse.json({ error: "Payment reference not found." }, { status: 404 });
     if (message === "BOOKING_NOT_FOUND") return NextResponse.json({ error: "Booking not found." }, { status: 404 });
-    if (message === "PROVIDER_MISMATCH" || message === "PAYMENT_MISMATCH" || message === "OVERPAYMENT" || message === "REFUND_MISMATCH") {
+    if (
+      message === "PROVIDER_MISMATCH" ||
+      message === "PAYMENT_MISMATCH" ||
+      message === "OVERPAYMENT" ||
+      message === "REFUND_MISMATCH" ||
+      message === "BOOKING_PAYMENT_CURRENCY_MISMATCH" ||
+      message === "BOOKING_PAID_EXCEEDS_TOTAL" ||
+      message === "BOOKING_BALANCE_MISMATCH" ||
+      message === "INVALID_BOOKING_TOTAL" ||
+      message === "INVALID_BOOKING_BALANCE"
+    ) {
       return NextResponse.json({ error: "Payment could not be reconciled safely." }, { status: 409 });
     }
     console.error("Paystack webhook error", error);
