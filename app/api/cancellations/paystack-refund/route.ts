@@ -367,7 +367,6 @@ export async function POST(request: Request) {
             where: {
               id: allocation.id,
               status: "PENDING",
-              providerRefundId: null,
             },
             data: {
               providerRefundId: initiated.refundId,
