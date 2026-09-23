@@ -37,7 +37,7 @@ export async function queueBalanceReminders(){
  const today=new Date().toISOString().slice(0,10);
  for(const booking of bookings){
   const dedupeKey=`BALANCE_REMINDER:${booking.id}:${today}`;
-  await queueNotification({type:"BALANCE_REMINDER",recipientEmail:booking.customer.email,recipientName:booking.customer.name,subject:"Rose Safaris Africa payment reminder",payload:{bookingReference:booking.reference,balanceFormatted:`${booking.currency} ${(booking.balanceMinor/100).toFixed(2)}`},dedupeKey}).catch(error=>{if(!(error instanceof Error)||!error.message.includes("Unique constraint"))throw error;});
+  await queueNotification({type:"BALANCE_REMINDER",recipientEmail:booking.customer.email,recipientName:booking.customer.name,subject:"Rose Safaris Africa payment reminder",payload:{bookingReference:booking.reference,balanceFormatted:`${booking.currency} ${(booking.balanceMinor/100).toFixed(2)}`},dedupeKey}).catch(error=>{if(!(error instanceof Prisma.PrismaClientKnownRequestError)||error.code!=="P2002")throw error;});
  }
 }
 export async function processPendingNotifications(limit=25){
