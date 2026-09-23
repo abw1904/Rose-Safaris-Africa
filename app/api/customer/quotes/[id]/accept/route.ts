@@ -15,6 +15,14 @@ function reference() {
 }
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  const limit = await enforceRateLimit(`quote-acceptance:${requestIp(request)}`, 10, 60);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many quote acceptance attempts. Please try again shortly." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfter) } },
+    );
+  }
+
   const body = await request.json().catch(() => ({}));
   if (body?.termsAccepted !== true) return NextResponse.json({ error: "You must agree to the Rose Safaris Africa Terms & Conditions and Cancellation & Refund Policy before creating a booking." }, { status: 400 });
   const session = await auth.api.getSession({ headers: await headers() });
