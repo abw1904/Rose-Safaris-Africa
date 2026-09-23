@@ -1,3 +1,13 @@
+export type ReceivedEmailAttachment = {
+  id: string;
+  filename: string;
+  content_type: string;
+  size?: number;
+  content_disposition?: string;
+  content_id?: string;
+  download_url?: string;
+};
+
 export type ReceivedEmailSummary = {
   id: string;
   to: string[];
@@ -5,12 +15,7 @@ export type ReceivedEmailSummary = {
   created_at: string;
   subject: string;
   message_id?: string | null;
-  attachments?: Array<{
-    id: string;
-    filename: string;
-    content_type: string;
-    size?: number;
-  }>;
+  attachments?: ReceivedEmailAttachment[];
 };
 
 export type ReceivedEmail = ReceivedEmailSummary & {
@@ -48,6 +53,12 @@ async function resendRequest<T>(path: string): Promise<T> {
   return data as T;
 }
 
+function validateId(value: string, errorCode: string) {
+  if (!value || !/^[A-Za-z0-9_-]+$/.test(value)) {
+    throw new Error(errorCode);
+  }
+}
+
 export async function listReceivedEmails(limit = 50) {
   const safeLimit = Math.min(Math.max(limit, 1), 100);
   return resendRequest<{
@@ -58,11 +69,18 @@ export async function listReceivedEmails(limit = 50) {
 }
 
 export async function getReceivedEmail(id: string) {
-  if (!id || !/^[A-Za-z0-9_-]+$/.test(id)) {
-    throw new Error("INVALID_EMAIL_ID");
-  }
+  validateId(id, "INVALID_EMAIL_ID");
 
   return resendRequest<ReceivedEmail>(
     `/emails/receiving/${encodeURIComponent(id)}`,
   );
+}
+
+export async function listReceivedAttachments(emailId: string) {
+  validateId(emailId, "INVALID_EMAIL_ID");
+
+  return resendRequest<{
+    object: "list";
+    data: ReceivedEmailAttachment[];
+  }>(`/emails/receiving/${encodeURIComponent(emailId)}/attachments`);
 }
