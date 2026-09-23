@@ -75,17 +75,19 @@ export async function initiatePaystackRefund({
   }
 
   const refundData = body.data;
+  const transaction = refundData.transaction;
   if (
     typeof refundData.currency !== "string" ||
     refundData.currency.toUpperCase() !== BOOKING_CURRENCY ||
-    refundData.amount !== amountMinor
+    refundData.amount !== amountMinor ||
+    typeof transaction?.reference !== "string"
   ) {
     throw new Error("PAYSTACK_REFUND_MISMATCH");
   }
 
   return {
     refundId: String(refundData.id),
-    providerTransactionReference: refundData.transaction.reference,
+    providerTransactionReference: transaction.reference,
     providerStatus,
     amountMinor,
     currency: BOOKING_CURRENCY,
