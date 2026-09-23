@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { settlePayment } from "@/lib/payment-settlement";
 import { queueNotification } from "@/lib/notifications";
 import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
+import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
 
 export async function GET(request: Request) {
   const limit = await enforceRateLimit(`payment-status:${requestIp(request)}`, 30, 60);
@@ -52,9 +53,9 @@ export async function GET(request: Request) {
           const currencyMatches = String(gateway.currency).toUpperCase() === payment.currency.toUpperCase();
 
           if (successful && amountMatches && currencyMatches) {
-            await prisma.$transaction(async (tx) => {
+            const settlement = await prisma.$transaction(async (tx) => {
               const current = await tx.payment.findUnique({ where: { id: payment.id } });
-              if (!current || current.status !== "PENDING") return;
+              if (!current || current.status !== "PENDING") return null;
 
               const paid = await tx.payment.aggregate({
                 where: { bookingId: current.bookingId, status: "PAID", id: { not: current.id } },
@@ -64,7 +65,7 @@ export async function GET(request: Request) {
               const booking = await tx.booking.findUnique({ where: { id: current.bookingId } });
               if (!booking) throw new Error("BOOKING_NOT_FOUND");
 
-              const settlement = settlePayment({
+              const result = settlePayment({
                 bookingTotalMinor: booking.totalMinor,
                 alreadyPaidMinor: paidMinor,
                 incomingAmountMinor: current.amountMinor,
@@ -78,12 +79,52 @@ export async function GET(request: Request) {
               await tx.booking.update({
                 where: { id: current.bookingId },
                 data: {
-                  balanceMinor: settlement.remainingMinor,
-                  status: settlement.fullyPaid ? "CONFIRMED" : "PENDING",
+                  balanceMinor: result.remainingMinor,
+                  status: result.fullyPaid ? "CONFIRMED" : "PENDING",
                 },
               });
+
+              return result;
             }, { isolationLevel: "Serializable" });
-            await queueNotification({ type: "PAYMENT_RECEIVED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Payment received by Rose Safaris Africa", payload: { bookingReference: payment.booking.reference, remainingFormatted: `${payment.currency} ${(payment.booking.balanceMinor / 100).toFixed(2)}` }, dedupeKey: `PAYMENT_RECEIVED:${payment.id}` });
+
+            if (settlement) {
+              const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
+              const policyPayload = {
+                termsUrl: \`${baseUrl}${TERMS_PATH}\`,
+                cancellationUrl: \`${baseUrl}${CANCELLATION_POLICY_PATH}\`,
+                policyVersion: \`Terms ${CURRENT_TERMS_VERSION}; Cancellation ${CURRENT_CANCELLATION_POLICY_VERSION}\`,
+              };
+
+              await queueNotification({
+                type: "PAYMENT_RECEIVED",
+                recipientEmail: session.user.email,
+                recipientName: session.user.name,
+                subject: "Payment received by Rose Safaris Africa",
+                payload: {
+                  bookingReference: payment.booking.reference,
+                  remainingFormatted: \`${payment.currency} ${(settlement.remainingMinor / 100).toFixed(2)}\`,
+                  portalUrl: \`${baseUrl}/account\`,
+                  ...policyPayload,
+                },
+                dedupeKey: \`PAYMENT_RECEIVED:${payment.id}\`,
+              });
+
+              if (settlement.fullyPaid) {
+                await queueNotification({
+                  type: "BOOKING_CONFIRMED",
+                  recipientEmail: session.user.email,
+                  recipientName: session.user.name,
+                  subject: "Your Rose Safaris Africa booking is confirmed",
+                  payload: {
+                    bookingReference: payment.booking.reference,
+                    portalUrl: \`${baseUrl}/account\`,
+                    ...policyPayload,
+                  },
+                  dedupeKey: \`BOOKING_CONFIRMED:${payment.booking.id}\`,
+                });
+              }
+            }
+
           } else if (["failed", "abandoned", "reversed"].includes(String(gateway.status))) {
             await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
             await queueNotification({ type: "PAYMENT_FAILED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Rose Safaris Africa payment update", payload: { bookingReference: payment.booking.reference }, dedupeKey: `PAYMENT_FAILED:${payment.id}` });
