@@ -22,7 +22,7 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       subject: "Your Rose Safaris Africa journey quote is ready",
       payload: { quoteId: quote.id, totalFormatted: `${quote.currency} ${(quote.totalMinor / 100).toFixed(2)}`, depositFormatted: `${quote.currency} ${(quote.depositMinor / 100).toFixed(2)}`, portalUrl },
       dedupeKey: `QUOTE_READY:${quote.id}`,
-    });
+    }).catch((error) => console.error("Quote ready notification queue error", error));
     await writeAuditLog({ actorUserId: auth.session?.user.id, action: "QUOTE_SENT", entityType: "Quote", entityId: quote.id });
     return NextResponse.json({ quote: sent });
   } catch (error) {
