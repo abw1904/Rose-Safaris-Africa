@@ -80,7 +80,7 @@ export async function GET(request: Request) {
                 where: { id: current.bookingId },
                 data: {
                   balanceMinor: result.remainingMinor,
-                  status: result.fullyPaid ? "CONFIRMED" : "PENDING",
+                  status: result.fullyPaid ? "CONFIRMED" : booking.status,
                 },
               });
 
@@ -117,14 +117,13 @@ export async function GET(request: Request) {
                   subject: "Your Rose Safaris Africa booking is confirmed",
                   payload: {
                     bookingReference: payment.booking.reference,
-                    portalUrl: \`${baseUrl}/account\`,
+                    portalUrl: `${baseUrl}/account`,
                     ...policyPayload,
                   },
                   dedupeKey: `BOOKING_CONFIRMED:${payment.booking.id}`,
                 });
               }
             }
-
           } else if (["failed", "abandoned", "reversed"].includes(String(gateway.status))) {
             await prisma.payment.update({ where: { id: payment.id }, data: { status: "FAILED" } });
             await queueNotification({ type: "PAYMENT_FAILED", recipientEmail: session.user.email, recipientName: session.user.name, subject: "Rose Safaris Africa payment update", payload: { bookingReference: payment.booking.reference }, dedupeKey: `PAYMENT_FAILED:${payment.id}` });
