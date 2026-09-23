@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+
 import { authClient } from "@/lib/auth-client";
 
 type SiteNavProps = {
@@ -15,12 +16,10 @@ export default function SiteNav({
   backHref = "/",
   backLabel = "← Home",
 }: SiteNavProps) {
+  const pathname = usePathname();
   const { data: session, isPending } = authClient.useSession();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
-
-  const isAdmin = mounted && session?.user.role === "admin";
+  const isAdmin = !isPending && session?.user.role === "admin";
+  const accountReady = !isPending;
 
   return (
     <nav className="nav solid">
@@ -64,19 +63,19 @@ export default function SiteNav({
         ) : null}
       </div>
 
-      {!isAdmin && variant === "full" ? (
+      {accountReady && !isAdmin && variant === "full" ? (
         <Link className="navcta" href="/journey">
           Plan my journey
         </Link>
       ) : null}
 
-      {!isAdmin && variant === "back" && !session && (
+      {accountReady && !isAdmin && variant === "back" && !session && (
         <Link className="navcta" href="/journey">
           Plan my journey
         </Link>
       )}
 
-      {isPending ? <span className="sr-only">Checking account</span> : null}
+      {isPending ? <span className="sr-only" role="status">Checking account</span> : null}
     </nav>
   );
 }
