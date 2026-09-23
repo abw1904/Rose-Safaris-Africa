@@ -1,12 +1,10 @@
+import SiteNav from "@/components/site-nav";
 import Link from "next/link";
 
 export default function Page() {
   return (
     <main>
-      <nav className="nav solid">
-        <Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link>
-        <Link className="text-link dark-link" href="/">← Home</Link>
-      </nav>
+      <SiteNav variant="back" />
       <section className="legal-page">
         <p className="eyebrow dark">CUSTOMER INFORMATION</p>
         <h1>Terms & Conditions</h1>
