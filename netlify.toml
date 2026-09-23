@@ -2,5 +2,8 @@
   command = "npm run db:migrate && npm run build"
   publish = ".next"
 
+  [build.environment]
+    SECRETS_SCAN_OMIT_KEYS = "BETTER_AUTH_URL,BETTER_AUTH_TRUSTED_ORIGINS"
+
 [functions]
   directory = "netlify/functions"
