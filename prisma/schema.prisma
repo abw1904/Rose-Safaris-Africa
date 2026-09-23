@@ -244,7 +244,7 @@ model Refund {
   provider                    PaymentProvider @default(MANUAL)
   reference                   String       @unique
   providerTransactionReference String?
-  providerRefundId            String?
+  providerRefundId            String? @unique
   providerStatus              String?
   status                      RefundStatus @default(PROCESSED)
   processedAt           DateTime?
@@ -269,7 +269,7 @@ model RefundAllocation {
   amountMinor              Int
   currency                 String
   providerTransactionReference String
-  providerRefundId         String?
+  providerRefundId         String? @unique
   providerStatus           String?
   status                   RefundStatus @default(PENDING)
   processedAt              DateTime?
