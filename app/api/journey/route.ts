@@ -75,24 +75,46 @@ export async function POST(request: Request) {
       ? await prisma.customer.findUnique({ where: { userId: session.user.id } })
       : null;
 
-    if (!customer) {
-      customer = await prisma.customer.findUnique({ where: { email } });
-    }
-
-    if (customer?.userId && customer.userId !== session?.user?.id) {
+    if (customer && customer.userId !== session?.user?.id) {
       return NextResponse.json(
-        { error: "This email is already associated with another customer account." },
+        { error: "Your customer profile is associated with another account." },
         { status: 409 },
       );
+    }
+
+    if (!customer && session?.user?.id) {
+      customer = await prisma.customer.findFirst({
+        where: {
+          email,
+          userId: null,
+        },
+      });
+
+      if (customer) {
+        customer = await prisma.customer.update({
+          where: { id: customer.id },
+          data: { name, userId: session.user.id },
+        });
+      }
+    }
+
+    if (!customer && !session?.user?.id) {
+      const existing = await prisma.customer.findUnique({ where: { email } });
+
+      if (existing?.userId) {
+        return NextResponse.json(
+          { error: "This email is already associated with a customer account. Please sign in before submitting a journey request." },
+          { status: 409 },
+        );
+      }
+
+      customer = existing;
     }
 
     if (customer) {
       customer = await prisma.customer.update({
         where: { id: customer.id },
-        data: {
-          name,
-          ...(session?.user?.id ? { userId: session.user.id } : {}),
-        },
+        data: { name },
       });
     } else {
       customer = await prisma.customer.create({
