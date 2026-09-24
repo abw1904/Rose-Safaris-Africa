@@ -6,6 +6,8 @@ const routes = [
   "/",
   "/about",
   "/experiences",
+  "/experiences/wildlife-safaris",
+  "/experiences/safari-and-beach",
   "/kenya-safaris",
   "/destinations",
   "/destinations/maasai-mara",
