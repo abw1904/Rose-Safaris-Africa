@@ -1,4 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Kenya Travel Information | Rose Safaris Africa",
+  description: "Practical Kenya travel information covering documents, insurance, health preparation, safari conditions, luggage and guest responsibilities.",
+  alternates: { canonical: "/travel-information" },
+};
 
 export default function Page() {
  return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/">← Home</Link></nav><section className="legal-page"><p className="eyebrow dark">TRAVEL INFORMATION</p><h1>Travel Information & Customer Responsibilities</h1><p className="legal-lead">Important preparation guidance for guests travelling with Rose Safaris Africa.</p>
