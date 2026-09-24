@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 type Assignment={id:string;type:string;status:string;title:string;notes?:string|null;supplier?:{name:string}|null;vehicle?:{name:string}|null;driver?:{name:string}|null;accommodation?:{name:string}|null;activity?:{name:string}|null};
 type Cost={id:string;description:string;amountMinor:number;currency:string;status:string;dueDate?:string|null;supplier:{name:string}};
 type Booking={id:string;reference:string;status:string;totalMinor:number;depositMinor:number;balanceMinor:number;currency:string;customer:{name:string;email:string};supplierCosts:Cost[]};
-type Payment={id:string;amountMinor:number;currency:string;method:string;status:string;transactionId?:string|null;receivedAt?:string|null;createdAt:string};
+type Payment={id:string;bookingId:string;amountMinor:number;currency:string;method:string;status:string;transactionId?:string|null;receivedAt?:string|null;createdAt:string};
 type Finance={financialIntegrity:boolean;integrityIssues:string[];revenue:{totalMinor:number;paidMinor:number;outstandingMinor:number};suppliers:{estimatedMinor:number;confirmedMinor:number;paidMinor:number;committedMinor:number;projectedMinor:number};margin:{projectedMinor:number;committedMinor:number;cashAfterPaidSuppliersMinor:number}|null};
 type Supplier={id:string;name:string};
 type Resources={vehicles:{id:string;name:string}[];drivers:{id:string;name:string}[];accommodations:{id:string;name:string}[];activities:{id:string;name:string}[]};
