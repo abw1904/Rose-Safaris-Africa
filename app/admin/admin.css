@@ -224,3 +224,101 @@
 .enquiry-customer-update{margin-top:15px;padding:13px 15px;background:#f1eee7;border-left:2px solid var(--ink)}
 .enquiry-customer-update small{display:block;font-size:8px;letter-spacing:.13em;color:var(--muted);margin-bottom:6px}
 .enquiry-customer-update p{margin:0!important;color:var(--ink)!important;font-size:12px!important;line-height:1.6!important;white-space:pre-wrap}
+
+
+/* Final executive spacing pass */
+.workflow-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  padding-top:14px;
+}
+.workflow-card{
+  min-width:0;
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr) auto;
+  align-items:start;
+  gap:18px;
+  padding:24px 22px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.18);
+  box-sizing:border-box;
+}
+.workflow-card:hover{
+  padding-left:22px;
+  background:#ebe5d9;
+}
+.workflow-card-primary{
+  padding-left:22px;
+  padding-right:22px;
+  background:#f0ebe0;
+}
+.workflow-card-primary:hover{padding-left:22px}
+.workflow-card>div{min-width:0}
+.workflow-card strong{
+  display:block;
+  font-size:16px;
+  line-height:1.35;
+}
+.workflow-card p{
+  margin:8px 0 0;
+  max-width:42ch;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.workflow-card b{
+  align-self:end;
+  padding-bottom:2px;
+  font-size:9px;
+  line-height:1.4;
+  text-transform:uppercase;
+  letter-spacing:.12em;
+  white-space:nowrap;
+}
+.workflow-count{
+  min-width:0;
+  font-size:28px;
+  line-height:1;
+  padding-top:2px;
+}
+.enquiry-row{
+  min-width:0;
+}
+.enquiry-main{
+  min-width:0;
+}
+.enquiry-main p{
+  overflow-wrap:anywhere;
+}
+.enquiry-next{
+  min-width:0;
+  box-sizing:border-box;
+  align-content:start;
+  gap:9px;
+  padding:18px 0 18px 22px;
+}
+.enquiry-next span{
+  display:block;
+  overflow-wrap:anywhere;
+}
+.enquiry-next .admin-action-link{
+  display:inline-block;
+  width:max-content;
+  max-width:100%;
+  white-space:normal;
+  line-height:1.4;
+}
+@media(max-width:800px){
+  .workflow-grid{grid-template-columns:1fr}
+  .workflow-card{
+    grid-template-columns:42px minmax(0,1fr);
+    gap:15px;
+  }
+  .workflow-card b{
+    grid-column:2;
+    align-self:start;
+    margin-top:4px;
+  }
+}
