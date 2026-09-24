@@ -210,3 +210,13 @@
 #operations,#itinerary,#assignments,#reconciliation,#finance{scroll-margin-top:28px}
 @media(max-width:900px){.booking-phase-rail{grid-template-columns:repeat(3,1fr)}.booking-phase:nth-child(3){border-right:0}.booking-phase:nth-child(n+4){border-top:1px solid var(--line)}}
 @media(max-width:600px){.booking-control-heading{display:grid}.booking-phase-rail{grid-template-columns:repeat(2,1fr)}.booking-phase:nth-child(3){border-right:1px solid var(--line)}.booking-phase:nth-child(2n){border-right:0}.booking-phase:nth-child(n+3){border-top:1px solid var(--line)}.booking-next-action{display:grid;gap:14px}}
+
+/* Booking payment control */
+.admin-payment-summary{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:22px 0 0}
+.admin-payment-summary>div{padding:18px 20px;border-right:1px solid var(--line)}
+.admin-payment-summary>div:last-child{border-right:0}
+.admin-payment-summary small{display:block;font-size:8px;letter-spacing:.13em;color:var(--muted);margin-bottom:7px}
+.admin-payment-summary strong{font-size:19px}
+.admin-payment-form{margin-top:22px}
+.payment-history{margin-top:24px;border-top:1px solid var(--line)}
+@media(max-width:700px){.admin-payment-summary{grid-template-columns:1fr}.admin-payment-summary>div{border-right:0;border-bottom:1px solid var(--line)}.admin-payment-summary>div:last-child{border-bottom:0}}
