@@ -13,6 +13,7 @@ function render(n:{type:string;recipientName:string|null;subject:string;payload:
  const name=esc(n.recipientName||"there");
  const lines:Record<string,string>={
   ENQUIRY_RECEIVED:`Thank you for contacting Rose Safaris Africa. We have received your journey enquiry and our team will review it shortly. <a href="${esc(p.portalUrl)}">View your journey portal</a>.`,
+  ENQUIRY_DETAILS_ADDED:`A customer has added new details to journey enquiry ${esc(p.enquiryId)}. Customer: ${esc(p.customerName)} (${esc(p.customerEmail)}). Details: ${esc(p.details)} <a href="${esc(p.portalUrl)}">Open the enquiry pipeline</a>.`,
   QUOTE_READY:`Your Rose Safaris Africa quote is ready. We have prepared a tailored proposal for your journey. <a href="${esc(p.portalUrl)}">Review your quote and continue</a>.`,
   QUOTE_UPDATED:`Your Rose Safaris Africa quote has been updated. Please review the latest price and payment terms in your private journey portal. <a href="${esc(p.portalUrl)}">Review your updated quote</a>.`,
   QUOTE_ACCEPTED:`Your Rose Safaris Africa quote has been accepted and booking ${esc(p.bookingReference)} is now ready in your portal. <a href="${esc(p.portalUrl)}">View your booking</a>. The booking is subject to our <a href="${esc(p.termsUrl)}">Terms & Conditions</a> and <a href="${esc(p.cancellationUrl)}">Cancellation & Refund Policy</a> (versions ${esc(p.policyVersion)}).`,
