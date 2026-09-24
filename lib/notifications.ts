@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma as db } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 
-export type NotificationType = "ENQUIRY_RECEIVED"|"QUOTE_READY"|"QUOTE_ACCEPTED"|"BOOKING_CONFIRMED"|"BOOKING_STATUS_UPDATED"|"PAYMENT_RECEIVED"|"PAYMENT_FAILED"|"BALANCE_REMINDER"|"ITINERARY_UPDATED"|"EMAIL_VERIFICATION"|"PASSWORD_RESET"|"CANCELLATION_REQUESTED"|"CANCELLATION_DECISION";
+export type NotificationType = "ENQUIRY_RECEIVED"|"QUOTE_READY"|"QUOTE_UPDATED"|"QUOTE_ACCEPTED"|"BOOKING_CONFIRMED"|"BOOKING_STATUS_UPDATED"|"PAYMENT_RECEIVED"|"PAYMENT_FAILED"|"BALANCE_REMINDER"|"ITINERARY_UPDATED"|"EMAIL_VERIFICATION"|"PASSWORD_RESET"|"CANCELLATION_REQUESTED"|"CANCELLATION_DECISION";
 
 export async function queueNotification(input:{type:NotificationType;recipientEmail:string;recipientName?:string;subject:string;payload:Prisma.InputJsonValue;dedupeKey?:string}) {
   return db.notification.create({data:{dedupeKey:input.dedupeKey,type:input.type,recipientEmail:input.recipientEmail,recipientName:input.recipientName,subject:input.subject,payload:input.payload}});
@@ -14,6 +14,7 @@ function render(n:{type:string;recipientName:string|null;subject:string;payload:
  const lines:Record<string,string>={
   ENQUIRY_RECEIVED:`Thank you for contacting Rose Safaris Africa. We have received your journey enquiry and our team will review it shortly. <a href="${esc(p.portalUrl)}">View your journey portal</a>.`,
   QUOTE_READY:`Your Rose Safaris Africa quote is ready. We have prepared a tailored proposal for your journey. <a href="${esc(p.portalUrl)}">Review your quote and continue</a>.`,
+  QUOTE_UPDATED:`Your Rose Safaris Africa quote has been updated. Please review the latest price and payment terms in your private journey portal. <a href="${esc(p.portalUrl)}">Review your updated quote</a>.`,
   QUOTE_ACCEPTED:`Your Rose Safaris Africa quote has been accepted and booking ${esc(p.bookingReference)} is now ready in your portal. <a href="${esc(p.portalUrl)}">View your booking</a>. The booking is subject to our <a href="${esc(p.termsUrl)}">Terms & Conditions</a> and <a href="${esc(p.cancellationUrl)}">Cancellation & Refund Policy</a> (versions ${esc(p.policyVersion)}).`,
   BOOKING_CONFIRMED:`Your Rose Safaris Africa booking is confirmed. We look forward to welcoming you. <a href="${esc(p.portalUrl)}">View your journey</a>. Your booking remains subject to our <a href="${esc(p.termsUrl)}">Terms & Conditions</a> and <a href="${esc(p.cancellationUrl)}">Cancellation & Refund Policy</a> (versions ${esc(p.policyVersion)}).`,
   BOOKING_STATUS_UPDATED:`Your Rose Safaris Africa booking ${esc(p.bookingReference)} has been updated to <strong>${esc(p.status)}</strong>. <a href="${esc(p.portalUrl)}">View your journey</a>. Your booking remains subject to our <a href="${esc(p.termsUrl)}">Terms & Conditions</a> and <a href="${esc(p.cancellationUrl)}">Cancellation & Refund Policy</a> (versions ${esc(p.policyVersion)}).`,
