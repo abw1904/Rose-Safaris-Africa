@@ -3,20 +3,19 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
-type Enquiry = {
-  id: string;
-  customer: { name: string };
-  destinations: string[];
-};
-
+type Enquiry = { id: string; customer: { name: string }; destinations: string[] };
 type Quote = {
   id: string;
   totalMinor: number;
   supplierCostMinor: number;
   grossMarginMinor: number;
+  depositMinor: number;
+  depositPercent: number | null;
   currency: string;
   status: string;
-  enquiry: { id: string; customer: { name: string }; destinations: string[] };
+  expiresAt?: string | null;
+  notes?: string | null;
+  enquiry: { id: string; customer: { name: string; email?: string }; destinations: string[] };
   booking?: { reference: string } | null;
 };
 
@@ -31,10 +30,16 @@ export default function Quotes() {
   const [supplierCost, setSupplierCost] = useState("");
   const [deposit, setDeposit] = useState("50");
   const [message, setMessage] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTotal, setEditTotal] = useState("");
+  const [editSupplierCost, setEditSupplierCost] = useState("");
+  const [editDeposit, setEditDeposit] = useState("50");
+  const [editNotes, setEditNotes] = useState("");
+  const [savingId, setSavingId] = useState<string | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requestedEnquiry = params.get("enquiry");
+    const requestedEnquiry = new URLSearchParams(window.location.search).get("enquiry");
     if (requestedEnquiry) setEnquiryId(requestedEnquiry);
   }, []);
 
@@ -46,49 +51,96 @@ export default function Quotes() {
     setQuotes(qj.quotes ?? []);
   }
 
-  useEffect(() => {
-    void load();
-  }, []);
+  useEffect(() => { void load(); }, []);
+
+  function beginEdit(q: Quote) {
+    setEditingId(q.id);
+    setEditTotal((q.totalMinor / 100).toFixed(2));
+    setEditSupplierCost((q.supplierCostMinor / 100).toFixed(2));
+    setEditDeposit(String(q.depositPercent ?? (q.totalMinor ? Math.round(q.depositMinor / q.totalMinor * 100) : 50)));
+    setEditNotes(q.notes ?? "");
+    setMessage("");
+  }
 
   async function createQuote(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (creating) return;
+    setCreating(true);
     setMessage("");
-
-    const r = await fetch("/api/quotes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        enquiryId,
-        totalMinor: Math.round(Number(total) * 100),
-        supplierCostMinor: Math.round(Number(supplierCost || 0) * 100),
-        depositPercent: Number(deposit),
-      }),
-    });
-
-    const d = await r.json();
-    if (!r.ok) {
-      setMessage(d.error ?? "Unable to create quote.");
-      return;
+    try {
+      const r = await fetch("/api/quotes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enquiryId,
+          totalMinor: Math.round(Number(total) * 100),
+          supplierCostMinor: Math.round(Number(supplierCost || 0) * 100),
+          depositPercent: Number(deposit),
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        setMessage(d.error ?? "Unable to create quote.");
+        if (d.quote) {
+          beginEdit(d.quote);
+          document.getElementById("recent-quotes")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        return;
+      }
+      setMessage("Quote created. It is ready to review and send to the customer.");
+      setTotal("");
+      setSupplierCost("");
+      await load();
+    } finally {
+      setCreating(false);
     }
+  }
 
-    setMessage("Draft quote created. Review the figures, then send it to the customer.");
-    setTotal("");
-    setSupplierCost("");
-    await load();
+  async function saveEdit(id: string, emailCustomer: boolean) {
+    if (savingId) return;
+    setSavingId(id);
+    setMessage("");
+    try {
+      const r = await fetch(`/api/quotes/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          totalMinor: Math.round(Number(editTotal) * 100),
+          supplierCostMinor: Math.round(Number(editSupplierCost || 0) * 100),
+          depositPercent: Number(editDeposit),
+          notes: editNotes,
+          emailCustomer,
+        }),
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        setMessage(d.error ?? "Unable to update quote.");
+        return;
+      }
+      setEditingId(null);
+      setMessage(emailCustomer ? "Quote updated and customer email notification queued." : "Quote updated.");
+      await load();
+    } finally {
+      setSavingId(null);
+    }
   }
 
   async function sendQuote(id: string) {
+    if (savingId) return;
+    setSavingId(id);
     setMessage("");
-    const r = await fetch(`/api/quotes/${id}/send`, { method: "POST" });
-    const d = await r.json();
-
-    if (!r.ok) {
-      setMessage(d.error ?? "Unable to send quote.");
-      return;
+    try {
+      const r = await fetch(`/api/quotes/${id}/send`, { method: "POST" });
+      const d = await r.json();
+      if (!r.ok) {
+        setMessage(d.error ?? "Unable to send quote.");
+        return;
+      }
+      setMessage("Quote sent to the customer portal and email queue.");
+      await load();
+    } finally {
+      setSavingId(null);
     }
-
-    setMessage("Quote sent to the customer's portal and email queue.");
-    await load();
   }
 
   return (
@@ -102,80 +154,68 @@ export default function Quotes() {
       <section className="admin-content">
         <p className="eyebrow dark">OPERATIONS</p>
         <h1>Quotes</h1>
-        <p className="admin-intro">
-          Prepare a considered proposal, review margin, then release it to the customer's private portal.
-        </p>
+        <p className="admin-intro">Prepare a considered proposal, review margin, then release it to the customer's private portal.</p>
+
+        {message && <div className="form-message quote-action-message" role="status" aria-live="polite">{message}</div>}
 
         <form className="admin-form" onSubmit={createQuote}>
           <h2>Create draft quote · USD</h2>
+          <p className="admin-form-note">One active quote per enquiry. If a quote already exists, edit the existing quote below instead of creating another.</p>
           <label>
             Enquiry
             <select value={enquiryId} onChange={(e) => setEnquiryId(e.target.value)} required>
               <option value="">Select enquiry</option>
-              {enquiries.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.customer.name} · {e.destinations.join(", ") || "Custom journey"}
-                </option>
-              ))}
+              {enquiries.map((e) => <option key={e.id} value={e.id}>{e.customer.name} · {e.destinations.join(", ") || "Custom journey"}</option>)}
             </select>
           </label>
-
           <div className="form-row">
-            <label>
-              Total price
-              <input type="number" min="1" step="0.01" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="3000" required />
-            </label>
-            <label>
-              Supplier cost
-              <input type="number" min="0" step="0.01" value={supplierCost} onChange={(e) => setSupplierCost(e.target.value)} placeholder="2600" />
-            </label>
-            <label>
-              Deposit %
-              <input type="number" min="0" max="100" value={deposit} onChange={(e) => setDeposit(e.target.value)} />
-            </label>
+            <label>Total price<input type="number" min="1" step="0.01" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="3000" required /></label>
+            <label>Supplier cost<input type="number" min="0" step="0.01" value={supplierCost} onChange={(e) => setSupplierCost(e.target.value)} placeholder="2600" /></label>
+            <label>Deposit %<input type="number" min="0" max="100" value={deposit} onChange={(e) => setDeposit(e.target.value)} /></label>
           </div>
-
-          <button className="admin-button" type="submit">Create draft quote →</button>
-          {message && <p className="form-message">{message}</p>}
+          <button className="admin-button" type="submit" disabled={creating}>{creating ? "Creating quote…" : "Create draft quote →"}</button>
         </form>
 
-        <div className="admin-list">
+        <div className="admin-list" id="recent-quotes">
           <h2>Recent quotes</h2>
           {quotes.length === 0 ? (
-            <div className="empty-state">
-              <span>02</span>
-              <h2>No quotes yet</h2>
-              <p>Create the first draft from a customer enquiry above.</p>
-            </div>
-          ) : (
-            quotes.map((q) => (
-              <article className="admin-list-item" key={q.id}>
-                <div>
-                  <strong>{q.enquiry.customer.name}</strong>
-                  <p>{q.enquiry.destinations.join(" · ") || "Custom journey"} · {q.status}</p>
+            <div className="empty-state"><span>02</span><h2>No quotes yet</h2><p>Create the first draft from a customer enquiry above.</p></div>
+          ) : quotes.map((q) => (
+            <article className="admin-list-item" key={q.id}>
+              {editingId === q.id ? (
+                <div className="quote-editor">
+                  <div><strong>Edit quote · {q.enquiry.customer.name}</strong><p>{q.enquiry.destinations.join(" · ") || "Custom journey"} · {q.status}</p></div>
+                  <div className="form-row">
+                    <label>Total price<input type="number" min="1" step="0.01" value={editTotal} onChange={(e) => setEditTotal(e.target.value)} /></label>
+                    <label>Supplier cost<input type="number" min="0" step="0.01" value={editSupplierCost} onChange={(e) => setEditSupplierCost(e.target.value)} /></label>
+                    <label>Deposit %<input type="number" min="0" max="100" value={editDeposit} onChange={(e) => setEditDeposit(e.target.value)} /></label>
+                  </div>
+                  <label>Quote note<textarea value={editNotes} onChange={(e) => setEditNotes(e.target.value)} rows={4} maxLength={5000} /></label>
+                  <div className="admin-actions">
+                    <button className="admin-button" type="button" disabled={savingId === q.id} onClick={() => void saveEdit(q.id, q.status === "SENT")}>
+                      {savingId === q.id ? "Saving…" : q.status === "SENT" ? "Update & email customer →" : "Save quote →"}
+                    </button>
+                    <button className="text-button" type="button" disabled={savingId === q.id} onClick={() => setEditingId(null)}>Cancel</button>
+                  </div>
+                  {q.status === "SENT" && <p className="admin-form-note">Saving a sent quote updates the customer portal and queues an email notification automatically.</p>}
                 </div>
-
-                <div className="admin-metrics">
-                  <span><small>PRICE</small>{money(q.totalMinor, q.currency)}</span>
-                  <span><small>COST</small>{money(q.supplierCostMinor, q.currency)}</span>
-                  <span><small>MARGIN</small>{money(q.grossMarginMinor, q.currency)}</span>
-                </div>
-
-                {q.status === "DRAFT" && (
-                  <button className="text-button" onClick={() => void sendQuote(q.id)}>
-                    Send to customer →
-                  </button>
-                )}
-                {q.status === "SENT" && <span className="status-pill">Awaiting customer</span>}
-                {q.status === "ACCEPTED" && !q.booking && (
-                  <Link className="text-button" href={`/admin/bookings?quote=${q.id}`}>
-                    Create booking →
-                  </Link>
-                )}
-                {q.booking && <span className="status-pill">{q.booking.reference}</span>}
-              </article>
-            ))
-          )}
+              ) : (
+                <>
+                  <div><strong>{q.enquiry.customer.name}</strong><p>{q.enquiry.destinations.join(" · ") || "Custom journey"} · {q.status}</p></div>
+                  <div className="admin-metrics">
+                    <span><small>PRICE</small>{money(q.totalMinor, q.currency)}</span>
+                    <span><small>COST</small>{money(q.supplierCostMinor, q.currency)}</span>
+                    <span><small>MARGIN</small>{money(q.grossMarginMinor, q.currency)}</span>
+                  </div>
+                  {(q.status === "DRAFT" || q.status === "SENT") && <button className="text-button" disabled={savingId === q.id} onClick={() => beginEdit(q)}>Edit quote →</button>}
+                  {q.status === "DRAFT" && <button className="text-button" disabled={savingId === q.id} onClick={() => void sendQuote(q.id)}>Send to customer →</button>}
+                  {q.status === "SENT" && <span className="status-pill">Awaiting customer</span>}
+                  {q.status === "ACCEPTED" && !q.booking && <Link className="text-button" href={`/admin/bookings?quote=${q.id}`}>Create booking →</Link>}
+                  {q.booking && <span className="status-pill">{q.booking.reference}</span>}
+                </>
+              )}
+            </article>
+          ))}
         </div>
       </section>
     </main>
