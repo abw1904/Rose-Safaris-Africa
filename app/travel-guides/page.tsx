@@ -8,7 +8,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "/travel-guides" },
 };
 
-const guides = [["Best time to visit Kenya for safari","Understand the seasons and choose timing around the experience you want.","/travel-guides/best-time-to-visit-kenya"]];
+const guides = [
+  ["Best time to visit Kenya for safari","Understand the seasons and choose timing around the experience you want.","/travel-guides/best-time-to-visit-kenya"],
+  ["How much does a Kenya safari cost?","Understand the main factors behind safari pricing and how to compare a journey properly.","/travel-guides/kenya-safari-cost"],
+  ["How many days do you need for a Kenya safari?","Work out a realistic length for your route, wildlife time, coast and time to slow down.","/travel-guides/how-many-days-kenya-safari"],
+  ["Kenya safari packing list","A practical guide to clothing, luggage, outdoor essentials and what to bring.","/travel-guides/kenya-safari-packing-list"],
+  ["Planning your first Kenya safari","Start with the experience you want and turn it into a realistic private journey.","/travel-guides/first-time-kenya-safari"],
+];
 
 export default function TravelGuidesPage() {
   return <main><SiteNav variant="full"/>
