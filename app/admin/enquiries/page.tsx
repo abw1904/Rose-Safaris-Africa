@@ -1,12 +1,52 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-type Enquiry={id:string;status:string;createdAt:string;startDate?:string;endDate?:string;guests?:number;destinations:string[];interests:string[];notes?:string;customer:{name:string;email:string}};
+type Quote = { id:string; status:string; booking?:{id:string;reference:string}|null };
+type Enquiry={id:string;status:string;createdAt:string;startDate?:string;endDate?:string;guests?:number;destinations:string[];interests:string[];notes?:string;customer:{name:string;email:string};quotes:Quote[]};
 const fmt=(v?:string)=>v?new Intl.DateTimeFormat("en-GB",{dateStyle:"medium"}).format(new Date(v)):"—";
+
+function workflow(e: Enquiry) {
+  const quote = e.quotes[0];
+  if (quote?.booking) return { label:"CONVERTED", detail:"Booking created", href:"/admin/bookings", action:"View booking →", tone:"complete" };
+  if (quote?.status === "ACCEPTED") return { label:"ACCEPTED", detail:"Ready to convert into a booking", href:"/admin/bookings?quote="+quote.id, action:"Create booking →", tone:"attention" };
+  if (quote?.status === "SENT") return { label:"AWAITING CUSTOMER", detail:"Quote sent; waiting for customer response", href:"/admin/quotes", action:"View quote →", tone:"waiting" };
+  if (quote?.status === "DRAFT") return { label:"QUOTE IN PROGRESS", detail:"Draft quote needs review before sending", href:"/admin/quotes?enquiry="+e.id, action:"Edit quote →", tone:"attention" };
+  return { label:e.status === "REVIEWING" ? "REVIEW" : "NEW", detail:"No active quote yet", href:"/admin/quotes?enquiry="+e.id, action:"Prepare quote →", tone:"attention" };
+}
 
 export default function Enquiries(){
  const [items,setItems]=useState<Enquiry[]>([]);
+ const [filter,setFilter]=useState("ALL");
  useEffect(()=>{fetch("/api/enquiries").then(r=>r.json()).then(d=>setItems(d.enquiries??[]))},[]);
- return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/admin">← Dashboard</Link></nav><section className="admin-content"><p className="eyebrow dark">OPERATIONS</p><h1>Journey enquiries</h1><p className="admin-intro">Review new customer requests before preparing a tailored quote.</p><div className="admin-list">{items.length===0?<div className="empty-state"><span>01</span><h2>No enquiries yet</h2><p>Customer requests submitted through Design Your Journey will appear here.</p></div>:items.map(e=><article className="admin-list-item" key={e.id}><div><strong>{e.customer.name}</strong><p>{e.customer.email} · {e.status}</p><p>{fmt(e.startDate)} → {fmt(e.endDate)} · {e.guests??"—"} guests</p><p>{e.destinations.join(" · ")||"Custom journey"}{e.interests.length?" · "+e.interests.join(", "):""}</p>{e.notes&&<p>{e.notes}</p>}</div><Link className="text-button" href={"/admin/quotes?enquiry="+e.id}>Create quote →</Link></article>)}</div></section></main>;
+ const visible=useMemo(()=>filter==="ALL"?items:items.filter(e=>workflow(e).tone===filter),[items,filter]);
+ const counts=useMemo(()=>({ALL:items.length,attention:items.filter(e=>workflow(e).tone==="attention").length,waiting:items.filter(e=>workflow(e).tone==="waiting").length,complete:items.filter(e=>workflow(e).tone==="complete").length}),[items]);
+ return <main>
+  <nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/admin">← Dashboard</Link></nav>
+  <section className="admin-content">
+   <p className="eyebrow dark">OPERATIONS · PIPELINE</p><h1>Journey enquiries</h1>
+   <p className="admin-intro">Follow each customer from first request through proposal, acceptance and booking. The current operational step is shown on every enquiry.</p>
+   <div className="pipeline-summary">
+    <button className={filter==="ALL"?"pipeline-filter active":"pipeline-filter"} onClick={()=>setFilter("ALL")}>All <span>{counts.ALL}</span></button>
+    <button className={filter==="attention"?"pipeline-filter active":"pipeline-filter"} onClick={()=>setFilter("attention")}>Action required <span>{counts.attention}</span></button>
+    <button className={filter==="waiting"?"pipeline-filter active":"pipeline-filter"} onClick={()=>setFilter("waiting")}>Awaiting customer <span>{counts.waiting}</span></button>
+    <button className={filter==="complete"?"pipeline-filter active":"pipeline-filter"} onClick={()=>setFilter("complete")}>Converted <span>{counts.complete}</span></button>
+   </div>
+   <div className="admin-list">
+    {visible.length===0?<div className="empty-state"><span>01</span><h2>{items.length===0?"No enquiries yet":"No enquiries in this view"}</h2><p>{items.length===0?"Customer requests submitted through Design Your Journey will appear here.":"Choose another pipeline filter to see the remaining enquiries."}</p></div>:visible.map(e=>{
+      const next=workflow(e);
+      return <article className="admin-list-item enquiry-row" key={e.id}>
+       <div className="enquiry-main">
+        <div className="enquiry-heading"><strong>{e.customer.name}</strong><span className={"workflow-status "+next.tone}>{next.label}</span></div>
+        <p>{e.customer.email}</p>
+        <p>{fmt(e.startDate)} → {fmt(e.endDate)} · {e.guests??"—"} guests</p>
+        <p>{e.destinations.join(" · ")||"Custom journey"}{e.interests.length?" · "+e.interests.join(", "):""}</p>
+        {e.notes&&<p className="enquiry-note">{e.notes}</p>}
+       </div>
+       <div className="enquiry-next"><small>NEXT ACTION</small><span>{next.detail}</span><Link className="admin-action-link" href={next.href}>{next.action}</Link></div>
+      </article>;
+    })}
+   </div>
+  </section>
+ </main>;
 }
