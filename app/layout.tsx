@@ -63,7 +63,6 @@ const organizationSchema = {
     "Private Kenya safaris and bespoke African journeys designed around each traveller.",
   email: "info@rosesafarisafrica.com",
   areaServed: ["Kenya", "Africa"],
-  sameAs: [],
 };
 
 const websiteSchema = {
