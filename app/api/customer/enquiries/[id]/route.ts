@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
+import { queueNotification } from "@/lib/notifications";
 
 const MAX_DETAILS = 5000;
 
@@ -57,8 +58,25 @@ export async function PATCH(
 
     const updated = await prisma.journeyEnquiry.update({
       where: { id: enquiry.id },
-      data: { notes, status: enquiryStatusAfterUpdate(enquiry.notes) },
+      data: { notes },
       select: { id: true, notes: true, status: true, updatedAt: true },
+    });
+
+    await queueNotification({
+      type: "ENQUIRY_DETAILS_ADDED",
+      recipientEmail: "bookings@rosesafarisafrica.com",
+      recipientName: "Rose Safaris Africa bookings",
+      subject: `Customer added details to journey enquiry ${enquiry.id}`,
+      payload: {
+        enquiryId: enquiry.id,
+        customerName: customer.name,
+        customerEmail: customer.email,
+        details,
+        portalUrl: new URL("/admin/enquiries", (process.env.BETTER_AUTH_URL || process.env.URL || "https://rosesafarisafrica.com").replace(/\/+$/, "")).toString(),
+      },
+      dedupeKey: `ENQUIRY_DETAILS_ADDED:${enquiry.id}:${updated.updatedAt.toISOString()}`,
+    }).catch((error) => {
+      console.error("Enquiry details notification queue error", error);
     });
 
     await prisma.auditLog.create({
