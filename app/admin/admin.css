@@ -123,3 +123,55 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+
+/* Executive workflow queue */
+.admin-workflow{max-width:1200px;margin:0 auto;padding:0 6vw 72px}
+.admin-section-heading{display:flex;justify-content:space-between;align-items:end;gap:30px;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:0}
+.admin-section-heading h2{font-size:clamp(32px,4vw,48px);margin:10px 0 0}
+.admin-section-heading>span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-bottom:7px}
+.workflow-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0 28px}
+.workflow-card{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line);padding:25px 0;transition:padding .2s,background .2s}
+.workflow-card:hover{padding-left:10px;background:#ebe5d9}
+.workflow-card-primary{background:#f0ebe0;padding-left:14px;padding-right:14px}
+.workflow-card-primary:hover{padding-left:20px}
+.workflow-count{font-family:inherit;font-size:30px;min-width:38px}
+.workflow-card strong{font-size:16px;font-weight:600}
+.workflow-card p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+.workflow-card b{font-size:9px;text-transform:uppercase;letter-spacing:.12em;white-space:nowrap}
+.workflow-clear{display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:13px}
+.workflow-clear strong{color:var(--ink);font-size:15px}
+.admin-card-title-row{display:flex;align-items:center;gap:12px}
+.admin-unread-badge{font-size:9px;text-transform:uppercase;letter-spacing:.1em;padding:5px 7px;border:1px solid var(--line)}
+.pipeline-summary{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin-bottom:28px}
+.pipeline-filter{border:1px solid transparent;background:transparent;color:var(--muted);padding:10px 12px;font:inherit;font-size:9px;text-transform:uppercase;letter-spacing:.1em;cursor:pointer}
+.pipeline-filter span{margin-left:6px;color:var(--ink)}
+.pipeline-filter.active,.pipeline-filter:hover{border-color:var(--line);background:#ebe5d9;color:var(--ink)}
+.enquiry-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,330px);gap:35px;align-items:start}
+.enquiry-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.enquiry-main>p{margin:5px 0;color:var(--muted);font-size:13px;line-height:1.45}
+.enquiry-note{max-width:700px!important;margin-top:13px!important;padding-top:13px;border-top:1px solid var(--line)}
+.workflow-status{display:inline-flex;align-items:center;padding:5px 7px;font-size:8px;letter-spacing:.11em;text-transform:uppercase;border:1px solid var(--line)}
+.workflow-status.attention{background:#ebe5d9;color:var(--ink)}
+.workflow-status.waiting{background:transparent;color:var(--muted)}
+.workflow-status.complete{background:#f1eee7;color:var(--muted)}
+.enquiry-next{display:grid;gap:7px;padding-left:20px;border-left:1px solid var(--line)}
+.enquiry-next small{font-size:8px;letter-spacing:.13em;color:var(--muted)}
+.enquiry-next span{font-size:13px;line-height:1.45}
+.admin-action-link{font-size:9px;text-transform:uppercase;letter-spacing:.11em;color:var(--ink);text-decoration:none;margin-top:5px}
+.admin-action-link:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:800px){
+ .workflow-grid{grid-template-columns:1fr}
+ .workflow-card{grid-template-columns:auto 1fr}
+ .workflow-card b{grid-column:2}
+ .workflow-clear{display:grid}
+ .enquiry-row{grid-template-columns:1fr;gap:20px}
+ .enquiry-next{border-left:0;border-top:1px solid var(--line);padding:18px 0 0}
+}
+@media(max-width:700px){
+ .admin-workflow{padding-bottom:55px}
+ .admin-section-heading{display:block}
+ .admin-section-heading>span{display:block;margin-top:10px}
+ .pipeline-summary{overflow-x:auto;flex-wrap:nowrap}
+ .pipeline-filter{white-space:nowrap}
+}
