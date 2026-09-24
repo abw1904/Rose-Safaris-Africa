@@ -41,7 +41,7 @@ export default function BookingDetail({params}:{params:Promise<{id:string}>}){
  const costTotal=booking.supplierCosts.filter(c=>c.status!=="CANCELLED").reduce((s,c)=>s+c.amountMinor,0),margin=booking.totalMinor-costTotal;
  return <main><nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/admin/bookings">← Bookings</Link></nav><section className="admin-content"><p className="eyebrow dark">INTERNAL OPERATIONS</p><h1>{booking.reference}</h1><p className="admin-intro">{booking.customer.name} · {booking.customer.email}</p><div className="booking-control-bar"><div className="booking-control-heading"><span className="eyebrow dark">JOURNEY CONTROL</span><strong>{readiness?.overall==="READY"&&finance?.financialIntegrity?"READY FOR EXECUTION":"WORK IN PROGRESS"}</strong></div><div className="booking-phase-rail">
 {[
- {key:"payment",label:"Payment",anchor:"finance"},
+ {key:"payment",label:"Payment",anchor:"readiness"},
  {key:"suppliers",label:"Suppliers",anchor:"operations"},
  {key:"assignments",label:"Operations",anchor:"assignments"},
  {key:"itinerary",label:"Itinerary",anchor:"itinerary"},
