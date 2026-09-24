@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
 import { queueNotification } from "@/lib/notifications";
+import { sendEmail } from "@/lib/email";
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: "postgresql" }),
@@ -11,13 +12,23 @@ export const auth = betterAuth({
     minPasswordLength: 12,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      await queueNotification({
-        type: "PASSWORD_RESET",
-        recipientEmail: user.email,
-        recipientName: user.name,
-        subject: "Reset your Rose Safaris Africa password",
-        payload: { resetUrl: url },
-      }).catch((error) => console.error("Password reset notification queue error", error));
+      try {
+        await sendEmail({
+          to: user.email,
+          subject: "Reset your Rose Safaris Africa password",
+          html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${user.name},</p><p>We received a request to reset your Rose Safaris Africa password.</p><p><a href="${url}">Reset your password</a></p><p>If you did not request this, you can ignore this email.</p><p>Regards,<br>Rose Safaris Africa</p></div>`,
+          text: `Dear ${user.name},\n\nWe received a request to reset your Rose Safaris Africa password.\n\nReset your password: ${url}\n\nIf you did not request this, you can ignore this email.\n\nRose Safaris Africa`,
+        });
+      } catch (error) {
+        console.error("Password reset direct email failed; queuing fallback", error);
+        await queueNotification({
+          type: "PASSWORD_RESET",
+          recipientEmail: user.email,
+          recipientName: user.name,
+          subject: "Reset your Rose Safaris Africa password",
+          payload: { resetUrl: url },
+        });
+      }
     },
   },
   emailVerification: {
@@ -26,13 +37,23 @@ export const auth = betterAuth({
     autoSignInAfterVerification: false,
     expiresIn: 60 * 60,
     sendVerificationEmail: async ({ user, url }) => {
-      await queueNotification({
-        type: "EMAIL_VERIFICATION",
-        recipientEmail: user.email,
-        recipientName: user.name,
-        subject: "Verify your Rose Safaris Africa email",
-        payload: { verificationUrl: url },
-      }).catch((error) => console.error("Email verification notification queue error", error));
+      try {
+        await sendEmail({
+          to: user.email,
+          subject: "Verify your Rose Safaris Africa email",
+          html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${user.name},</p><p>Please verify your email address to activate your private Rose Safaris Africa journey portal.</p><p><a href="${url}">Verify your email address</a></p><p>This verification link expires in one hour.</p><p>Regards,<br>Rose Safaris Africa</p></div>`,
+          text: `Dear ${user.name},\n\nPlease verify your email address to activate your private Rose Safaris Africa journey portal.\n\nVerify your email address: ${url}\n\nThis verification link expires in one hour.\n\nRose Safaris Africa`,
+        });
+      } catch (error) {
+        console.error("Email verification direct email failed; queuing fallback", error);
+        await queueNotification({
+          type: "EMAIL_VERIFICATION",
+          recipientEmail: user.email,
+          recipientName: user.name,
+          subject: "Verify your Rose Safaris Africa email",
+          payload: { verificationUrl: url },
+        });
+      }
     },
   },
   user: {
