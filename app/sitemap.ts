@@ -17,6 +17,7 @@ const routes = [
   "/destinations/maasai-mara",
   "/destinations/amboseli",
   "/destinations/diani",
+  "/destinations/nairobi",
   "/travel-guides",
   "/travel-guides/best-time-to-visit-kenya",
   "/travel-guides/kenya-safari-cost",
