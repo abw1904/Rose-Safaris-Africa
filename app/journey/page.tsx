@@ -6,11 +6,13 @@ import { useState } from "react";
 
 const interests = ["Wildlife", "Beaches", "Culture", "Food", "Adventure", "Photography", "Relaxation"];
 const destinations = ["Nairobi", "Maasai Mara", "Amboseli", "Samburu", "Diani", "Mombasa", "Naivasha", "Mount Kenya"];
+const destinationExtras = ["Nightlife & Party", "I’m not sure — help me choose", "Other destination"];
 
 export default function Journey() {
   const [selected, setSelected] = useState<string[]>([]);
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
+  const [otherDestination, setOtherDestination] = useState("");
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,7 +34,12 @@ export default function Journey() {
           guests: Number(data.get("guests")),
           travelStyle: data.get("travelStyle"),
           interests: selected.filter((x) => interests.includes(x)),
-          destinations: selected.filter((x) => destinations.includes(x)),
+          destinations: [
+            ...selected.filter((x) => destinations.includes(x) || destinationExtras.includes(x)),
+            ...(selected.includes("Other destination") && otherDestination.trim()
+              ? [`Other destination: ${otherDestination.trim().slice(0, 300)}`]
+              : []),
+          ],
           notes: data.get("notes"),
         }),
       });
@@ -43,6 +50,7 @@ export default function Journey() {
       if (r.ok) {
         form.reset();
         setSelected([]);
+        setOtherDestination("");
       }
     } catch {
       setStatus("Something went wrong. Please try again.");
@@ -112,7 +120,7 @@ export default function Journey() {
           <div className="form-section">
             <label>Where would you like to go?</label>
             <div className="chips">
-              {destinations.map((x) => (
+              {[...destinations, ...destinationExtras].map((x) => (
                 <button
                   type="button"
                   className={selected.includes(x) ? "chip active" : "chip"}
@@ -127,7 +135,7 @@ export default function Journey() {
 
           <div className="form-section">
             <label>Anything else we should know?</label>
-            <textarea name="notes" rows={5} placeholder="Tell us about the kind of journey you have in mind..." />
+            <textarea\n              name="notes"\n              rows={5}\n              placeholder="Tell us about the kind of journey you have in mind — the experiences, pace, occasion, people travelling, or anything else that matters to you..."\n            />
             <div className="form-row">
               <input name="name" required placeholder="Your name" />
               <input name="email" type="email" required placeholder="Email address" />
