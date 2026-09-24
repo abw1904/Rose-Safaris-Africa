@@ -104,7 +104,6 @@ export default function SiteNav({
             </button>
           ) : null}
         </div>
-        ) : null}
       ) : null}
 
       {accountReady && !isAdmin && variant === "full" ? (
