@@ -185,3 +185,28 @@
 .booking-next span{font-size:12px;line-height:1.45}
 @media(max-width:1050px){.booking-row{grid-template-columns:1fr 1fr}.booking-next{grid-column:2}.booking-metrics{padding-left:0;border-left:0}.booking-next{border-left:1px solid var(--line)}}
 @media(max-width:700px){.booking-row{grid-template-columns:1fr}.booking-next{grid-column:auto;border-left:0;border-top:1px solid var(--line);padding:18px 0 0}.booking-metrics{border-top:1px solid var(--line);padding-top:18px}}
+
+/* Booking journey control */
+.booking-control-bar{margin:0 0 34px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#f7f3eb}
+.booking-control-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.booking-control-heading .eyebrow{margin:0;font-size:9px}
+.booking-control-heading strong{font-size:10px;letter-spacing:.13em;text-transform:uppercase}
+.booking-phase-rail{display:grid;grid-template-columns:repeat(6,1fr)}
+.booking-phase{position:relative;display:grid;gap:5px;padding:18px 15px;text-decoration:none;color:var(--ink);border-right:1px solid var(--line);transition:background .2s}
+.booking-phase:last-child{border-right:0}
+.booking-phase:hover{background:#ebe5d9}
+.booking-phase>span{font-size:9px;color:var(--muted);letter-spacing:.1em}
+.booking-phase strong{font-size:12px}
+.booking-phase small{font-size:8px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.booking-phase.action{box-shadow:inset 0 -2px 0 var(--ink)}
+.booking-phase.ready{box-shadow:inset 0 -2px 0 #5c675e}
+.booking-next-action{display:flex;justify-content:space-between;align-items:center;gap:25px;padding:18px;border-top:1px solid var(--line);background:#ebe5d9}
+.booking-next-action small{display:block;font-size:8px;letter-spacing:.14em;color:var(--muted);margin-bottom:5px}
+.booking-next-action strong{font-size:16px}
+.booking-next-action p{margin:5px 0 0;color:var(--muted);font-size:12px}
+.booking-next-action a{white-space:nowrap;color:var(--ink);font-size:9px;text-transform:uppercase;letter-spacing:.11em;text-decoration:none}
+.booking-next-action a:hover{text-decoration:underline;text-underline-offset:4px}
+.booking-readiness-panel{scroll-margin-top:28px}
+#operations,#itinerary,#assignments,#reconciliation,#finance{scroll-margin-top:28px}
+@media(max-width:900px){.booking-phase-rail{grid-template-columns:repeat(3,1fr)}.booking-phase:nth-child(3){border-right:0}.booking-phase:nth-child(n+4){border-top:1px solid var(--line)}}
+@media(max-width:600px){.booking-control-heading{display:grid}.booking-phase-rail{grid-template-columns:repeat(2,1fr)}.booking-phase:nth-child(3){border-right:1px solid var(--line)}.booking-phase:nth-child(2n){border-right:0}.booking-phase:nth-child(n+3){border-top:1px solid var(--line)}.booking-next-action{display:grid;gap:14px}}
