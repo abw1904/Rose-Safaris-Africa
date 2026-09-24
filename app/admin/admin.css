@@ -175,3 +175,13 @@
  .pipeline-summary{overflow-x:auto;flex-wrap:nowrap}
  .pipeline-filter{white-space:nowrap}
 }
+
+.conversion-panel{margin:28px 0;border-left:2px solid var(--ink)}
+.booking-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px) minmax(210px,270px);gap:28px;align-items:center}
+.booking-main>p{margin:5px 0;color:var(--muted);font-size:13px;line-height:1.4}
+.booking-metrics{border-left:1px solid var(--line);padding-left:24px}
+.booking-next{display:grid;gap:7px;border-left:1px solid var(--line);padding-left:20px}
+.booking-next small{font-size:8px;letter-spacing:.13em;color:var(--muted)}
+.booking-next span{font-size:12px;line-height:1.45}
+@media(max-width:1050px){.booking-row{grid-template-columns:1fr 1fr}.booking-next{grid-column:2}.booking-metrics{padding-left:0;border-left:0}.booking-next{border-left:1px solid var(--line)}}
+@media(max-width:700px){.booking-row{grid-template-columns:1fr}.booking-next{grid-column:auto;border-left:0;border-top:1px solid var(--line);padding:18px 0 0}.booking-metrics{border-top:1px solid var(--line);padding-top:18px}}
