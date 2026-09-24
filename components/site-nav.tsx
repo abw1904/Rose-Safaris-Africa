@@ -40,11 +40,19 @@ export default function SiteNav({
 
       <div className="navlinks">
         {isAdmin ? (
-          <Link className="text-link dark-link" href="/admin">
+          <Link
+            className="text-link dark-link"
+            href="/admin"
+            aria-current={pathname === "/admin" ? "page" : undefined}
+          >
             Operations dashboard
           </Link>
         ) : (
-          <Link className="text-link dark-link" href="/account">
+          <Link
+            className="text-link dark-link"
+            href="/account"
+            aria-current={pathname === "/account" ? "page" : undefined}
+          >
             My Journey
           </Link>
         )}
@@ -62,6 +70,41 @@ export default function SiteNav({
           </button>
         ) : null}
       </div>
+
+      {accountReady ? (
+        <div className="mobile-navlinks">
+          {isAdmin ? (
+            <Link
+              className="mobile-navlink"
+              href="/admin"
+              aria-current={pathname === "/admin" ? "page" : undefined}
+            >
+              Operations
+            </Link>
+          ) : session ? (
+            <Link
+              className="mobile-navlink"
+              href="/account"
+              aria-current={pathname === "/account" ? "page" : undefined}
+            >
+              My Journey
+            </Link>
+          ) : null}
+
+          {session ? (
+            <button
+              type="button"
+              className="mobile-navlink mobile-navbutton"
+              onClick={async () => {
+                await authClient.signOut();
+                window.location.href = "/";
+              }}
+            >
+              Sign out
+            </button>
+          ) : null}
+        </div>
+      ) : null
 
       {accountReady && !isAdmin && variant === "full" ? (
         <Link className="navcta" href="/journey">
