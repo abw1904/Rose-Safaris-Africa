@@ -7,7 +7,13 @@ export async function GET() {
   if (auth.response) return auth.response;
   try {
     const enquiries = await prisma.journeyEnquiry.findMany({
-      include: { customer: true, quotes: true },
+      include: {
+        customer: true,
+        quotes: {
+          include: { booking: { select: { id: true, reference: true } } },
+          orderBy: { createdAt: "desc" },
+        },
+      },
       orderBy: { createdAt: "desc" },
     });
     return NextResponse.json({ enquiries });
