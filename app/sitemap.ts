@@ -6,6 +6,9 @@ const routes = [
   "/",
   "/about",
   "/experiences",
+  "/kenya-safaris",
+  "/destinations/maasai-mara",
+  "/travel-guides/best-time-to-visit-kenya",
   "/journey",
   "/contact",
   "/travel-information",
@@ -24,7 +27,7 @@ const routes = [
 export default function sitemap(): MetadataRoute.Sitemap {
   return routes.map((route) => ({
     url: `${baseUrl}${route}`,
-    changeFrequency: route === "/" || route === "/experiences" || route === "/journey" ? "weekly" : "monthly",
-    priority: route === "/" ? 1 : route === "/experiences" || route === "/journey" ? 0.9 : 0.5,
+    changeFrequency: route === "/" || route === "/experiences" || route === "/journey" || route === "/kenya-safaris" ? "weekly" : "monthly",
+    priority: route === "/" ? 1 : route === "/experiences" || route === "/journey" || route === "/kenya-safaris" ? 0.9 : 0.5,
   }));
 }
