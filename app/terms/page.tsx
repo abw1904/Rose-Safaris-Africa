@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import SiteNav from "@/components/site-nav";
 import Link from "next/link";
 
+export const metadata: Metadata = {
+  title: "Terms & Conditions | Rose Safaris Africa",
+  description: "Terms governing Rose Safaris Africa enquiries, quotations, bookings, payments and travel services.",
+  alternates: { canonical: "/terms" },
+};
 export default function Page() {
   return (
     <main>
