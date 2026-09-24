@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
+export const metadata: Metadata = {
+  title: "Privacy & Data Protection | Rose Safaris Africa",
+  description: "Learn how Rose Safaris Africa handles personal information for enquiries, bookings, payments and travel services.",
+  alternates: { canonical: "/privacy" },
+};
 export default function Page() {
   return (
     <main>
