@@ -139,17 +139,47 @@ export async function POST(request: Request) {
       },
     });
 
-    await queueNotification({
-      type: "ENQUIRY_RECEIVED",
-      recipientEmail: email,
-      recipientName: name,
-      subject: "We received your Rose Safaris Africa enquiry",
-      payload: {
-        enquiryId: enquiry.id,
-        portalUrl: new URL("/account", (process.env.BETTER_AUTH_URL || process.env.URL || "https://rosesafarisafrica.com").replace(/\/+$/, "")).toString(),
-      },
-      dedupeKey: `ENQUIRY_RECEIVED:${enquiry.id}`,
-    }).catch((error) => {
+    const siteUrl = (process.env.BETTER_AUTH_URL || process.env.URL || "https://rosesafarisafrica.com").replace(/\/+$/, "");
+    const portalUrl = new URL("/account", siteUrl).toString();
+    const adminUrl = new URL("/admin/enquiries", siteUrl).toString();
+    const travelDates = startDate
+      ? endDate
+        ? startDate.toISOString().slice(0, 10) + " → " + endDate.toISOString().slice(0, 10)
+        : startDate.toISOString().slice(0, 10)
+      : "Not specified";
+
+    await Promise.all([
+      queueNotification({
+        type: "ENQUIRY_RECEIVED",
+        recipientEmail: email,
+        recipientName: name,
+        subject: "We received your Rose Safaris Africa enquiry",
+        payload: {
+          enquiryId: enquiry.id,
+          portalUrl,
+        },
+        dedupeKey: `ENQUIRY_RECEIVED:${enquiry.id}`,
+      }),
+      queueNotification({
+        type: "ENQUIRY_ADMIN_RECEIVED",
+        recipientEmail: process.env.ENQUIRY_NOTIFICATION_EMAIL || "bookings@rosesafarisafrica.com",
+        recipientName: "Rose Safaris Africa team",
+        subject: "New journey enquiry from " + name,
+        payload: {
+          enquiryId: enquiry.id,
+          customerName: name,
+          customerEmail: email,
+          destinations: stringArray(body.destinations).join(", ") || "Not specified",
+          travelDates,
+          guests: normalizedGuests ?? "Not specified",
+          travelStyle: travelStyle ?? "Not specified",
+          interests: stringArray(body.interests).join(", ") || "Not specified",
+          notes: typeof body.notes === "string" ? body.notes.trim().slice(0, 5000) || "No additional brief provided." : "No additional brief provided.",
+          adminUrl,
+        },
+        dedupeKey: `ENQUIRY_ADMIN_RECEIVED:${enquiry.id}`,
+      }),
+    ]).catch((error) => {
       console.error("Journey enquiry notification queue error", error);
     });
 
