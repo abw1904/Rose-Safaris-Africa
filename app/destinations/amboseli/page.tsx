@@ -1,27 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import SiteNav from "@/components/site-nav";
-const siteUrl = (process.env.BETTER_AUTH_URL || process.env.URL || "https://rosesafarisafrica.com").replace(/\/$/, "");
+const siteUrl=(process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafarisafrica.com").replace(/\/$/,"");
 
-export const metadata: Metadata = {
-  title: "Amboseli Safaris | Private Kenya Safari Journeys",
-  description: "Plan a private Amboseli safari around wildlife, open landscapes and views towards Mount Kilimanjaro with Rose Safaris Africa.",
-  alternates: { canonical: "/destinations/amboseli" },
-};
+export const metadata:Metadata={title:"Amboseli Safaris | Private Kenya Safari Journeys",description:"Plan a private Amboseli safari around wildlife, open landscapes and views towards Mount Kilimanjaro with Rose Safaris Africa.",alternates:{canonical:"/destinations/amboseli"}};
 
-export default function AmboseliPage() {
-  const breadcrumb = {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
-    {"@type":"ListItem","position":1,"name":"Home","item":siteUrl},
-    {"@type":"ListItem","position":2,"name":"Destinations","item":siteUrl+"/destinations"},
-    {"@type":"ListItem","position":3,"name":"Amboseli","item":siteUrl+"/destinations/amboseli"}
-  ]};
-  return <main><SiteNav variant="full"/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumb)}}/>
-    <section className="page-hero"><p className="eyebrow dark">AMBOSELI · KENYA</p><h1>Big skies.<br/><em>Wide horizons.</em></h1><p>A distinctive Kenya safari landscape, shaped by open plains, wildlife and the mountain horizon.</p></section>
-    <section className="section"><div className="feature-grid">
-      <div><span>LANDSCAPE</span><h3>A different side of Kenya</h3><p>Amboseli is known for open landscapes and expansive views, creating a safari experience with a strong sense of place.</p></div>
-      <div><span>WILDLIFE</span><h3>Time outside</h3><p>Build your days around wildlife viewing and the changing light, with a private route shaped to your group's pace.</p></div>
-      <div><span>PHOTOGRAPHY</span><h3>Room for the frame</h3><p>For photographers and landscape lovers, the setting itself can become part of the journey rather than simply a backdrop.</p></div>
-    </div></section>
-    <section className="dark-section section"><p className="eyebrow">DESIGN THE ROUTE</p><h2>Amboseli can stand alone<br/><em>or sit within a wider Kenya journey.</em></h2><div className="lead"><p>Combine Amboseli with Nairobi, the Maasai Mara or the coast, depending on your available time and priorities.</p><Link className="button button-light" href="/journey">Plan an Amboseli safari →</Link></div></section>
-  </main>;
-}
+export default function AmboseliPage(){const breadcrumb={"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement:[{"@type":"ListItem",position:1,name:"Home",item:siteUrl},{"@type":"ListItem",position:2,name:"Destinations",item:siteUrl+"/destinations"},{"@type":"ListItem",position:3,name:"Amboseli",item:siteUrl+"/destinations/amboseli"}]};return <main><SiteNav variant="full"/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumb)}}/>
+<section className="page-hero"><p className="eyebrow dark">AMBOSELI · KENYA</p><h1>Big skies.<br/><em>Wide horizons.</em></h1><p>A distinctive Kenya safari landscape, shaped by open plains, wildlife and the mountain horizon.</p></section>
+<section className="section"><div className="feature-grid"><div><span>LANDSCAPE</span><h3>Open plains and mountain views</h3><p>Amboseli is known for broad, open country and views towards Mount Kilimanjaro. The landscape creates a very different visual character from the Mara and works especially well for travellers who value scenery as much as wildlife.</p></div><div><span>WILDLIFE</span><h3>Unhurried game viewing</h3><p>Build your days around wildlife viewing and the changing light, with a private route shaped to your group's pace. A longer stay gives the journey more room than a quick stop between destinations.</p></div><div><span>PHOTOGRAPHY</span><h3>Room for the frame</h3><p>For photographers and landscape lovers, the setting itself becomes part of the experience. Early starts, open horizons and wildlife against the mountain backdrop can all shape the rhythm of a day.</p></div></div></section>
+<section className="section"><div className="section-head"><div><p className="eyebrow dark">WHO IT SUITS</p><h2>A strong choice for<br/><em>space, scenery and wildlife.</em></h2></div></div><div className="lead"><p>Amboseli can work well for couples, families, photographers and first-time safari travellers who want a distinctive landscape without building the entire journey around one park. It can also provide a natural contrast to Nairobi, the Maasai Mara or the coast.</p><p>When planning the route, consider your arrival and departure times, the number of safari days you want and whether you prefer to move between regions or spend longer in fewer places.</p></div></section>
+<section className="dark-section section"><p className="eyebrow">DESIGN THE ROUTE</p><h2>Amboseli can stand alone<br/><em>or sit within a wider Kenya journey.</em></h2><div className="lead"><p>Explore <Link className="text-link" href="/destinations/maasai-mara">Maasai Mara</Link>, <Link className="text-link" href="/destinations/nairobi">Nairobi</Link> and the <Link className="text-link" href="/destinations/diani">Diani Coast</Link>, then tell us how you want the journey to feel.</p><Link className="button button-light" href="/journey">Plan an Amboseli safari →</Link></div></section></main>}
