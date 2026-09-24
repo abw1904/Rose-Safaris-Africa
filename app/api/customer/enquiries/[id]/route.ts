@@ -95,8 +95,3 @@ export async function PATCH(
     return NextResponse.json({ error: "Unable to update your journey enquiry." }, { status: 500 });
   }
 }
-
-function enquiryStatusAfterUpdate(currentNotes: string | null) {
-  // Keep an existing sales state intact; customer updates should not reopen converted/closed work.
-  return undefined;
-}
