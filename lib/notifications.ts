@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma as db } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
 
-export type NotificationType = "ENQUIRY_RECEIVED"|"QUOTE_READY"|"QUOTE_UPDATED"|"QUOTE_ACCEPTED"|"BOOKING_CONFIRMED"|"BOOKING_STATUS_UPDATED"|"PAYMENT_RECEIVED"|"PAYMENT_FAILED"|"BALANCE_REMINDER"|"ITINERARY_UPDATED"|"EMAIL_VERIFICATION"|"PASSWORD_RESET"|"CANCELLATION_REQUESTED"|"CANCELLATION_DECISION";
+export type NotificationType = "ENQUIRY_RECEIVED"|"ENQUIRY_ADMIN_RECEIVED"|"QUOTE_READY"|"QUOTE_UPDATED"|"QUOTE_ACCEPTED"|"BOOKING_CONFIRMED"|"BOOKING_STATUS_UPDATED"|"PAYMENT_RECEIVED"|"PAYMENT_FAILED"|"BALANCE_REMINDER"|"ITINERARY_UPDATED"|"EMAIL_VERIFICATION"|"PASSWORD_RESET"|"CANCELLATION_REQUESTED"|"CANCELLATION_DECISION";
 
 export async function queueNotification(input:{type:NotificationType;recipientEmail:string;recipientName?:string;subject:string;payload:Prisma.InputJsonValue;dedupeKey?:string}) {
   return db.notification.create({data:{dedupeKey:input.dedupeKey,type:input.type,recipientEmail:input.recipientEmail,recipientName:input.recipientName,subject:input.subject,payload:input.payload}});
@@ -13,6 +13,7 @@ function render(n:{type:string;recipientName:string|null;subject:string;payload:
  const name=esc(n.recipientName||"there");
  const lines:Record<string,string>={
   ENQUIRY_RECEIVED:`Thank you for contacting Rose Safaris Africa. We have received your journey enquiry and our team will review it shortly. <a href="${esc(p.portalUrl)}">View your journey portal</a>.`,
+  ENQUIRY_ADMIN_RECEIVED:`A new journey enquiry has been received from <strong>${esc(p.customerName)}</strong> (${esc(p.customerEmail)}). <strong>Enquiry:</strong> ${esc(p.enquiryId)}. <strong>Destinations:</strong> ${esc(p.destinations)}. <strong>Travel dates:</strong> ${esc(p.travelDates)}. <strong>Travellers:</strong> ${esc(p.guests)}. <strong>Travel style:</strong> ${esc(p.travelStyle)}. <strong>Interests:</strong> ${esc(p.interests)}. <strong>Customer brief:</strong> ${esc(p.notes)}. <a href="${esc(p.adminUrl)}">Open the enquiry in Operations</a>.`,
   ENQUIRY_DETAILS_ADDED:`A customer has added new details to journey enquiry ${esc(p.enquiryId)}. Customer: ${esc(p.customerName)} (${esc(p.customerEmail)}). Details: ${esc(p.details)} <a href="${esc(p.portalUrl)}">Open the enquiry pipeline</a>.`,
   QUOTE_READY:`Your Rose Safaris Africa quote is ready. We have prepared a tailored proposal for your journey. <a href="${esc(p.portalUrl)}">Review your quote and continue</a>.`,
   QUOTE_UPDATED:`Your Rose Safaris Africa quote has been updated. Please review the latest price and payment terms in your private journey portal. <a href="${esc(p.portalUrl)}">Review your updated quote</a>.`,
