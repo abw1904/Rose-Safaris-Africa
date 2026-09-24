@@ -134,8 +134,26 @@ export default function Journey() {
           </div>
 
           <div className="form-section">
-            <label>Anything else we should know?</label>
-            <textarea\n              name="notes"\n              rows={5}\n              placeholder="Tell us about the kind of journey you have in mind — the experiences, pace, occasion, people travelling, or anything else that matters to you..."\n            />
+            {selected.includes("Other destination") && (
+              <div className="form-section">
+                <label htmlFor="other-destination">Tell us where you would like to go</label>
+                <input
+                  id="other-destination"
+                  value={otherDestination}
+                  onChange={(e) => setOtherDestination(e.target.value)}
+                  placeholder="Country, city, park, island or region"
+                  maxLength={300}
+                  required
+                />
+              </div>
+            )}
+            <label htmlFor="journey-notes">Tell us about the journey you would like to have</label>
+            <textarea
+              id="journey-notes"
+              name="notes"
+              rows={5}
+              placeholder="Tell us about the kind of journey you have in mind — the experiences, pace, occasion, people travelling, or anything else that matters to you..."
+            />
             <div className="form-row">
               <input name="name" required placeholder="Your name" />
               <input name="email" type="email" required placeholder="Email address" />
