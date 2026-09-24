@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 type Quote = { id:string; status:string; booking?:{id:string;reference:string}|null };
 type Enquiry={id:string;status:string;createdAt:string;startDate?:string;endDate?:string;guests?:number;destinations:string[];interests:string[];notes?:string;customer:{name:string;email:string};quotes:Quote[]};
 const fmt=(v?:string)=>v?new Intl.DateTimeFormat("en-GB",{dateStyle:"medium"}).format(new Date(v)):"—";
+const latestCustomerUpdate=(notes?:string)=>{if(!notes)return "";const parts=notes.split(/\n\nCustomer update · /);return parts.length>1?parts[parts.length-1].trim():"";};
 
 function workflow(e: Enquiry) {
   const quote = e.quotes[0];
@@ -41,7 +42,7 @@ export default function Enquiries(){
         <p>{e.customer.email}</p>
         <p>{fmt(e.startDate)} → {fmt(e.endDate)} · {e.guests??"—"} guests</p>
         <p>{e.destinations.join(" · ")||"Custom journey"}{e.interests.length?" · "+e.interests.join(", "):""}</p>
-        {e.notes&&<p className="enquiry-note">{e.notes}</p>}
+        {e.notes&&<p className="enquiry-note">{e.notes}</p>}{latestCustomerUpdate(e.notes)&&<div className="enquiry-customer-update"><small>CUSTOMER UPDATE</small><p>{latestCustomerUpdate(e.notes)}</p></div>}
        </div>
        <div className="enquiry-next"><small>NEXT ACTION</small><span>{next.detail}</span><Link className="admin-action-link" href={next.href}>{next.action}</Link></div>
       </article>;
