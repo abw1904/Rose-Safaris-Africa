@@ -104,7 +104,8 @@ export default function SiteNav({
             </button>
           ) : null}
         </div>
-      ) : null
+        ) : null}
+      ) : null}
 
       {accountReady && !isAdmin && variant === "full" ? (
         <Link className="navcta" href="/journey">
