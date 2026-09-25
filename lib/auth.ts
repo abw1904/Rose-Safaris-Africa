@@ -70,6 +70,11 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,
   },
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ["x-nf-client-connection-ip", "x-real-ip"],
+    },
+  },
   rateLimit: {
     enabled: true,
     window: 60,
