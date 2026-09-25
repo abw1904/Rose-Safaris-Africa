@@ -1,11 +1,12 @@
 import { Prisma } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
 
 export async function serializableTransaction<T>(
   operation: (tx: Prisma.TransactionClient) => Promise<T>,
 ) {
   for (let attempt = 0; attempt < 6; attempt += 1) {
     try {
-      return await prismaTransaction(operation);
+      return await prisma.$transaction(operation, { isolationLevel: "Serializable" });
     } catch (error) {
       if (
         !(error instanceof Prisma.PrismaClientKnownRequestError) ||
@@ -21,9 +22,3 @@ export async function serializableTransaction<T>(
   throw new Error("SERIALIZABLE_TRANSACTION_FAILED");
 }
 
-async function prismaTransaction<T>(
-  operation: (tx: Prisma.TransactionClient) => Promise<T>,
-) {
-  const { prisma } = await import("@/lib/prisma");
-  return prisma.$transaction(operation, { isolationLevel: "Serializable" });
-}
