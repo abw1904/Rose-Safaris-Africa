@@ -122,11 +122,11 @@ export default function Bookings() {
             const action = nextAction(b);
             const paid = b.payments.filter(p => p.status === "PAID").reduce((s,p) => s + p.amountMinor, 0);
             return (
-              <article className="admin-list-item booking-row" key={b.id}>
+              <article className="admin-table-row booking-row" key={b.id}>
                 <div className="booking-main">
                   <div className="enquiry-heading">
                     <strong>{b.reference}</strong>
-                    <span className={"workflow-status " + action.tone}>{action.label}</span>
+                    <span className={"status-pill status-"+action.tone}>{action.label}</span>
                   </div>
                   <p>{b.customer.name} · {b.customer.email}</p>
                   <p>Booking status: {b.status} · Paid: {money(paid, b.currency)}</p>
