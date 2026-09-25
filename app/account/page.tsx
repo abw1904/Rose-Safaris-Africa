@@ -5,7 +5,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
-type Booking={id:string;reference:string;currency:string;totalMinor:number;depositMinor:number;balanceMinor:number;status:string;travelStart?:string;travelEnd?:string;cancellationRequests?:{id:string;status:string;reason?:string|null;policyVersion:string;requestedAt:string;reviewedAt?:string|null;approvedRefundMinor?:number|null;assessedChargeMinor?:number|null;reviewNotes?:string|null}[];customer:{name:string;email:string};payments:{amountMinor:number;currency:string;status:string;receivedAt?:string}[];refunds?:{id:string;amountMinor:number;currency:string;provider:string;reference:string;processedAt:string;notes?:string|null}[];itinerary?:{title?:string;notes?:string;days:{dayNumber:number;date?:string;title?:string;description?:string;location?:string}[]}};
+type Booking={id:string;reference:string;currency:string;totalMinor:number;depositMinor:number;balanceMinor:number;status:string;travelStart?:string;travelEnd?:string;cancellationRequests?:{id:string;status:string;reason?:string|null;policyVersion:string;requestedAt:string;reviewedAt?:string|null;approvedRefundMinor?:number|null;assessedChargeMinor?:number|null;reviewNotes?:string|null}[];customer:{name:string;email:string};payments:{amountMinor:number;currency:string;status:string;receivedAt?:string;transactionId?:string|null;provider?:string}[];refunds?:{id:string;amountMinor:number;currency:string;provider:string;reference:string;processedAt:string;notes?:string|null}[];itinerary?:{title?:string;notes?:string;days:{dayNumber:number;date?:string;title?:string;description?:string;location?:string}[]}};
 type Quote={id:string;currency:string;totalMinor:number;depositMinor:number;balanceMinor:number;depositPercent?:number;status:string;expiresAt?:string;notes?:string;createdAt:string;enquiry:{startDate?:string;endDate?:string;guests?:number;destinations:string[];travelStyle?:string};booking?:{id:string;reference:string;status:string}|null};
 type Enquiry={id:string;status:string;createdAt:string;startDate?:string;endDate?:string;guests?:number;destinations:string[];interests:string[];notes?:string;quotes:Quote[]};
 const interests=["Wildlife","Beaches","Culture","Food","Adventure","Photography","Relaxation"];
@@ -27,7 +27,23 @@ export default function Account(){
   const r=await fetch("/api/customer/booking",{cache:"no-store"});
   const d=await r.json();
   if(!r.ok){setError(d.error??"Unable to load your journey.");return}
-  const nextBookings=(d.bookings??[]) as Booking[];setBookings(nextBookings);setSelectedBookingId(current=>current&&nextBookings.some(b=>b.id===current)?current:(nextBookings[0]?.id??""));setEnquiries(d.enquiries??[]);setQuotes(d.quotes??[]);
+  const nextBookings=(d.bookings??[]) as Booking[];
+  const pendingReferences=[...new Set(nextBookings.flatMap(b=>b.payments
+    .filter(p=>p.status==="PENDING"&&p.provider==="PAYSTACK"&&p.transactionId)
+    .map(p=>p.transactionId as string)))];
+  if(pendingReferences.length){
+   await Promise.allSettled(pendingReferences.map(async reference=>{
+    try{await fetch("/api/customer/payment-status?reference="+encodeURIComponent(reference),{cache:"no-store"});}catch{}
+   }));
+   const refreshed=await fetch("/api/customer/booking",{cache:"no-store"});
+   if(refreshed.ok){
+    const refreshedData=await refreshed.json();
+    nextBookings.splice(0,nextBookings.length,...((refreshedData.bookings??[]) as Booking[]));
+   }
+  }
+  setBookings(nextBookings);
+  setSelectedBookingId(current=>current&&nextBookings.some(b=>b.id===current)?current:(nextBookings[0]?.id??""));
+  setEnquiries(d.enquiries??[]);setQuotes(d.quotes??[]);
  }
  useEffect(()=>{if(!session)return;if(session.user.role==="admin"){window.location.replace("/admin");return}setPlannerName(session.user.name);setPlannerEmail(session.user.email);void load()},[session]);
  useEffect(()=>{
