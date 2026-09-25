@@ -334,6 +334,7 @@ export async function POST(request: Request) {
       });
       const integrity = assessBookingPaymentIntegrity({
         totalMinor: booking.totalMinor,
+        depositMinor: booking.depositMinor,
         balanceMinor: booking.balanceMinor,
         bookingCurrency: booking.currency,
         paidPayments,
@@ -346,6 +347,8 @@ export async function POST(request: Request) {
       // verified above against providerAmountMinor/providerCurrency.
       const settlement = settlePayment({
         bookingTotalMinor: booking.totalMinor,
+        bookingDepositMinor: booking.depositMinor,
+        bookingBalanceMinor: booking.balanceMinor,
         alreadyPaidMinor: integrity.paidMinor,
         incomingAmountMinor: pending.amountMinor,
       });
@@ -429,6 +432,7 @@ export async function POST(request: Request) {
       message === "BOOKING_PAID_EXCEEDS_TOTAL" ||
       message === "BOOKING_BALANCE_MISMATCH" ||
       message === "INVALID_BOOKING_TOTAL" ||
+      message === "INVALID_BOOKING_DEPOSIT" ||
       message === "INVALID_BOOKING_BALANCE"
     ) {
       return NextResponse.json({ error: "Payment could not be reconciled safely." }, { status: 409 });
