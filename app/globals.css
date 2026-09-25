@@ -180,3 +180,44 @@
  .workflow-clear span{display:block;margin-top:8px}
  .admin-status-legend{margin-left:7vw;margin-right:7vw}
 }
+
+/* Admin status language + scan-friendly registers */
+.status-pill{border:0;border-radius:999px;padding:7px 10px;font-size:8px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;width:max-content}
+.status-success,.status-complete,.status-paid{background:#dfeadf;color:#31543a}
+.status-waiting,.status-PENDING,.status-attention{background:#f3e7cc;color:#78551c}
+.status-blue,.status-in-preparation{background:#dfe9f1;color:#385a72}
+.status-red,.status-failed,.status-cancelled{background:#f1dfdb;color:#7e3d35}
+.status-SENT{background:#e6e1ee;color:#574d70}
+.status-ACCEPTED{background:#dfeadf;color:#31543a}
+.status-DRAFT{background:#e8e6e0;color:#5f5b52}
+.status-REFUNDED,.status-PARTIALLY_REFUNDED{background:#e8e2ef;color:#5d5270}
+.admin-table-row{display:grid;align-items:center;gap:26px;border-top:1px solid var(--line);padding:22px 0}
+.enquiry-row{grid-template-columns:minmax(250px,1.35fr) minmax(170px,.7fr)}
+.booking-row{grid-template-columns:minmax(230px,1fr) minmax(300px,1.15fr) minmax(190px,.75fr)}
+.payment-admin-row{grid-template-columns:minmax(250px,1fr) minmax(320px,1.2fr) auto}
+.quote-admin-row{grid-template-columns:minmax(210px,1fr) minmax(320px,1.4fr) auto}
+.admin-table-row .admin-metrics{justify-content:flex-start}
+.admin-table-row .text-button,.admin-table-row .admin-action-link{justify-self:end}
+.admin-table-row>div:last-child{justify-self:end}
+.admin-action-link{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ink);padding:11px 13px;color:var(--ink);text-decoration:none;font-size:9px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;transition:background .18s,color .18s}
+.admin-action-link:hover{background:var(--ink);color:var(--cream)}
+.booking-next,.enquiry-next{display:grid;gap:7px}
+.booking-next small,.enquiry-next small{font-size:8px;letter-spacing:.15em;color:var(--muted)}
+.booking-next>span,.enquiry-next>span{font-size:11px;color:var(--muted);line-height:1.45}
+.enquiry-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.enquiry-main>p:first-of-type,.booking-main>p:first-of-type{margin-top:7px}
+.payment-admin-row .admin-metrics span:last-child{min-width:145px}
+.payment-admin-row .status-pill{display:inline-flex;margin-top:5px}
+@media(max-width:1050px){
+ .booking-row{grid-template-columns:1fr 1fr}
+ .booking-next{grid-column:1/-1}
+ .payment-admin-row,.quote-admin-row{grid-template-columns:1fr 1fr}
+ .payment-admin-row>div:last-child,.quote-admin-row>div:last-child{justify-self:start}
+}
+@media(max-width:800px){
+ .admin-table-row{grid-template-columns:1fr!important;gap:17px;padding:24px 0}
+ .admin-table-row>div:last-child{justify-self:start}
+ .admin-table-row .admin-metrics{margin:0}
+ .admin-table-row .text-button,.admin-table-row .admin-action-link{justify-self:start}
+ .payment-admin-row .admin-metrics,.quote-admin-row .admin-metrics{display:flex;flex-wrap:wrap}
+}
