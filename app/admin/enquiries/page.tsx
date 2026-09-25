@@ -23,8 +23,7 @@ export default function Enquiries(){
  const visible=useMemo(()=>filter==="ALL"?items:items.filter(e=>workflow(e).tone===filter),[items,filter]);
  const counts=useMemo(()=>({ALL:items.length,attention:items.filter(e=>workflow(e).tone==="attention").length,waiting:items.filter(e=>workflow(e).tone==="waiting").length,complete:items.filter(e=>workflow(e).tone==="complete").length}),[items]);
  return <main>
-  <nav className="nav solid"><Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link><Link className="text-link dark-link" href="/admin">← Dashboard</Link></nav>
-  <section className="admin-content">
+  <section className="admin-content"><div className="admin-detail-toolbar"><div><Link className="admin-back-link" href="/admin">← Dashboard</Link><span className="admin-detail-context">COMMERCIAL PIPELINE</span></div><div className="admin-detail-actions"><Link className="admin-secondary-button" href="/admin/quotes">Quotes</Link><Link className="admin-secondary-button" href="/admin/bookings">Bookings</Link></div></div>
    <p className="eyebrow dark">OPERATIONS · PIPELINE</p><h1>Journey enquiries</h1>
    <p className="admin-intro">Follow each customer from first request through proposal, acceptance and booking. The current operational step is shown on every enquiry.</p>
    <div className="pipeline-summary">
