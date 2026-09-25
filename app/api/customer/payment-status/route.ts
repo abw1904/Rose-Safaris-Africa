@@ -79,12 +79,38 @@ export async function GET(request: Request) {
           const successful = gateway.status === "success";
           const expectedProviderAmount = payment.providerAmountMinor ?? payment.amountMinor;
           const expectedProviderCurrency = (payment.providerCurrency ?? payment.currency).toUpperCase();
-          const amountMatches = Number(gateway.amount) === expectedProviderAmount;
-          const currencyMatches = String(gateway.currency).toUpperCase() === expectedProviderCurrency;
+          const gatewayAmountMinor = Number(gateway.amount);
+          const gatewayCurrency = String(gateway.currency).toUpperCase();
+          const amountMatches = gatewayAmountMinor === expectedProviderAmount;
+          const currencyMatches = gatewayCurrency === expectedProviderCurrency;
+
+          console.info("Customer Paystack verification validation", {
+            reference,
+            successful,
+            gatewayAmountMinor,
+            expectedProviderAmount,
+            gatewayCurrency,
+            expectedProviderCurrency,
+            amountMatches,
+            currencyMatches,
+            ledgerAmountMinor: payment.amountMinor,
+            ledgerCurrency: payment.currency,
+            bookingId: payment.bookingId,
+          });
 
           if (successful && amountMatches && currencyMatches) {
+            console.info("Customer Paystack settlement starting", {
+              reference,
+              paymentId: payment.id,
+              bookingId: payment.bookingId,
+            });
             const settlement = await serializableTransaction(async (tx) => {
               const current = await tx.payment.findUnique({ where: { id: payment.id } });
+              console.info("Customer Paystack settlement payment state", {
+                reference,
+                paymentId: payment.id,
+                status: current?.status ?? "missing",
+              });
               if (!current || !["PENDING", "FAILED"].includes(current.status)) return null;
 
               const booking = await tx.booking.findUnique({ where: { id: current.bookingId } });
@@ -97,11 +123,27 @@ export async function GET(request: Request) {
                 where: { bookingId: booking.id, status: "PAID", id: { not: current.id } },
                 select: { amountMinor: true, currency: true },
               });
+              console.info("Customer Paystack settlement booking state", {
+                reference,
+                bookingId: booking.id,
+                bookingReference: booking.reference,
+                totalMinor: booking.totalMinor,
+                balanceMinor: booking.balanceMinor,
+                currency: booking.currency,
+                paidPaymentCount: paidPayments.length,
+                paidPaymentAmounts: paidPayments.map((item) => item.amountMinor),
+              });
+
               const integrity = assessBookingPaymentIntegrity({
                 totalMinor: booking.totalMinor,
                 balanceMinor: booking.balanceMinor,
                 bookingCurrency: booking.currency,
                 paidPayments,
+              });
+              console.info("Customer Paystack settlement integrity result", {
+                reference,
+                ok: integrity.ok,
+                result: integrity,
               });
               if (!integrity.ok) throw new Error(integrity.error);
 
@@ -111,10 +153,20 @@ export async function GET(request: Request) {
                 incomingAmountMinor: current.amountMinor,
               });
 
+              console.info("Customer Paystack settlement calculated", {
+                reference,
+                incomingAmountMinor: current.amountMinor,
+                alreadyPaidMinor: integrity.paidMinor,
+                nextPaidMinor: result.nextPaidMinor,
+                remainingMinor: result.remainingMinor,
+                fullyPaid: result.fullyPaid,
+              });
+
               await tx.payment.update({
                 where: { id: current.id },
                 data: { status: "PAID", receivedAt: gateway.paid_at ? new Date(gateway.paid_at) : new Date() },
               });
+              console.info("Customer Paystack payment marked paid", { reference, paymentId: current.id });
 
               await tx.booking.update({
                 where: { id: current.bookingId },
@@ -124,7 +176,19 @@ export async function GET(request: Request) {
                 },
               });
 
+              console.info("Customer Paystack booking updated", {
+                reference,
+                bookingId: current.bookingId,
+                remainingMinor: result.remainingMinor,
+                fullyPaid: result.fullyPaid,
+              });
+
               return result;
+            });
+
+            console.info("Customer Paystack settlement completed", {
+              reference,
+              settlement,
             });
 
             if (settlement) {
@@ -164,7 +228,20 @@ export async function GET(request: Request) {
                 }).catch((error) => console.error("Booking confirmation notification queue error", error));
               }
             }
-          } else if (["failed", "abandoned", "reversed"].includes(String(gateway.status))) {
+          } else {
+            console.warn("Customer Paystack verification did not settle transaction", {
+              reference,
+              gatewayStatus: gateway.status,
+              successful,
+              amountMatches,
+              currencyMatches,
+              gatewayAmountMinor,
+              expectedProviderAmount,
+              gatewayCurrency,
+              expectedProviderCurrency,
+            });
+          }
+        } else if (["failed", "abandoned", "reversed"].includes(String(gateway.status))) {
             const failed = await prisma.payment.updateMany({
               where: { id: payment.id, status: "PENDING" },
               data: { status: "FAILED" },
@@ -197,6 +274,10 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
+    console.error("Customer Paystack reconciliation error", {
+      reference,
+      error: error instanceof Error ? { name: error.name, message: error.message, stack: error.stack } : String(error),
+    });
     const message = error instanceof Error ? error.message : "";
     if (
       message === "BOOKING_NOT_FOUND" ||
