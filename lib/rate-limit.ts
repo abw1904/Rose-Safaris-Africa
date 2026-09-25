@@ -42,6 +42,7 @@ export async function enforceRateLimit(key: string, limit: number, windowSeconds
       ) {
         throw error;
       }
+      await new Promise((resolve) => setTimeout(resolve, 25 * 2 ** attempt));
     }
   }
 
