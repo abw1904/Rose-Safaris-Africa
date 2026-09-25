@@ -399,3 +399,15 @@
   .workflow-card{min-height:0}
   .enquiry-next{border-left:0;border-top:1px solid var(--line);padding:18px 0 0}
 }
+
+
+/* Executive detail workspace */
+.admin-detail-toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.admin-detail-toolbar>div:first-child{display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
+.admin-back-link{font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;color:var(--ink);text-decoration:none;font-weight:700}
+.admin-back-link:hover{text-decoration:underline;text-underline-offset:4px}
+.admin-detail-context{font-size:.68rem;letter-spacing:.16em;color:var(--muted);font-weight:700}
+.admin-detail-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.admin-secondary-button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:.55rem .8rem;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;font-weight:700}
+.admin-secondary-button:hover{background:var(--ink);color:var(--cream)}
+@media(max-width:720px){.admin-detail-toolbar{align-items:flex-start;flex-direction:column}.admin-detail-actions{width:100%}.admin-secondary-button{flex:1}}
