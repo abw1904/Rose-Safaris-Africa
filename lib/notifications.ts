@@ -5,7 +5,28 @@ import { sendEmail } from "@/lib/email";
 export type NotificationType = "ENQUIRY_RECEIVED"|"ENQUIRY_ADMIN_RECEIVED"|"ENQUIRY_DETAILS_ADDED"|"QUOTE_READY"|"QUOTE_UPDATED"|"QUOTE_ACCEPTED"|"BOOKING_CONFIRMED"|"BOOKING_STATUS_UPDATED"|"PAYMENT_RECEIVED"|"PAYMENT_FAILED"|"BALANCE_REMINDER"|"ITINERARY_UPDATED"|"EMAIL_VERIFICATION"|"PASSWORD_RESET"|"CANCELLATION_REQUESTED"|"CANCELLATION_DECISION";
 
 export async function queueNotification(input:{type:NotificationType;recipientEmail:string;recipientName?:string;subject:string;payload:Prisma.InputJsonValue;dedupeKey?:string}) {
-  return db.notification.create({data:{dedupeKey:input.dedupeKey,type:input.type,recipientEmail:input.recipientEmail,recipientName:input.recipientName,subject:input.subject,payload:input.payload}});
+  if (!input.dedupeKey) {
+    return db.notification.create({data:{type:input.type,recipientEmail:input.recipientEmail,recipientName:input.recipientName,subject:input.subject,payload:input.payload}});
+  }
+
+  try {
+    return await db.notification.create({
+      data:{
+        dedupeKey:input.dedupeKey,
+        type:input.type,
+        recipientEmail:input.recipientEmail,
+        recipientName:input.recipientName,
+        subject:input.subject,
+        payload:input.payload,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      const existing = await db.notification.findUnique({where:{dedupeKey:input.dedupeKey}});
+      if (existing) return existing;
+    }
+    throw error;
+  }
 }
 function esc(value:unknown){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"' :"&quot;","'":"&#39;"})[c]!);}
 function render(n:{type:string;recipientName:string|null;subject:string;payload:unknown}){
@@ -28,7 +49,7 @@ function render(n:{type:string;recipientName:string|null;subject:string;payload:
   PASSWORD_RESET:`Use this secure link to reset your Rose Safaris Africa password: ${esc(p.resetUrl)}`
  };
  const message=lines[n.type]||"There is an update to your Rose Safaris Africa booking.";
- const textMessage=message.replace(/<a href="([^"]+)">([^<]+)<\/a>/g,"$2: $1").replace(/<[^>]+>/g,"");
+ const textMessage=message.replace(/<a href="([^"]+)">([^<]+)<\\/a>/g,"$2: $1").replace(/<[^>]+>/g,"");
  return {html:`<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${name},</p><p>${message}</p><p>Regards,<br>Rose Safaris Africa</p></div>`,text:`Dear ${n.recipientName||"there"},
 
 ${textMessage}
