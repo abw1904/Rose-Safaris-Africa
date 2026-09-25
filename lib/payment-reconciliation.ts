@@ -78,6 +78,7 @@ export async function reconcilePendingPayments(limit = 20) {
           });
           const integrity = assessBookingPaymentIntegrity({
             totalMinor: current.booking.totalMinor,
+            depositMinor: current.booking.depositMinor,
             balanceMinor: current.booking.balanceMinor,
             bookingCurrency: current.booking.currency,
             paidPayments,
@@ -86,6 +87,8 @@ export async function reconcilePendingPayments(limit = 20) {
 
           const settlementResult = settlePayment({
             bookingTotalMinor: current.booking.totalMinor,
+            bookingDepositMinor: current.booking.depositMinor,
+            bookingBalanceMinor: current.booking.balanceMinor,
             alreadyPaidMinor: integrity.paidMinor,
             incomingAmountMinor: current.amountMinor,
           });
