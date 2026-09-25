@@ -6,6 +6,7 @@ import { settlePayment } from "@/lib/payment-settlement";
 import { assessBookingPaymentIntegrity } from "@/lib/booking-payment-integrity";
 import { queueNotification } from "@/lib/notifications";
 import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
+import { serializableTransaction } from "@/lib/serializable-transaction";
 import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
 
 export async function GET(request: Request) {
@@ -73,7 +74,7 @@ export async function GET(request: Request) {
           const currencyMatches = String(gateway.currency).toUpperCase() === expectedProviderCurrency;
 
           if (successful && amountMatches && currencyMatches) {
-            const settlement = await prisma.$transaction(async (tx) => {
+            const settlement = await serializableTransaction(async (tx) => {
               const current = await tx.payment.findUnique({ where: { id: payment.id } });
               if (!current || !["PENDING", "FAILED"].includes(current.status)) return null;
 
@@ -115,7 +116,7 @@ export async function GET(request: Request) {
               });
 
               return result;
-            }, { isolationLevel: "Serializable" });
+            });
 
             if (settlement) {
               const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
