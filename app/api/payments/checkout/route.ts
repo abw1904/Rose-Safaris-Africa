@@ -61,6 +61,9 @@ export async function POST(request: Request) {
 
     const reference = makeReference();
     let amountMinor = 0;
+    let paystackAmountMinor = 0;
+    let paystackCurrency: "KES" | "USD" = "KES";
+    let fxRateBps = 10000;
 
     try {
       await prisma.$transaction(async (tx) => {
