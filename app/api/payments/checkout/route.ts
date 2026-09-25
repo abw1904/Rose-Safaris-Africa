@@ -146,9 +146,9 @@ export async function POST(request: Request) {
 
     const callbackUrl = process.env.PAYSTACK_CALLBACK_URL || undefined;
     const payload = {
-      amount: String(amountMinor),
+      amount: String(paystackAmountMinor),
       email: session.user.email,
-      currency: BOOKING_CURRENCY,
+      currency: paystackCurrency,
       reference,
       ...(callbackUrl ? { callback_url: callbackUrl } : {}),
       metadata: JSON.stringify({
