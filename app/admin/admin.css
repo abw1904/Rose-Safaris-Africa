@@ -322,3 +322,80 @@
     margin-top:4px;
   }
 }
+
+
+/* Final UX refinement: make workflow items feel like operational cards, not inline links */
+.workflow-grid{gap:16px 18px;padding-top:20px}
+.workflow-card{
+  position:relative;
+  min-height:170px;
+  padding:26px 26px 24px;
+  border:1px solid rgba(24,24,24,.13);
+  background:#f8f5ee;
+  box-sizing:border-box;
+  transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease;
+}
+.workflow-card:hover{
+  padding-left:26px;
+  background:#f3eee4;
+  border-color:rgba(24,24,24,.24);
+  transform:translateY(-2px);
+  box-shadow:0 12px 30px rgba(24,24,24,.06);
+}
+.workflow-card-primary{padding-left:26px;padding-right:26px;background:#eee8dc;border-color:rgba(24,24,24,.18)}
+.workflow-card-primary:hover{padding-left:26px}
+.workflow-card strong{font-size:17px;line-height:1.35}
+.workflow-card p{margin:9px 0 0;max-width:44ch;font-size:12px;line-height:1.65}
+.workflow-card b{
+  display:inline-flex;
+  width:max-content;
+  margin-top:20px;
+  padding:9px 0 7px;
+  border-bottom:1px solid rgba(24,24,24,.35);
+  font-size:9px;
+  line-height:1.2;
+  text-transform:uppercase;
+  letter-spacing:.13em;
+}
+.workflow-card:hover b{border-color:var(--ink)}
+
+.enquiry-next{
+  display:grid;
+  gap:10px;
+  align-content:start;
+  padding:20px 0 20px 24px;
+}
+.enquiry-next small{font-size:8px;letter-spacing:.16em}
+.enquiry-next span{font-size:14px;line-height:1.55;font-weight:600}
+.enquiry-next .admin-action-link{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:max-content;
+  margin-top:5px;
+  padding:10px 13px;
+  border:1px solid rgba(24,24,24,.18);
+  background:#f7f3eb;
+  text-decoration:none;
+  line-height:1.2;
+}
+.enquiry-next .admin-action-link:hover{
+  background:#ebe5d9;
+  border-color:rgba(24,24,24,.32);
+  text-decoration:none;
+}
+
+/* Customer authentication actions */
+.customer-portal > .text-button{
+  display:block;
+  width:max-content;
+  margin-top:14px;
+  text-align:left;
+}
+.customer-portal > .text-button + .text-button{margin-top:9px}
+
+@media(max-width:800px){
+  .workflow-grid{grid-template-columns:1fr}
+  .workflow-card{min-height:0}
+  .enquiry-next{border-left:0;border-top:1px solid var(--line);padding:18px 0 0}
+}
