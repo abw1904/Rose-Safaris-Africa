@@ -39,6 +39,7 @@ export async function GET() {
           reference: true,
           currency: true,
           totalMinor: true,
+          depositMinor: true,
           balanceMinor: true,
           payments: {
             where: { status: "PAID" },
@@ -72,6 +73,7 @@ export async function GET() {
     const balanceExceptions = bookings.flatMap((booking) => {
       const integrity = assessBookingPaymentIntegrity({
         totalMinor: booking.totalMinor,
+        depositMinor: booking.depositMinor,
         balanceMinor: booking.balanceMinor,
         bookingCurrency: booking.currency,
         paidPayments: booking.payments,
