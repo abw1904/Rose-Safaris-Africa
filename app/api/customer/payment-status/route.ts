@@ -10,6 +10,8 @@ import { serializableTransaction } from "@/lib/serializable-transaction";
 import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
 
 export async function GET(request: Request) {
+  const requestedReference = new URL(request.url).searchParams.get("reference")?.trim().slice(0, 200);
+  console.info("Customer Paystack verification requested", { reference: requestedReference ?? "missing" });
   const limit = await enforceRateLimit(`payment-status:${requestIp(request)}`, 30, 60);
   if (!limit.allowed) {
     return NextResponse.json(
@@ -27,6 +29,8 @@ export async function GET(request: Request) {
   if (!reference) {
     return NextResponse.json({ error: "Payment reference is required." }, { status: 400 });
   }
+
+  console.info("Customer Paystack verification started", { reference });
 
   try {
     let customer = await prisma.customer.findUnique({
@@ -58,12 +62,17 @@ export async function GET(request: Request) {
 
     if (["PENDING", "FAILED"].includes(payment.status) && payment.provider === "PAYSTACK") {
       const secret = process.env.PAYSTACK_SECRET_KEY;
-      if (secret) {
+      if (!secret) {
+        console.error("Paystack verification unavailable: PAYSTACK_SECRET_KEY is not configured");
+        return NextResponse.json({ error: "Payment verification is temporarily unavailable." }, { status: 503 });
+      }
+      {
         const verifyResponse = await fetch("https://api.paystack.co/transaction/verify/" + encodeURIComponent(reference), {
           headers: { Authorization: `Bearer ${secret}` },
           cache: "no-store",
         });
         const verifyData = await verifyResponse.json();
+        console.info("Customer Paystack verification response", { reference, httpStatus: verifyResponse.status, gatewayStatus: verifyData?.data?.status ?? "unknown" });
 
         if (verifyResponse.ok && verifyData?.status && verifyData?.data?.reference === reference) {
           const gateway = verifyData.data;
