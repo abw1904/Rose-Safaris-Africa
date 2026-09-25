@@ -75,7 +75,7 @@ export async function GET(request: Request) {
           if (successful && amountMatches && currencyMatches) {
             const settlement = await prisma.$transaction(async (tx) => {
               const current = await tx.payment.findUnique({ where: { id: payment.id } });
-              if (!current || current.status !== "PENDING") return null;
+              if (!current || !["PENDING", "FAILED"].includes(current.status)) return null;
 
               const booking = await tx.booking.findUnique({ where: { id: current.bookingId } });
               if (!booking) throw new Error("BOOKING_NOT_FOUND");
