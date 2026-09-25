@@ -198,9 +198,21 @@ export async function POST(request: Request) {
 
       return NextResponse.json({ authorizationUrl: data.data.authorization_url, reference });
     } catch (error) {
-      console.error("Paystack network error; leaving payment pending for reconciliation", error);
+      const timedOut = error instanceof Error && error.name === "AbortError";
+      console.error("Paystack initialize request failed", {
+        type: timedOut ? "timeout" : "network",
+        error: error instanceof Error ? error.message : String(error),
+        reference,
+        amountMinor,
+        currency: BOOKING_CURRENCY,
+      });
       return NextResponse.json(
-        { error: "Payment gateway did not respond. Your payment is still being reconciled; please check your payment status shortly.", reference },
+        {
+          error: timedOut
+            ? "Paystack took too long to respond. Please try again shortly."
+            : "The Paystack service could not be reached from the payment server. Please try again shortly.",
+          reference,
+        },
         { status: 502 },
       );
     }
