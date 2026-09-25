@@ -9,24 +9,18 @@ export async function queueNotification(input:{type:NotificationType;recipientEm
     return db.notification.create({data:{type:input.type,recipientEmail:input.recipientEmail,recipientName:input.recipientName,subject:input.subject,payload:input.payload}});
   }
 
-  try {
-    return await db.notification.create({
-      data:{
-        dedupeKey:input.dedupeKey,
-        type:input.type,
-        recipientEmail:input.recipientEmail,
-        recipientName:input.recipientName,
-        subject:input.subject,
-        payload:input.payload,
-      },
-    });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      const existing = await db.notification.findUnique({where:{dedupeKey:input.dedupeKey}});
-      if (existing) return existing;
-    }
-    throw error;
-  }
+  return db.notification.upsert({
+    where: { dedupeKey: input.dedupeKey },
+    update: {},
+    create: {
+      dedupeKey: input.dedupeKey,
+      type: input.type,
+      recipientEmail: input.recipientEmail,
+      recipientName: input.recipientName,
+      subject: input.subject,
+      payload: input.payload,
+    },
+  });
 }
 function esc(value:unknown){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"' :"&quot;","'":"&#39;"})[c]!);}
 function render(n:{type:string;recipientName:string|null;subject:string;payload:unknown}){
