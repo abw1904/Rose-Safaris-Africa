@@ -181,7 +181,7 @@ export default function Quotes() {
           {quotes.length === 0 ? (
             <div className="empty-state"><span>02</span><h2>No quotes yet</h2><p>Create the first draft from a customer enquiry above.</p></div>
           ) : quotes.map((q) => (
-            <article className="admin-list-item" key={q.id}>
+            <article className="admin-table-row quote-admin-row" key={q.id}>
               {editingId === q.id ? (
                 <div className="quote-editor">
                   <div><strong>Edit quote · {q.enquiry.customer.name}</strong><p>{q.enquiry.destinations.join(" · ") || "Custom journey"} · {q.status}</p></div>
@@ -209,9 +209,9 @@ export default function Quotes() {
                   </div>
                   {(q.status === "DRAFT" || q.status === "SENT") && <button className="text-button" disabled={savingId === q.id} onClick={() => beginEdit(q)}>Edit quote →</button>}
                   {q.status === "DRAFT" && <button className="text-button" disabled={savingId === q.id} onClick={() => void sendQuote(q.id)}>Send to customer →</button>}
-                  {q.status === "SENT" && <span className="status-pill">Awaiting customer</span>}
+                  {q.status === "SENT" && <span className="status-pill status-waiting">Awaiting customer</span>}
                   {q.status === "ACCEPTED" && !q.booking && <Link className="text-button" href={`/admin/bookings?quote=${q.id}`}>Create booking →</Link>}
-                  {q.booking && <span className="status-pill">{q.booking.reference}</span>}
+                  {q.booking && <span className="status-pill status-complete">{q.booking.reference}</span>}
                 </>
               )}
             </article>
