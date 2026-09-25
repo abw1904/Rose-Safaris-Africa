@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
-import { BOOKING_CURRENCY } from "@/lib/currency";
+import { BOOKING_CURRENCY, convertBookingMinorToPaystackMinor, getPaystackPaymentCurrency } from "@/lib/currency";
 
 export const runtime = "nodejs";
 
