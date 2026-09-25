@@ -221,3 +221,5 @@
  .admin-table-row .text-button,.admin-table-row .admin-action-link{justify-self:start}
  .payment-admin-row .admin-metrics,.quote-admin-row .admin-metrics{display:flex;flex-wrap:wrap}
 }
+
+.admin-error-actions{display:flex;align-items:center;gap:16px;margin-top:20px}.admin-error-actions>span{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}@media(max-width:600px){.admin-error-actions{align-items:flex-start;flex-direction:column}}
