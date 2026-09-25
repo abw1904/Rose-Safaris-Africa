@@ -318,7 +318,9 @@ export async function POST(request: Request) {
       if (!pending) throw new Error("PAYMENT_NOT_FOUND");
       if (pending.status === "PAID") return { duplicate: true, remainingMinor: 0, paymentId: null, bookingId: null, fullyPaid: false };
       if (pending.provider !== "PAYSTACK") throw new Error("PROVIDER_MISMATCH");
-      if (pending.amountMinor !== amountMinor || pending.currency.toUpperCase() !== currency) throw new Error("PAYMENT_MISMATCH");
+      const expectedProviderAmount = pending.providerAmountMinor ?? pending.amountMinor;
+      const expectedProviderCurrency = (pending.providerCurrency ?? pending.currency).toUpperCase();
+      if (expectedProviderAmount !== amountMinor || expectedProviderCurrency !== currency) throw new Error("PAYMENT_MISMATCH");
 
       const booking = await tx.booking.findUnique({ where: { id: pending.bookingId } });
       if (!booking) throw new Error("BOOKING_NOT_FOUND");
