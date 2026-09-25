@@ -141,6 +141,14 @@ export async function POST(request: Request) {
         );
       }
 
+      if (message === "PAYSTACK_PAYMENT_CURRENCY must be KES or USD." || message === "PAYSTACK_USD_KES_RATE must be a positive number.") {
+        console.error("Paystack payment currency configuration error", { message });
+        return NextResponse.json(
+          { error: "Online payment configuration is incomplete. Please contact Rose Safaris Africa." },
+          { status: 503 },
+        );
+      }
+
       throw error;
     }
 
