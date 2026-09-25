@@ -2,6 +2,7 @@ export const BOOKING_CURRENCY = "USD" as const;
 
 export const BOOKING_PAYMENT_INTEGRITY_ERRORS = {
   INVALID_TOTAL: "INVALID_BOOKING_TOTAL",
+  INVALID_DEPOSIT: "INVALID_BOOKING_DEPOSIT",
   INVALID_BALANCE: "INVALID_BOOKING_BALANCE",
   CURRENCY_MISMATCH: "BOOKING_PAYMENT_CURRENCY_MISMATCH",
   PAID_EXCEEDS_TOTAL: "BOOKING_PAID_EXCEEDS_TOTAL",
@@ -21,11 +22,13 @@ export type RefundLedgerLine = {
 
 export function assessBookingPaymentIntegrity({
   totalMinor,
+  depositMinor,
   balanceMinor,
   bookingCurrency,
   paidPayments,
 }: {
   totalMinor: number;
+  depositMinor: number;
   balanceMinor: number;
   bookingCurrency: string;
   paidPayments: PaymentLedgerLine[];
@@ -34,7 +37,12 @@ export function assessBookingPaymentIntegrity({
     return { ok: false as const, error: BOOKING_PAYMENT_INTEGRITY_ERRORS.INVALID_TOTAL };
   }
 
-  if (!Number.isInteger(balanceMinor) || balanceMinor < 0 || balanceMinor > totalMinor) {
+  if (!Number.isInteger(depositMinor) || depositMinor < 0 || depositMinor > totalMinor) {
+    return { ok: false as const, error: BOOKING_PAYMENT_INTEGRITY_ERRORS.INVALID_DEPOSIT };
+  }
+
+  const maximumBalanceMinor = totalMinor - depositMinor;
+  if (!Number.isInteger(balanceMinor) || balanceMinor < 0 || balanceMinor > maximumBalanceMinor) {
     return { ok: false as const, error: BOOKING_PAYMENT_INTEGRITY_ERRORS.INVALID_BALANCE };
   }
 
@@ -58,12 +66,18 @@ export function assessBookingPaymentIntegrity({
     };
   }
 
-  const expectedBalanceMinor = totalMinor - paidMinor;
+  // Booking.balanceMinor represents the amount still due after the contractual
+  // deposit. The deposit itself is therefore part of the payment ledger but does
+  // not reduce balanceMinor. Only amounts paid above the deposit reduce it.
+  const paidAgainstBalanceMinor = Math.max(paidMinor - depositMinor, 0);
+  const expectedBalanceMinor = Math.max(maximumBalanceMinor - paidAgainstBalanceMinor, 0);
+
   if (balanceMinor !== expectedBalanceMinor) {
     return {
       ok: false as const,
       error: BOOKING_PAYMENT_INTEGRITY_ERRORS.BALANCE_MISMATCH,
       paidMinor,
+      paidAgainstBalanceMinor,
       expectedBalanceMinor,
       recordedBalanceMinor: balanceMinor,
     };
@@ -74,10 +88,10 @@ export function assessBookingPaymentIntegrity({
     bookingCurrency: currency,
     paymentCurrencies,
     paidMinor,
+    paidAgainstBalanceMinor,
     expectedBalanceMinor,
   };
 }
-
 
 export function assessBookingRefundIntegrity({
   bookingCurrency,
