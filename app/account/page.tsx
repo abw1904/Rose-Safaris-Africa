@@ -29,7 +29,7 @@ export default function Account(){
   if(!r.ok){setError(d.error??"Unable to load your journey.");return}
   const nextBookings=(d.bookings??[]) as Booking[];
   const pendingReferences=[...new Set(nextBookings.flatMap(b=>b.payments
-    .filter(p=>p.status==="PENDING"&&p.provider==="PAYSTACK"&&p.transactionId)
+    .filter(p=>(p.status==="PENDING"||p.status==="FAILED")&&p.provider==="PAYSTACK"&&p.transactionId)
     .map(p=>p.transactionId as string)))];
   if(pendingReferences.length){
    await Promise.allSettled(pendingReferences.map(async reference=>{
