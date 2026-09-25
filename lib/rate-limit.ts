@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export async function enforceRateLimit(key: string, limit: number, windowSeconds: number) {
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
     try {
       return await prisma.$transaction(async (tx) => {
         const now = new Date();
@@ -38,7 +38,7 @@ export async function enforceRateLimit(key: string, limit: number, windowSeconds
       if (
         !(error instanceof Prisma.PrismaClientKnownRequestError) ||
         error.code !== "P2034" ||
-        attempt === 2
+        attempt === 5
       ) {
         throw error;
       }
