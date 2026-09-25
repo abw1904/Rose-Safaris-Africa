@@ -339,10 +339,14 @@ export async function POST(request: Request) {
       });
       if (!integrity.ok) throw new Error(integrity.error);
 
+      // amountMinor is the Paystack provider amount (KES in the current
+      // configuration). Settlement must use the booking-ledger amount (USD),
+      // which is stored on the pending payment. The provider amount was already
+      // verified above against providerAmountMinor/providerCurrency.
       const settlement = settlePayment({
         bookingTotalMinor: booking.totalMinor,
         alreadyPaidMinor: integrity.paidMinor,
-        incomingAmountMinor: amountMinor,
+        incomingAmountMinor: pending.amountMinor,
       });
 
       const receivedAt = body?.data?.paid_at ? new Date(body.data.paid_at) : new Date();
