@@ -198,6 +198,9 @@ model Payment {
   bookingId     String
   amountMinor   Int
   currency      String
+  providerAmountMinor Int?
+  providerCurrency String?
+  fxRateBps     Int?
   method        PaymentMethod
   provider      PaymentProvider @default(MANUAL)
   status        PaymentStatus @default(PENDING)
