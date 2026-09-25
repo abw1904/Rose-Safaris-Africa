@@ -49,7 +49,7 @@ function render(n:{type:string;recipientName:string|null;subject:string;payload:
   PASSWORD_RESET:`Use this secure link to reset your Rose Safaris Africa password: ${esc(p.resetUrl)}`
  };
  const message=lines[n.type]||"There is an update to your Rose Safaris Africa booking.";
- const textMessage=message.replace(/<a href="([^"]+)">([^<]+)<\\/a>/g,"$2: $1").replace(/<[^>]+>/g,"");
+ const textMessage=message.replace(/<a href="([^"]+)">([^<]+)<\/a>/g,"$2: $1").replace(/<[^>]+>/g,"");
  return {html:`<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${name},</p><p>${message}</p><p>Regards,<br>Rose Safaris Africa</p></div>`,text:`Dear ${n.recipientName||"there"},
 
 ${textMessage}
