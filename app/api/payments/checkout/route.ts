@@ -102,7 +102,23 @@ export async function POST(request: Request) {
         });
 
         if (pending) {
-          throw new Error("PAYMENT_IN_PROGRESS");
+          const staleAfterMs = 15 * 60 * 1000;
+          const isStale = Date.now() - pending.createdAt.getTime() >= staleAfterMs;
+
+          if (isStale) {
+            // A Paystack checkout can leave our local record PENDING when the
+            // gateway/webhook response is lost. Release the checkout lock after
+            // a safe window so the customer can start a new attempt. If the
+            // original payment actually succeeded, its eventual charge.success
+            // webhook can still reconcile this record because webhook settlement
+            // is keyed by the transaction reference rather than requiring PENDING.
+            await tx.payment.update({
+              where: { id: pending.id },
+              data: { status: "FAILED" },
+            });
+          } else {
+            throw new Error("PAYMENT_IN_PROGRESS");
+          }
         }
 
         await tx.payment.create({
