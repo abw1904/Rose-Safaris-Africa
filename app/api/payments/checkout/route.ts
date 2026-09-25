@@ -91,6 +91,11 @@ export async function POST(request: Request) {
           throw new Error("PAYMENT_AMOUNT_MISMATCH");
         }
 
+        paystackCurrency = getPaystackPaymentCurrency();
+        const convertedPayment = convertBookingMinorToPaystackMinor(amountMinor, paystackCurrency);
+        paystackAmountMinor = convertedPayment.amountMinor;
+        fxRateBps = convertedPayment.fxRateBps;
+
         const pending = await tx.payment.findFirst({
           where: { bookingId: booking.id, provider: "PAYSTACK", status: "PENDING" },
           orderBy: { createdAt: "desc" },
