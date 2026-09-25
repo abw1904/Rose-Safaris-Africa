@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
+import { BOOKING_CURRENCY } from "@/lib/currency";
 
 function makeReference() {
   return `RSA-PAY-${Date.now()}-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
@@ -51,6 +52,9 @@ export async function POST(request: Request) {
     });
     if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
     if (booking.status === "CANCELLED") return NextResponse.json({ error: "Cancelled bookings cannot be paid online." }, { status: 409 });
+    if (booking.currency.toUpperCase() !== BOOKING_CURRENCY) {
+      return NextResponse.json({ error: `This booking uses ${booking.currency}. Online booking payments are configured for ${BOOKING_CURRENCY}. Please contact Rose Safaris Africa before paying.` }, { status: 409 });
+    }
     if (booking.balanceMinor <= 0) return NextResponse.json({ error: "This booking is already fully paid." }, { status: 409 });
 
     const reference = makeReference();
@@ -95,7 +99,7 @@ export async function POST(request: Request) {
           data: {
             bookingId: booking.id,
             amountMinor,
-            currency: lockedBooking.currency,
+            currency: BOOKING_CURRENCY,
             method: "CARD",
             provider: "PAYSTACK",
             status: "PENDING",
@@ -138,7 +142,7 @@ export async function POST(request: Request) {
         body: JSON.stringify({
           amount: amountMinor,
           email: session.user.email,
-          currency: booking.currency,
+          currency: BOOKING_CURRENCY,
           reference,
           callback_url: callbackUrl,
           metadata: JSON.stringify({
