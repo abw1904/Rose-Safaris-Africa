@@ -46,13 +46,15 @@ export async function POST(request: Request) {
       const settlement = status === "PAID"
         ? settlePayment({
             bookingTotalMinor: booking.totalMinor,
+            bookingDepositMinor: booking.depositMinor,
+            bookingBalanceMinor: booking.balanceMinor,
             alreadyPaidMinor: alreadyPaid,
             incomingAmountMinor: amountMinor,
           })
         : {
             nextPaidMinor: alreadyPaid,
-            remainingMinor: Math.max(booking.totalMinor - alreadyPaid, 0),
-            fullyPaid: alreadyPaid >= booking.totalMinor,
+            remainingMinor: booking.balanceMinor,
+            fullyPaid: booking.balanceMinor === 0,
           };
 
       const payment = await tx.payment.create({
