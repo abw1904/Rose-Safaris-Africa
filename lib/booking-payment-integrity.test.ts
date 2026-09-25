@@ -7,6 +7,7 @@ describe("assessBookingPaymentIntegrity", () => {
     assert.deepStrictEqual(
       assessBookingPaymentIntegrity({
         totalMinor: 300000,
+        depositMinor: 100000,
         balanceMinor: 0,
         bookingCurrency: "USD",
         paidPayments: [{ amountMinor: 300000, currency: "USD" }],
@@ -16,6 +17,7 @@ describe("assessBookingPaymentIntegrity", () => {
         bookingCurrency: "USD",
         paymentCurrencies: ["USD"],
         paidMinor: 300000,
+        paidAgainstBalanceMinor: 200000,
         expectedBalanceMinor: 0,
       },
     );
@@ -25,6 +27,7 @@ describe("assessBookingPaymentIntegrity", () => {
     assert.deepStrictEqual(
       assessBookingPaymentIntegrity({
         totalMinor: 300000,
+        depositMinor: 100000,
         balanceMinor: 50000,
         bookingCurrency: "USD",
         paidPayments: [
@@ -37,6 +40,7 @@ describe("assessBookingPaymentIntegrity", () => {
         bookingCurrency: "USD",
         paymentCurrencies: ["USD"],
         paidMinor: 250000,
+        paidAgainstBalanceMinor: 150000,
         expectedBalanceMinor: 50000,
       },
     );
@@ -45,6 +49,7 @@ describe("assessBookingPaymentIntegrity", () => {
   it("rejects a stored balance that diverges from paid payments", () => {
     const result = assessBookingPaymentIntegrity({
       totalMinor: 300000,
+      depositMinor: 100000,
       balanceMinor: 60000,
       bookingCurrency: "USD",
       paidPayments: [{ amountMinor: 250000, currency: "USD" }],
@@ -57,6 +62,7 @@ describe("assessBookingPaymentIntegrity", () => {
   it("rejects a payment currency mismatch", () => {
     const result = assessBookingPaymentIntegrity({
       totalMinor: 300000,
+      depositMinor: 100000,
       balanceMinor: 50000,
       bookingCurrency: "USD",
       paidPayments: [{ amountMinor: 250000, currency: "KES" }],
@@ -69,6 +75,7 @@ describe("assessBookingPaymentIntegrity", () => {
   it("rejects a non-USD booking currency", () => {
     const result = assessBookingPaymentIntegrity({
       totalMinor: 300000,
+      depositMinor: 300000,
       balanceMinor: 0,
       bookingCurrency: "KES",
       paidPayments: [{ amountMinor: 300000, currency: "KES" }],
@@ -81,6 +88,7 @@ describe("assessBookingPaymentIntegrity", () => {
   it("rejects paid amounts above the booking total", () => {
     const result = assessBookingPaymentIntegrity({
       totalMinor: 300000,
+      depositMinor: 100000,
       balanceMinor: 0,
       bookingCurrency: "USD",
       paidPayments: [
@@ -133,3 +141,4 @@ describe("assessBookingRefundIntegrity", () => {
     assert.equal(result.error, "BOOKING_PAYMENT_CURRENCY_MISMATCH");
   });
 });
+
