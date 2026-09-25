@@ -5,6 +5,7 @@ import { settlePayment } from "@/lib/payment-settlement";
 import { assessBookingPaymentIntegrity } from "@/lib/booking-payment-integrity";
 import { writeAuditLog } from "@/lib/audit";
 import { queueNotification } from "@/lib/notifications";
+import { serializableTransaction } from "@/lib/serializable-transaction";
 import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_TERMS_VERSION, TERMS_PATH } from "@/lib/policies";
 
 function validSignature(payload: string, signature: string | null) {
@@ -313,7 +314,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid payment event." }, { status: 400 });
     }
 
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await serializableTransaction(async (tx) => {
       const pending = await tx.payment.findUnique({ where: { transactionId: reference } });
       if (!pending) throw new Error("PAYMENT_NOT_FOUND");
       if (pending.status === "PAID") return { duplicate: true, remainingMinor: 0, paymentId: null, bookingId: null, fullyPaid: false };
@@ -364,7 +365,7 @@ export async function POST(request: Request) {
       });
 
       return { duplicate: false, remainingMinor: settlement.remainingMinor, paymentId: pending.id, bookingId: booking.id, fullyPaid: settlement.fullyPaid };
-    }, { isolationLevel: "Serializable" });
+    });
 
     if (!result.duplicate && result.paymentId && result.bookingId) {
       const payment = await prisma.payment.findUnique({ where: { id: result.paymentId }, include: { booking: { include: { customer: true } } } });
