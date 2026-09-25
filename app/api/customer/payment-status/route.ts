@@ -67,8 +67,10 @@ export async function GET(request: Request) {
         if (verifyResponse.ok && verifyData?.status && verifyData?.data?.reference === reference) {
           const gateway = verifyData.data;
           const successful = gateway.status === "success";
-          const amountMatches = Number(gateway.amount) === payment.amountMinor;
-          const currencyMatches = String(gateway.currency).toUpperCase() === payment.currency.toUpperCase();
+          const expectedProviderAmount = payment.providerAmountMinor ?? payment.amountMinor;
+          const expectedProviderCurrency = (payment.providerCurrency ?? payment.currency).toUpperCase();
+          const amountMatches = Number(gateway.amount) === expectedProviderAmount;
+          const currencyMatches = String(gateway.currency).toUpperCase() === expectedProviderCurrency;
 
           if (successful && amountMatches && currencyMatches) {
             const settlement = await prisma.$transaction(async (tx) => {
