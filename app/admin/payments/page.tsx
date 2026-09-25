@@ -81,7 +81,7 @@ export default function Payments(){
         </div>
 
         {loading ? <p>Loading payment activity…</p> : filtered.length===0 ? <div className="empty-state"><span>06</span><h2>No matching payments</h2><p>Payment activity will appear here as customers pay or staff record transactions.</p></div> :
-          filtered.map(p=><article className="admin-list-item payment-admin-row" key={p.id}>
+          filtered.map(p=><article className="admin-table-row payment-admin-row" key={p.id}>
             <div>
               <strong>{p.booking.reference}</strong>
               <p>{p.booking.customer.name} · {p.booking.customer.email}</p>
@@ -89,7 +89,7 @@ export default function Payments(){
             </div>
             <div className="admin-metrics">
               <span><small>AMOUNT</small>{money(p.amountMinor,p.currency)}</span>
-              <span><small>STATUS</small>{p.status}</span>
+              <span><small>STATUS</small><b className={"status-pill status-"+p.status.toLowerCase()}>{p.status.replaceAll("_"," ")}</b></span>
               <span><small>{p.status==="PAID"?"RECEIVED":"CREATED"}</small>{date(p.status==="PAID"?p.receivedAt:p.createdAt)}</span>
             </div>
             {p.booking.refunds?.map(r=><p key={r.id}><strong>REFUND</strong> · {money(r.amountMinor,r.currency)} · {r.reference} · {date(r.processedAt)}</p>)}
