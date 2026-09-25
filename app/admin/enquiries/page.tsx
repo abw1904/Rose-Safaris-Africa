@@ -36,9 +36,9 @@ export default function Enquiries(){
    <div className="admin-list">
     {visible.length===0?<div className="empty-state"><span>01</span><h2>{items.length===0?"No enquiries yet":"No enquiries in this view"}</h2><p>{items.length===0?"Customer requests submitted through Design Your Journey will appear here.":"Choose another pipeline filter to see the remaining enquiries."}</p></div>:visible.map(e=>{
       const next=workflow(e);
-      return <article className="admin-list-item enquiry-row" key={e.id}>
+      return <article className="admin-table-row enquiry-row" key={e.id}>
        <div className="enquiry-main">
-        <div className="enquiry-heading"><strong>{e.customer.name}</strong><span className={"workflow-status "+next.tone}>{next.label}</span></div>
+        <div className="enquiry-heading"><strong>{e.customer.name}</strong><span className={"status-pill status-"+next.tone}>{next.label}</span></div>
         <p>{e.customer.email}</p>
         <p>{fmt(e.startDate)} → {fmt(e.endDate)} · {e.guests??"—"} guests</p>
         <p>{e.destinations.join(" · ")||"Custom journey"}{e.interests.length?" · "+e.interests.join(", "):""}</p>
