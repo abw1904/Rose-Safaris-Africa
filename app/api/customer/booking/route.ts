@@ -38,8 +38,8 @@ const bookingSelect: Prisma.BookingSelect = {
   travelEnd: true,
   customer: { select: { name: true, email: true } },
   payments: {
-    where: { status: { in: ["PAID", "PARTIALLY_REFUNDED"] } },
-    select: { amountMinor: true, currency: true, status: true, receivedAt: true },
+    where: { status: { in: ["PENDING", "PAID", "PARTIALLY_REFUNDED"] } },
+    select: { amountMinor: true, currency: true, status: true, receivedAt: true, transactionId: true, provider: true },
     orderBy: { createdAt: "desc" },
   },
   refunds: {
