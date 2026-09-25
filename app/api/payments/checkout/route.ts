@@ -163,6 +163,7 @@ export async function POST(request: Request) {
             Authorization: `Bearer ${secret}`,
             "Content-Type": "application/json",
             Accept: "application/json",
+            "User-Agent": "Rose-Safaris-Africa/1.0 (+https://rosesafarisafrica.com)",
           },
           body: JSON.stringify(payload),
           signal: controller.signal,
@@ -195,6 +196,7 @@ export async function POST(request: Request) {
               headers: {
                 Authorization: `Bearer ${secret}`,
                 Accept: "application/json",
+                "User-Agent": "Rose-Safaris-Africa/1.0 (+https://rosesafarisafrica.com)",
               },
               signal: controller.signal,
               cache: "no-store",
