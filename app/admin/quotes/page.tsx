@@ -145,13 +145,8 @@ export default function Quotes() {
 
   return (
     <main>
-      <nav className="nav solid">
-        <Link className="brand" href="/">ROSE <span>SAFARIS AFRICA</span></Link>
-        <span className="admin-label">OPERATIONS · COMMERCIAL</span>
-        <Link className="text-link dark-link" href="/admin">← Dashboard</Link>
-      </nav>
 
-      <section className="admin-content">
+      <section className="admin-content"><div className="admin-detail-toolbar"><div><Link className="admin-back-link" href="/admin">← Dashboard</Link><span className="admin-detail-context">COMMERCIAL WORKSPACE</span></div><div className="admin-detail-actions"><Link className="admin-secondary-button" href="/admin/enquiries">Enquiries</Link><Link className="admin-secondary-button" href="/admin/bookings">Bookings</Link></div></div>
         <p className="eyebrow dark">OPERATIONS</p>
         <h1>Quotes</h1>
         <p className="admin-intro">Prepare a considered proposal, review margin, then release it to the customer's private portal.</p>
