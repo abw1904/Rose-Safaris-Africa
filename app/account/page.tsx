@@ -58,7 +58,19 @@ export default function Account(){
  }
  async function pay(amountMinor:number){
   setLoading(true);setError("");
-  try{const r=await fetch("/api/payments/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookingId:booking?.id,amountMinor})});const d=await r.json();if(!r.ok)throw new Error(d.error??"Unable to start payment.");if(!d.authorizationUrl)throw new Error("Payment link unavailable.");window.location.href=d.authorizationUrl}catch(e){setError(e instanceof Error?e.message:"Unable to start payment.");setLoading(false)}
+  try{
+   const r=await fetch("/api/payments/checkout",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({bookingId:booking?.id,amountMinor})});
+   const raw=await r.text();
+   let d:any=null;
+   try{d=raw?JSON.parse(raw):null}catch{}
+   if(!r.ok){
+    if(d?.error)throw new Error(d.error);
+    if(r.status===502)throw new Error("The payment gateway could not be reached. Please try again shortly.");
+    throw new Error("Unable to start payment. Please try again.");
+   }
+   if(!d?.authorizationUrl)throw new Error("Payment link unavailable. Please try again.");
+   window.location.href=d.authorizationUrl;
+  }catch(e){setError(e instanceof Error?e.message:"Unable to start payment.");setLoading(false)}
  }
  async function acceptQuote(id:string){
   if(!termsAccepted){setError("Please agree to the Terms & Conditions and Cancellation & Refund Policy before continuing.");return}
