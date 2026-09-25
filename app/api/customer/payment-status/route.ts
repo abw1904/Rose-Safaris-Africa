@@ -241,7 +241,7 @@ export async function GET(request: Request) {
               expectedProviderCurrency,
             });
           }
-        } else if (["failed", "abandoned", "reversed"].includes(String(gateway.status))) {
+        } else if (["failed", "abandoned", "reversed"].includes(String(verifyData?.data?.status))) {
             const failed = await prisma.payment.updateMany({
               where: { id: payment.id, status: "PENDING" },
               data: { status: "FAILED" },
