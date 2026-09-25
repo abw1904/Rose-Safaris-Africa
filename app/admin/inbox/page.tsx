@@ -62,12 +62,17 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
 
         {error ? (
           <div className="empty-state">
-            <span>INBOX UNAVAILABLE</span>
-            <h2>Connect Resend receiving.</h2>
+            <span>INBOX CONNECTION</span>
+            <h2>Email receiving needs attention.</h2>
             <p>
-              The application could not read received emails from Resend. Confirm
-              RESEND_API_KEY and that inbound receiving is configured for the domain.
+              The operations inbox could not retrieve received correspondence right now.
+              Check the email provider connection and inbound receiving configuration,
+              then reload this workspace. No customer messages have been removed.
             </p>
+            <div className="admin-error-actions">
+              <a className="admin-action-link" href="/admin/inbox">Retry inbox →</a>
+              <span>Provider connection required</span>
+            </div>
           </div>
         ) : !filteredEmails.length ? (
           <div className="empty-state">
