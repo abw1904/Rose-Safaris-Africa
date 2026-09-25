@@ -33,7 +33,7 @@ export async function enforceRateLimit(key: string, limit: number, windowSeconds
           data: { count: { increment: 1 } },
         });
         return { allowed: true, retryAfter: 0 };
-      }, { isolationLevel: "Serializable" });
+      });
     } catch (error) {
       if (
         !(error instanceof Prisma.PrismaClientKnownRequestError) ||
