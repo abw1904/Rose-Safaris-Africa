@@ -3,6 +3,27 @@ import assert from "node:assert/strict";
 import { assessBookingPaymentIntegrity, assessBookingRefundIntegrity } from "./booking-payment-integrity";
 
 describe("assessBookingPaymentIntegrity", () => {
+  it("accepts a booking whose deposit is unpaid and whose balance excludes that deposit", () => {
+    assert.deepStrictEqual(
+      assessBookingPaymentIntegrity({
+        totalMinor: 20000,
+        depositMinor: 10000,
+        balanceMinor: 10000,
+        bookingCurrency: "USD",
+        paidPayments: [],
+      }),
+      {
+        ok: true,
+        bookingCurrency: "USD",
+        paymentCurrencies: [],
+        paidMinor: 0,
+        paidAgainstBalanceMinor: 0,
+        expectedBalanceMinor: 10000,
+      },
+    );
+  });
+
+
   it("accepts an exact full-payment ledger", () => {
     assert.deepStrictEqual(
       assessBookingPaymentIntegrity({
