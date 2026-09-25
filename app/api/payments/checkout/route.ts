@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, requestIp } from "@/lib/rate-limit";
 import { BOOKING_CURRENCY } from "@/lib/currency";
 
+export const runtime = "nodejs";
+
 function makeReference() {
   return `RSA-PAY-${Date.now()}-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
 }
@@ -131,13 +133,29 @@ export async function POST(request: Request) {
       throw error;
     }
 
+    const callbackUrl = process.env.PAYSTACK_CALLBACK_URL || undefined;
+    const payload = {
+      amount: String(amountMinor),
+      email: session.user.email,
+      currency: BOOKING_CURRENCY,
+      reference,
+      ...(callbackUrl ? { callback_url: callbackUrl } : {}),
+      metadata: JSON.stringify({
+        bookingId: booking.id,
+        bookingReference: booking.reference,
+        custom_fields: [
+          { display_name: "Booking reference", variable_name: "booking_reference", value: booking.reference },
+        ],
+      }),
+    };
+
+    let response: Response | null = null;
+    let rawResponse = "";
+    let gatewayError: unknown = null;
+
     try {
-      const callbackUrl = process.env.PAYSTACK_CALLBACK_URL || undefined;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
-
-      let response: Response;
-      let rawResponse = "";
       try {
         response = await fetch("https://api.paystack.co/transaction/initialize", {
           method: "POST",
@@ -146,62 +164,106 @@ export async function POST(request: Request) {
             "Content-Type": "application/json",
             Accept: "application/json",
           },
-          body: JSON.stringify({
-            amount: String(amountMinor),
-            email: session.user.email,
-            currency: BOOKING_CURRENCY,
-            reference,
-            callback_url: callbackUrl,
-            metadata: JSON.stringify({
-              bookingId: booking.id,
-              bookingReference: booking.reference,
-              custom_fields: [
-                { display_name: "Booking reference", variable_name: "booking_reference", value: booking.reference },
-              ],
-            }),
-          }),
+          body: JSON.stringify(payload),
           signal: controller.signal,
+          cache: "no-store",
         });
         rawResponse = await response.text();
       } finally {
         clearTimeout(timeout);
       }
+    } catch (error) {
+      gatewayError = error;
+    }
 
-      let data: any = null;
+    if (gatewayError) {
+      const timedOut = gatewayError instanceof Error && gatewayError.name === "AbortError";
+
+      // A lost response does not prove that Paystack failed. Verify the unique
+      // reference before changing our pending payment, preventing duplicate
+      // payment attempts when the initialize request actually reached Paystack.
+      let verifyResponse: Response | null = null;
+      let verifyRaw = "";
       try {
-        data = rawResponse ? JSON.parse(rawResponse) : null;
-      } catch {
-        data = null;
-      }
-
-      if (!response.ok || !data?.status || !data?.data?.authorization_url) {
-        const failed = await prisma.payment.updateMany({
-          where: { transactionId: reference, status: "PENDING" },
-          data: { status: "FAILED" },
-        });
-        console.error("Paystack initialization failed", {
-          httpStatus: response.status,
-          response: data,
-          responsePreview: rawResponse.slice(0, 1000),
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        try {
+          verifyResponse = await fetch(
+            `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+            {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer ${secret}`,
+                Accept: "application/json",
+              },
+              signal: controller.signal,
+              cache: "no-store",
+            },
+          );
+          verifyRaw = await verifyResponse.text();
+        } finally {
+          clearTimeout(timeout);
+        }
+      } catch (verifyError) {
+        console.error("Paystack initialize and verification requests failed", {
+          initializeType: timedOut ? "timeout" : "network",
+          initializeError: gatewayError instanceof Error ? gatewayError.message : String(gatewayError),
+          verifyError: verifyError instanceof Error ? verifyError.message : String(verifyError),
           reference,
           amountMinor,
           currency: BOOKING_CURRENCY,
         });
-        if (failed.count === 0) {
-          return NextResponse.json(
-            { error: "Payment status changed while the gateway response was being processed. Please check your payment status before retrying.", reference },
-            { status: 409 },
-          );
-        }
-        return NextResponse.json({ error: "Unable to start payment." }, { status: 502 });
+        return NextResponse.json(
+          {
+            error: timedOut
+              ? "Paystack is taking too long to respond. Please try again shortly."
+              : "The payment service could not be reached from the payment server. Please try again shortly.",
+            reference,
+          },
+          { status: 502 },
+        );
       }
 
-      return NextResponse.json({ authorizationUrl: data.data.authorization_url, reference });
-    } catch (error) {
-      const timedOut = error instanceof Error && error.name === "AbortError";
+      let verifyData: any = null;
+      try {
+        verifyData = verifyRaw ? JSON.parse(verifyRaw) : null;
+      } catch {
+        verifyData = null;
+      }
+
+      if (verifyResponse.ok && verifyData?.status && verifyData?.data) {
+        const transactionStatus = String(verifyData.data.status || "").toLowerCase();
+        console.error("Paystack initialize response was lost; verification found transaction", {
+          transactionStatus,
+          reference,
+          amountMinor,
+          currency: BOOKING_CURRENCY,
+        });
+        return NextResponse.json(
+          {
+            error: transactionStatus === "success"
+              ? "Payment was received by Paystack. Please wait a moment while we reconcile it before trying again."
+              : "A Paystack payment session already exists for this booking. Please check your payment status before trying again.",
+            reference,
+          },
+          { status: 409 },
+        );
+      }
+
+      // If Paystack confirms that this reference does not exist, it is safe
+      // to release the local pending payment so the customer can retry.
+      if (verifyResponse.status === 404 || String(verifyData?.message || "").toLowerCase().includes("reference not found")) {
+        await prisma.payment.updateMany({
+          where: { transactionId: reference, status: "PENDING" },
+          data: { status: "FAILED" },
+        });
+      }
+
       console.error("Paystack initialize request failed", {
         type: timedOut ? "timeout" : "network",
-        error: error instanceof Error ? error.message : String(error),
+        error: gatewayError instanceof Error ? gatewayError.message : String(gatewayError),
+        verifyHttpStatus: verifyResponse.status,
+        verifyResponsePreview: verifyRaw.slice(0, 500),
         reference,
         amountMinor,
         currency: BOOKING_CURRENCY,
@@ -209,13 +271,44 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error: timedOut
-            ? "Paystack took too long to respond. Please try again shortly."
-            : "The Paystack service could not be reached from the payment server. Please try again shortly.",
+            ? "Paystack is taking too long to respond. Please try again shortly."
+            : "The payment service could not be reached from the payment server. Please try again shortly.",
           reference,
         },
         { status: 502 },
       );
     }
+
+    let data: any = null;
+    try {
+      data = rawResponse ? JSON.parse(rawResponse) : null;
+    } catch {
+      data = null;
+    }
+
+    if (!response || !response.ok || !data?.status || !data?.data?.authorization_url) {
+      const failed = await prisma.payment.updateMany({
+        where: { transactionId: reference, status: "PENDING" },
+        data: { status: "FAILED" },
+      });
+      console.error("Paystack initialization failed", {
+        httpStatus: response?.status ?? null,
+        response: data,
+        responsePreview: rawResponse.slice(0, 1000),
+        reference,
+        amountMinor,
+        currency: BOOKING_CURRENCY,
+      });
+      if (failed.count === 0) {
+        return NextResponse.json(
+          { error: "Payment status changed while the gateway response was being processed. Please check your payment status before retrying.", reference },
+          { status: 409 },
+        );
+      }
+      return NextResponse.json({ error: "Unable to start payment." }, { status: 502 });
+    }
+
+    return NextResponse.json({ authorizationUrl: data.data.authorization_url, reference });
   } catch (error) {
     console.error("Checkout initialization error", error);
     return NextResponse.json({ error: "Unable to start payment." }, { status: 500 });
