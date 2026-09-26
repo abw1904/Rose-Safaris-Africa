@@ -21,6 +21,7 @@ const statusTone=(status?:string)=>{
  if(["SENT","PENDING","REVIEWING","DRAFT","NEW","AWAITING_PAYMENT"].includes(value)) return "status-attention";
  return "status-neutral";
 };
+const statusLabel=(status?:string)=>status?(status.replace(/_/g," ").toLowerCase().replace(/(^|\\s)\\S/g,char=>char.toUpperCase())):"PLANNING";
 type PortalTab="overview"|"journey"|"bookings"|"payments"|"itinerary"|"cancellation";
 
 export default function Account(){
@@ -58,7 +59,10 @@ export default function Account(){
  useEffect(()=>{
   const allowed:PortalTab[]=["overview","journey","bookings","payments","itinerary","cancellation"];
   const sync=()=>{const raw=window.location.hash.replace("#","") as PortalTab; if(allowed.includes(raw)) setActiveTab(raw); else setActiveTab("overview");};
-  sync(); window.addEventListener("hashchange",sync); return()=>window.removeEventListener("hashchange",sync);
+  sync();
+  window.addEventListener("hashchange",sync);
+  window.addEventListener("popstate",sync);
+  return()=>{window.removeEventListener("hashchange",sync);window.removeEventListener("popstate",sync)};
  },[]);
  function goTab(tab:PortalTab){
   setActiveTab(tab);
@@ -188,20 +192,20 @@ export default function Account(){
 
    <nav className="portal-tabs" aria-label="Journey portal sections">
     {([
-      ["overview","Overview",true],
-      ["journey","Journey",!!latestEnquiry||openQuotes.length>0],
-      ["bookings","Bookings",bookings.length>0],
-      ["payments","Payments",!!booking],
-      ["itinerary","Itinerary",!!booking],
-      ["cancellation","Cancellation",!!booking],
-    ] as [PortalTab,string,boolean][]).filter(([, ,visible])=>visible).map(([tab,label])=>
-      <a key={tab} href={"#"+tab} className={activeTab===tab?"active":""} aria-current={activeTab===tab?"page":undefined} onClick={e=>{e.preventDefault();goTab(tab)}}>{label}</a>
+      ["overview","Overview",true,0],
+      ["journey","Journey",!!latestEnquiry||openQuotes.length>0,openQuotes.length],
+      ["bookings","Bookings",bookings.length>0,bookings.length],
+      ["payments","Payments",!!booking,booking&&booking.balanceMinor>0?1:0],
+      ["itinerary","Itinerary",!!booking,0],
+      ["cancellation","Cancellation",!!booking,0],
+    ] as [PortalTab,string,boolean,number][]).filter(([, ,visible])=>visible).map(([tab,label,,count])=>
+      <a key={tab} href={"#"+tab} className={activeTab===tab?"active":""} aria-current={activeTab===tab?"page":undefined} onClick={e=>{e.preventDefault();goTab(tab)}}>{label}{count>0&&<span className="portal-tab-count">{count}</span>}</a>
     )}
    </nav>
    <div className="portal-grid">
     <div className="portal-main">
      {activeTab==="overview"&&<section className="portal-card" id="overview">
-      <div className="portal-card-head"><div><p className="eyebrow dark">JOURNEY STATUS</p><h2>{booking?"Your booking":"Your journey"}</h2></div><span className={"status-pill "+statusTone(booking?.status||openQuotes[0]?.status||latestEnquiry?.status)}>{booking?.status||openQuotes[0]?.status||latestEnquiry?.status||"PLANNING"}</span></div>
+      <div className="portal-card-head"><div><p className="eyebrow dark">JOURNEY STATUS</p><h2>{booking?"Your booking":"Your journey"}</h2></div><span className={"status-pill "+statusTone(booking?.status||openQuotes[0]?.status||latestEnquiry?.status)}>{statusLabel(booking?.status||openQuotes[0]?.status||latestEnquiry?.status)}</span></div>
       <div className="journey-timeline">
        <div className={journeyStage===1?"timeline-step current":journeyStage>1?"timeline-step complete":"timeline-step"}><span>01</span><div><strong>Journey request</strong><p>{latestEnquiry?"Received "+date(latestEnquiry.createdAt):"Tell us where you want to go and when."}</p></div></div>
        <div className={journeyStage===2?"timeline-step current":journeyStage>2?"timeline-step complete":"timeline-step"}><span>02</span><div><strong>Tailored quote</strong><p>{openQuotes.length>0?"Ready to review":"Our team will prepare your itinerary and pricing."}</p></div></div>
@@ -217,7 +221,7 @@ export default function Account(){
 
      {activeTab==="journey"&&<>
       {latestEnquiry&&<section className="portal-card journey-brief-card" id="journey-brief">
-       <div className="portal-card-head"><div><p className="eyebrow dark">YOUR JOURNEY REQUEST</p><h2>Shape the journey with us.</h2></div><span className={"status-pill "+statusTone(latestEnquiry.status)}>{latestEnquiry.status}</span></div>
+       <div className="portal-card-head"><div><p className="eyebrow dark">YOUR JOURNEY REQUEST</p><h2>Shape the journey with us.</h2></div><span className={"status-pill "+statusTone(latestEnquiry.status)}>{statusLabel(latestEnquiry.status)}</span></div>
        <p className="journey-brief-intro">Your original enquiry stays at the heart of your journey. Add anything you remembered, changed, or would like the Rose team to consider before we prepare the next step.</p>
        <div className="journey-brief-meta"><span><small>DESTINATION</small>{latestEnquiry.destinations.join(" · ")||"Tailored journey"}</span><span><small>TRAVEL DATES</small>{date(latestEnquiry.startDate)} — {date(latestEnquiry.endDate)}</span><span><small>TRAVELLERS</small>{latestEnquiry.guests??"Flexible"}</span></div>
        {latestEnquiry.notes&&<div className="journey-brief-notes"><small>YOUR BRIEF</small><p>{latestEnquiry.notes}</p></div>}
@@ -231,7 +235,7 @@ export default function Account(){
       {openQuotes.length>0&&<section className="portal-card quote-card" id="quotes">
        <p className="eyebrow dark">QUOTES TO REVIEW</p><h2>Your tailored proposal</h2>
        {openQuotes.map(q=><article className="quote-option" key={q.id}>
-        <div className="quote-status-line"><span className={"status-pill "+statusTone(q.status)}>{q.status}</span>{q.expiresAt&&<small>Valid until {date(q.expiresAt)}</small>}</div>
+        <div className="quote-status-line"><span className={"status-pill "+statusTone(q.status)}>{statusLabel(q.status)}</span>{q.expiresAt&&<small>Valid until {date(q.expiresAt)}</small>}</div>
         <p className="eyebrow dark">{q.enquiry.destinations.join(" · ")||"Tailored Kenya journey"}</p><h3>{money(q.totalMinor,q.currency)}</h3>
         <p>{q.enquiry.guests||"Flexible"} guests · {date(q.enquiry.startDate)} — {date(q.enquiry.endDate)}</p>
         {q.notes&&<div className="quote-notes">{q.notes}</div>}
@@ -244,9 +248,9 @@ export default function Account(){
      </>}
 
      {activeTab==="bookings"&&<>
-      {bookings.length>0&&<section className="portal-card" id="bookings"><div className="portal-card-head"><div><p className="eyebrow dark">YOUR BOOKINGS</p><h2>{bookings.length===1?"Your journey booking":"Your journeys"}</h2></div><span className="status-pill status-neutral">{bookings.length} {bookings.length===1?"booking":"bookings"}</span></div><div className="booking-switcher">{bookings.map(item=><button type="button" key={item.id} className={item.id===booking?.id?"booking-choice active":"booking-choice"} onClick={()=>setSelectedBookingId(item.id)}><span><strong>{item.reference}</strong><small>{date(item.travelStart)} — {date(item.travelEnd)}</small></span><span className={"status-pill "+statusTone(item.status)}>{item.status}</span></button>)}</div></section>}
+      {bookings.length>0&&<section className="portal-card" id="bookings"><div className="portal-card-head"><div><p className="eyebrow dark">YOUR BOOKINGS</p><h2>{bookings.length===1?"Your journey booking":"Your journeys"}</h2></div><span className="status-pill status-neutral">{bookings.length} {bookings.length===1?"booking":"bookings"}</span></div><div className="booking-switcher">{bookings.map(item=><button type="button" key={item.id} className={item.id===booking?.id?"booking-choice active":"booking-choice"} onClick={()=>setSelectedBookingId(item.id)}><span><strong>{item.reference}</strong><small>{date(item.travelStart)} — {date(item.travelEnd)}</small></span><span className={"status-pill "+statusTone(item.status)}>{statusLabel(item.status)}</span></button>)}</div></section>}
       {booking&&<section className="portal-card booking-overview-card">
-       <div className="portal-card-head"><div><p className="eyebrow dark">BOOKING</p><h2>{booking.reference}</h2></div><span className={"status-pill "+statusTone(booking.status)}>{booking.status}</span></div>
+       <div className="portal-card-head"><div><p className="eyebrow dark">BOOKING</p><h2>{booking.reference}</h2></div><span className={"status-pill "+statusTone(booking.status)}>{statusLabel(booking.status)}</span></div>
        <div className="admin-metrics large"><span><small>TRIP TOTAL</small>{money(booking.totalMinor,booking.currency)}</span><span><small>DEPOSIT</small>{money(booking.depositMinor,booking.currency)}</span><span><small>BALANCE</small>{money(booking.balanceMinor,booking.currency)}</span></div>
        <div className="booking-meta-grid"><span><small>TRAVEL DATES</small>{date(booking.travelStart)} — {date(booking.travelEnd)}</span><span><small>PAYMENT STATUS</small>{booking.balanceMinor<=0?"Fully paid":paidTotal>0?"Deposit received":"Payment required"}</span></div>
        {amountDueNow>0&&<div className="pay-card"><div><strong>{paidTotal===0?"Secure your booking":"Outstanding balance"}</strong><p>{paidTotal===0?"Your approved deposit is the next step to secure the journey.":"Complete the remaining balance through our hosted secure checkout."}</p></div><button className="admin-button" disabled={loading} onClick={()=>pay(amountDueNow)}>{loading?"Opening checkout…":`${paidTotal===0?"Pay deposit":"Pay balance"} · ${money(amountDueNow,booking.currency)}`}</button></div>}
@@ -276,7 +280,7 @@ export default function Account(){
             return (
              <article className="admin-list-item payment-history-row" key={i}>
               <div>
-               <strong className={"status-text "+statusTone(p.status)}>{p.status}</strong>
+               <strong className={"status-text "+statusTone(p.status)}>{statusLabel(p.status)}</strong>
                <p>{p.receivedAt?date(p.receivedAt):p.status==="PENDING"?"Awaiting confirmation":"Payment requires attention"}</p>
               </div>
               <div className="payment-history-action">
@@ -332,11 +336,22 @@ export default function Account(){
       </>
      )}
 
-     {activeTab==="itinerary"&&<section className="portal-card" id="itinerary"><div className="portal-card-head"><div><p className="eyebrow dark">ITINERARY</p><h2>{booking?.itinerary?.title||"Your itinerary"}</h2></div>{booking&&<span className={"status-pill "+statusTone(booking.status)}>{booking.status}</span>}</div>{booking?.itinerary?.notes&&<p>{booking.itinerary.notes}</p>}{booking?.itinerary?.days?.length?booking.itinerary.days.map(d=><article className="itinerary-day" key={d.dayNumber}><div className="day-number">DAY {String(d.dayNumber).padStart(2,"0")}</div><div><strong>{d.title||"Journey day"}</strong><p>{d.location||""}</p><p>{d.description||"Details will be added as your itinerary is finalized."}</p></div><span>{date(d.date)}</span></article>):<p>Your itinerary is being prepared by the Rose team.</p>}</section>}
+     {activeTab==="itinerary"&&<section className="portal-card" id="itinerary"><div className="portal-card-head"><div><p className="eyebrow dark">ITINERARY</p><h2>{booking?.itinerary?.title||"Your itinerary"}</h2></div>{booking&&<span className={"status-pill "+statusTone(booking.status)}>{statusLabel(booking.status)}</span>}</div>{booking?.itinerary?.notes&&<p>{booking.itinerary.notes}</p>}{booking?.itinerary?.days?.length?booking.itinerary.days.map(d=><article className="itinerary-day" key={d.dayNumber}><div className="day-number">DAY {String(d.dayNumber).padStart(2,"0")}</div><div><strong>{d.title||"Journey day"}</strong><p>{d.location||""}</p><p>{d.description||"Details will be added as your itinerary is finalized."}</p></div><span>{date(d.date)}</span></article>):<p>Your itinerary is being prepared by the Rose team.</p>}</section>}
 
-     {activeTab==="cancellation"&&<section className="portal-card cancellation-card" id="cancellation"><div className="portal-card-head"><div><p className="eyebrow dark">CANCELLATION</p><h2>Need to cancel?</h2></div>{booking&&<span className={"status-pill "+statusTone(booking.cancellationRequests?.[0]?.status)}>{booking.cancellationRequests?.[0]?.status?.replace(/_/g," ")||"NO REQUEST"}</span>}</div>{booking?.cancellationRequests?.[0]&&<p><strong>Request status:</strong> {booking.cancellationRequests[0].status.replace(/_/g," ")}</p>}{cancellationMessage&&<p className="form-message">{cancellationMessage}</p>}{booking&&(!booking.cancellationRequests?.[0]||["DECLINED","REFUNDED"].includes(booking.cancellationRequests[0].status))&&booking.status!=="CANCELLED"&&booking.status!=="COMPLETED"?<><p>Submit a request and our team will assess the applicable cancellation terms, supplier charges and refund amount.</p><textarea rows={3} value={cancellationReason} onChange={e=>setCancellationReason(e.target.value)} placeholder="Optional reason for your cancellation request."/><button className="admin-button" disabled={loading} onClick={requestCancellation}>{loading?"Submitting…":"Request cancellation →"}</button></>:<p>{booking?"Your latest cancellation request is being handled by the Rose team. No refund is promised until the assessment is completed.":"Cancellation becomes available once you have a booking."}</p>}</section>}
+     {activeTab==="cancellation"&&<section className="portal-card cancellation-card" id="cancellation"><div className="portal-card-head"><div><p className="eyebrow dark">CANCELLATION</p><h2>Need to cancel?</h2></div>{booking&&<span className={"status-pill "+statusTone(booking.cancellationRequests?.[0]?.status)}>{statusLabel(booking.cancellationRequests?.[0]?.status)||"NO REQUEST"}</span>}</div>{booking?.cancellationRequests?.[0]&&<p><strong>Request status:</strong> {booking.cancellationRequests[0].status.replace(/_/g," ")}</p>}{cancellationMessage&&<p className="form-message">{cancellationMessage}</p>}{booking&&(!booking.cancellationRequests?.[0]||["DECLINED","REFUNDED"].includes(booking.cancellationRequests[0].status))&&booking.status!=="CANCELLED"&&booking.status!=="COMPLETED"?<><p>Submit a request and our team will assess the applicable cancellation terms, supplier charges and refund amount.</p><textarea rows={3} value={cancellationReason} onChange={e=>setCancellationReason(e.target.value)} placeholder="Optional reason for your cancellation request."/><button className="admin-button" disabled={loading} onClick={requestCancellation}>{loading?"Submitting…":"Request cancellation →"}</button></>:<p>{booking?"Your latest cancellation request is being handled by the Rose team. No refund is promised until the assessment is completed.":"Cancellation becomes available once you have a booking."}</p>}</section>}
      </div>
-    <aside className="portal-side"><section className="portal-card"><p className="eyebrow dark">YOUR DETAILS</p><h3>{session.user.name}</h3><p>{session.user.email}</p><Link className="text-link dark-link" href="/journey">Explore experiences →</Link></section><section className="portal-card"><p className="eyebrow dark">YOUR JOURNEY REQUESTS</p>{enquiries.length===0?<p>No journey requests yet.</p>:enquiries.slice(0,6).map(e=><div className="enquiry-row" key={e.id}><div><strong>{e.destinations.join(" · ")||"Tailored journey"}</strong><p>{date(e.startDate)} · {e.status}</p></div></div>)}</section><section className="portal-card contact-rose-card"><p className="eyebrow dark">PERSONAL SERVICE</p><h3>Chat with the Rose team about your journey.</h3><p>Prefer to speak with us directly? We are here to help with your route, stays, timing and arrangements.</p><div className="rose-contact-links"><a href="mailto:bookings@rosesafarisafrica.com"><span>BOOKINGS</span><strong>bookings@rosesafarisafrica.com</strong></a><a href="mailto:info@rosesafarisafrica.com"><span>GENERAL ENQUIRIES</span><strong>info@rosesafarisafrica.com</strong></a><a href="https://wa.me/254718074706" target="_blank" rel="noreferrer"><span>WHATSAPP</span><strong>Chat with Rose →</strong></a></div></section></aside>
+    <aside className="portal-side">
+     <section className="portal-card portal-glance-card">
+      <p className="eyebrow dark">JOURNEY AT A GLANCE</p>
+      <h3>{booking?booking.reference:openQuotes.length>0?"Quote ready":"Planning your journey"}</h3>
+      <div className="portal-glance-grid">
+       <div><small>STATUS</small><strong>{statusLabel(booking?.status||openQuotes[0]?.status||latestEnquiry?.status)}</strong></div>
+       {booking?<div><small>BALANCE</small><strong>{money(booking.balanceMinor,booking.currency)}</strong></div>:<div><small>STAGE</small><strong>{journeyStage===2?"QUOTE READY":journeyStage===1?"REQUEST RECEIVED":"PLANNING"}</strong></div>}
+      </div>
+      {booking&&<button type="button" className="text-button portal-glance-link" onClick={()=>goTab(booking.balanceMinor>0?"payments":"bookings")}>{booking.balanceMinor>0?"View payment details →":"View booking →"}</button>}
+      {!booking&&openQuotes.length>0&&<button type="button" className="text-button portal-glance-link" onClick={()=>goTab("journey")}>Review your quote →</button>}
+     </section>
+     <section className="portal-card"><p className="eyebrow dark">YOUR DETAILS</p><h3>{session.user.name}</h3><p>{session.user.email}</p><Link className="text-link dark-link" href="/journey">Explore experiences →</Link></section><section className="portal-card"><p className="eyebrow dark">YOUR JOURNEY REQUESTS</p>{enquiries.length===0?<p>No journey requests yet.</p>:enquiries.slice(0,6).map(e=><div className="enquiry-row" key={e.id}><div><strong>{e.destinations.join(" · ")||"Tailored journey"}</strong><p>{date(e.startDate)} · {e.status}</p></div></div>)}</section><section className="portal-card contact-rose-card"><p className="eyebrow dark">PERSONAL SERVICE</p><h3>Chat with the Rose team about your journey.</h3><p>Prefer to speak with us directly? We are here to help with your route, stays, timing and arrangements.</p><div className="rose-contact-links"><a href="mailto:bookings@rosesafarisafrica.com"><span>BOOKINGS</span><strong>bookings@rosesafarisafrica.com</strong></a><a href="mailto:info@rosesafarisafrica.com"><span>GENERAL ENQUIRIES</span><strong>info@rosesafarisafrica.com</strong></a><a href="https://wa.me/254718074706" target="_blank" rel="noreferrer"><span>WHATSAPP</span><strong>Chat with Rose →</strong></a></div></section></aside>
    </div>
   </section>
  </main>
