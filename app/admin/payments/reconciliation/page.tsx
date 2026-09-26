@@ -112,7 +112,7 @@ export default function ReconciliationPage() {
         <div className="admin-card">
           <h2>Gateway reconciliation</h2>
           <p>Only pending Paystack payments older than ten minutes are eligible. Each result is rechecked transactionally before settlement.</p>
-          <button className="text-button" type="button" disabled={running} onClick={() => void reconcile()}>
+          <button className="text-button admin-primary-action" type="button" disabled={running} onClick={() => void reconcile()}>
             {running ? "Reconciling…" : "Run reconciliation →"}
           </button>
           {message && <p>{message}</p>}
@@ -183,7 +183,7 @@ export default function ReconciliationPage() {
             data.recentReconciliations.map(event => (
               <article className="admin-list-item" key={event.id}>
                 <div><strong>{event.entityId}</strong><p>{date(event.createdAt)}</p></div>
-                <p>{event.metadata ? JSON.stringify(event.metadata) : "—"}</p>
+                {event.metadata ? (\n                  <details className="admin-audit-payload">\n                    <summary>View event payload</summary>\n                    <pre>{JSON.stringify(event.metadata, null, 2)}</pre>\n                  </details>\n                ) : <p>—</p>}
               </article>
             ))}
         </div>
