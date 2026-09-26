@@ -3,16 +3,30 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { settlePayment } from "@/lib/payment-settlement";
 import { writeAuditLog } from "@/lib/audit";
+import { adminListParams, dateWhere } from "@/lib/admin-list-query";
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireAdmin();
   if (auth.response) return auth.response;
   try {
-    const payments = await prisma.payment.findMany({
-      include: { booking: { include: { customer: true, refunds: { where: { status: "PROCESSED" }, orderBy: { processedAt: "desc" } } } } },
-      orderBy: { createdAt: "desc" },
-    });
-    return NextResponse.json({ payments });
+    const params = adminListParams(new URL(request.url));
+    const where = { createdAt: dateWhere(params.from, params.to) };
+    const orderBy = params.sort === "oldest" ? { createdAt: "asc" as const }
+      : params.sort === "amount_desc" ? { amountMinor: "desc" as const }
+      : params.sort === "amount_asc" ? { amountMinor: "asc" as const }
+      : params.sort === "status" ? { status: "asc" as const }
+      : { createdAt: "desc" as const };
+    const [payments, total] = await prisma.$transaction([
+      prisma.payment.findMany({
+        where,
+        include: { booking: { include: { customer: true, refunds: { where: { status: "PROCESSED" }, orderBy: { processedAt: "desc" } } } } },
+        orderBy,
+        skip: params.skip,
+        take: params.pageSize,
+      }),
+      prisma.payment.count({ where }),
+    ]);
+    return NextResponse.json({ payments, pagination: { total, page: params.page, pageSize: params.pageSize, range: params.range, sort: params.sort } });
   } catch (error) {
     console.error("Payment list error", error);
     return NextResponse.json({ error: "Unable to load payments." }, { status: 500 });
