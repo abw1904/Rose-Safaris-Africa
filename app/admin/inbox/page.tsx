@@ -23,12 +23,14 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
 
   let emails: Awaited<ReturnType<typeof listReceivedEmails>>["data"] = [];
   let error = false;
+  let errorMessage = "";
 
   try {
     emails = (await listReceivedEmails(50)).data;
   } catch (err) {
     console.error("Admin inbox page error", err);
     error = true;
+    errorMessage = err instanceof Error ? err.message : "UNKNOWN_INBOX_ERROR";
   }
 
   const emailIds = emails.map((email) => email.id);
@@ -69,6 +71,10 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
               Check the email provider connection and inbound receiving configuration,
               then reload this workspace. No customer messages have been removed.
             </p>
+            <details className="admin-error-details">
+              <summary>Technical diagnostic</summary>
+              <code>{errorMessage || "UNKNOWN_INBOX_ERROR"}</code>
+            </details>
             <div className="admin-error-actions">
               <a className="admin-action-link" href="/admin/inbox">Retry inbox →</a>
               <span>Provider connection required</span>
