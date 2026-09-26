@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import AdminListControls from "@/components/admin-list-controls";
 
 type Payment = {
   id: string;
@@ -37,17 +38,19 @@ export default function Payments(){
   const [payments,setPayments]=useState<Payment[]>([]);
   const [filter,setFilter]=useState("ALL");
   const [loading,setLoading]=useState(true);
+  const [pagination,setPagination]=useState({total:0,page:1,pageSize:25,range:"7d",sort:"newest"});
 
   async function load(){
     setLoading(true);
     try{
-      const r=await fetch("/api/payments",{cache:"no-store"});
+      const r=await fetch("/api/payments?"+window.location.search.replace(/^\?/,""),{cache:"no-store"});
       const d=await r.json();
       setPayments(d.payments??[]);
+      setPagination(d.pagination ?? pagination);
     }finally{setLoading(false)}
   }
 
-  useEffect(()=>{void load()},[]);
+  useEffect(()=>{void load()},[typeof window !== "undefined" ? window.location.search : ""]);
 
   const filtered=useMemo(()=>filter==="ALL"?payments:payments.filter(p=>p.status===filter),[payments,filter]);
   const pending=payments.filter(p=>p.status==="PENDING").length;
@@ -73,6 +76,7 @@ export default function Payments(){
       <div className="admin-list">
         <div className="admin-card-title-row">
           <h2>Payment activity</h2>
+          <AdminListControls total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} range={pagination.range} sort={pagination.sort} sortOptions={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"},{value:"amount_desc",label:"Amount high to low"},{value:"amount_asc",label:"Amount low to high"},{value:"status",label:"Status"}]} />
           <div className="booking-filter">
             {["ALL","PENDING","PAID","FAILED","REFUNDED","PARTIALLY_REFUNDED"].map(value=>
               <button key={value} type="button" className={filter===value?"filter-button active":"filter-button"} onClick={()=>setFilter(value)}>{value.replaceAll("_"," ")}</button>
