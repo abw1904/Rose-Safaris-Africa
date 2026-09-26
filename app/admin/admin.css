@@ -568,3 +568,77 @@
 .admin-list-pagination button{border:1px solid rgba(20,20,20,.18);background:#fff;padding:.58rem .75rem;color:#111;cursor:pointer;font:inherit}
 .admin-list-pagination button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:760px){.admin-list-controls{align-items:stretch;flex-direction:column}.admin-list-control-group{display:grid;grid-template-columns:1fr 1fr}.admin-list-controls select{min-width:0;width:100%}.admin-list-pagination{justify-content:space-between}}
+
+/* Admin status semantics */
+.status-pill.status-danger,
+.status-pill.status-failed,
+.status-pill.status-cancelled,
+.status-pill.status-declined,
+.status-pill.status-needs_attention,
+.status-pill.status-refund_failed {
+  background: rgba(145, 45, 37, .1);
+  color: #8f2f27;
+  border-color: rgba(145, 45, 37, .28);
+}
+.status-pill.status-success,
+.status-pill.status-paid,
+.status-pill.status-accepted,
+.status-pill.status-confirmed,
+.status-pill.status-complete,
+.status-pill.status-refunded,
+.status-pill.status-processed {
+  background: rgba(45, 106, 79, .1);
+  color: #2d6a4f;
+  border-color: rgba(45, 106, 79, .25);
+}
+.status-pill.status-warning,
+.status-pill.status-pending,
+.status-pill.status-requested,
+.status-pill.status-under_review,
+.status-pill.status-processing,
+.status-pill.status-sent,
+.status-pill.status-draft {
+  background: rgba(154, 112, 25, .1);
+  color: #806018;
+  border-color: rgba(154, 112, 25, .25);
+}
+.status-pill.status-neutral,
+.status-pill.status-partially_refunded,
+.status-pill.status-waiting,
+.status-pill.status-in_progress {
+  background: rgba(23, 23, 19, .035);
+  color: var(--muted);
+}
+.status-pill.status-attention {
+  background: rgba(145, 45, 37, .1);
+  color: #8f2f27;
+  border-color: rgba(145, 45, 37, .28);
+}
+.admin-form input::placeholder,
+.admin-form textarea::placeholder {
+  color: #8a877f;
+  opacity: 1;
+}
+.quote-price-fields {
+  align-items: start;
+}
+.quote-price-fields > label {
+  min-width: 0;
+}
+.quote-price-fields .admin-field-help {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 10px;
+}
+.admin-list-controls {
+  width: 100%;
+}
+.admin-section-heading > .admin-list-controls {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  .quote-price-fields {
+    grid-template-columns: 1fr;
+  }
+}
