@@ -223,3 +223,51 @@
 }
 
 .admin-error-actions{display:flex;align-items:center;gap:16px;margin-top:20px}.admin-error-actions>span{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}@media(max-width:600px){.admin-error-actions{align-items:flex-start;flex-direction:column}}
+
+/* Customer portal navigation + journey state refinement */
+.portal-tabs{gap:0;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;top:0;padding-top:8px}
+.portal-tabs::-webkit-scrollbar{display:none}
+.portal-tabs a{position:relative;flex:0 0 auto;padding:12px 14px;color:var(--muted);border:0;border-bottom:2px solid transparent;transition:color .18s,border-color .18s,background .18s}
+.portal-tabs a.active{color:var(--ink);border-bottom-color:#9a5b2d;background:rgba(255,255,255,.2)}
+.portal-tabs a:hover,.portal-tabs a:focus-visible{color:var(--ink);border-color:transparent;border-bottom-color:var(--line)}
+.portal-tabs a.active:hover{border-bottom-color:#9a5b2d}
+.status-pill.status-neutral{background:#e8e5de;color:#5f5b52;border:0}
+.customer-portal .status-pill{border:0;border-radius:999px;padding:7px 10px;font-weight:600}
+.timeline-step{position:relative;opacity:.42;transition:opacity .2s,background .2s}
+.timeline-step.complete,.timeline-step.current{opacity:1}
+.timeline-step.current{background:#ebe5d9;padding-left:14px;padding-right:14px;border-left:2px solid #9a5b2d}
+.timeline-step.complete>span{color:#31543a}
+.timeline-step.current>span{color:#8a5b19;font-weight:700}
+.portal-next-step{display:flex;align-items:center;justify-content:space-between;gap:22px;margin-top:24px;padding:18px 20px;border:1px solid var(--line);background:rgba(255,255,255,.2)}
+.portal-next-step small,.booking-meta-grid small,.payment-summary small{display:block;font-size:8px;letter-spacing:.15em;color:var(--muted);margin-bottom:6px}
+.portal-next-step strong{font:400 20px Georgia,serif}
+.portal-next-step .admin-button{margin:0;white-space:nowrap}
+.quote-status-line{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.quote-status-line small{font-size:9px;color:var(--muted);letter-spacing:.08em}
+.booking-meta-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:24px}
+.booking-meta-grid span{padding:17px 18px;font-size:12px;line-height:1.5;border-right:1px solid var(--line)}
+.booking-meta-grid span:last-child{border-right:0}
+.payment-summary{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:24px 0 0}
+.payment-summary>div{padding:20px;border-right:1px solid var(--line)}
+.payment-summary>div:last-child{border-right:0}
+.payment-summary strong{font:400 25px Georgia,serif}
+.payment-history-row{align-items:center}
+.payment-history-action{display:grid;justify-items:end;gap:9px}
+.payment-history-action>strong{font:400 21px Georgia,serif}
+.status-text{display:inline-flex;border-radius:999px;padding:6px 9px;width:max-content;font:600 9px Arial,sans-serif;letter-spacing:.12em}
+.status-text.status-success{background:#dfeadf;color:#31543a}
+.status-text.status-cancelled{background:#f1dfdb;color:#7e3d35}
+.status-text.status-attention{background:#f3e7cc;color:#78551c}
+.status-text.status-blue{background:#dfe9f1;color:#385a72}
+.cancellation-card{border-left:3px solid rgba(126,61,53,.55)}
+.cancellation-card textarea{display:block;width:100%;box-sizing:border-box;min-height:105px;margin:20px 0 0;padding:14px;border:1px solid var(--line);background:rgba(255,255,255,.35);font:inherit;line-height:1.55;resize:vertical}
+.cancellation-card .admin-button{margin-top:0}
+@media(max-width:800px){
+ .portal-next-step{align-items:flex-start;flex-direction:column}
+ .portal-next-step .admin-button{width:100%}
+ .booking-meta-grid,.payment-summary{grid-template-columns:1fr}
+ .booking-meta-grid span,.payment-summary>div{border-right:0;border-bottom:1px solid var(--line)}
+ .booking-meta-grid span:last-child,.payment-summary>div:last-child{border-bottom:0}
+ .payment-history-action{justify-items:start}
+ .quote-status-line{align-items:flex-start;flex-direction:column}
+}
