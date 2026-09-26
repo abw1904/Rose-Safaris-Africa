@@ -3,20 +3,33 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { writeAuditLog } from "@/lib/audit";
+import { adminListParams, dateWhere } from "@/lib/admin-list-query";
 
 function reference() {
   return `RSA-${new Date().getFullYear()}-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireAdmin();
   if (auth.response) return auth.response;
   try {
-    const bookings = await prisma.booking.findMany({
-      include: { customer: true, quote: true, payments: true, supplierCosts: true },
-      orderBy: { createdAt: "desc" },
-    });
-    return NextResponse.json({ bookings });
+    const params = adminListParams(new URL(request.url));
+    const where = { createdAt: dateWhere(params.from, params.to) };
+    const orderBy = params.sort === "oldest" ? { createdAt: "asc" as const }
+      : params.sort === "status" ? { status: "asc" as const }
+      : params.sort === "name" ? { customer: { name: "asc" as const } }
+      : { createdAt: "desc" as const };
+    const [bookings, total] = await prisma.$transaction([
+      prisma.booking.findMany({
+        where,
+        include: { customer: true, quote: true, payments: true, supplierCosts: true },
+        orderBy,
+        skip: params.skip,
+        take: params.pageSize,
+      }),
+      prisma.booking.count({ where }),
+    ]);
+    return NextResponse.json({ bookings, pagination: { total, page: params.page, pageSize: params.pageSize, range: params.range, sort: params.sort } });
   } catch (error) {
     console.error("Booking list error", error);
     return NextResponse.json({ error: "Unable to load bookings." }, { status: 500 });
