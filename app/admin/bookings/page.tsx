@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import AdminListControls from "@/components/admin-list-controls";
 
 type Booking = {
   id: string;
@@ -32,18 +33,19 @@ export default function Bookings() {
   const [message, setMessage] = useState("");
   const [quote, setQuote] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [pagination,setPagination]=useState({total:0,page:1,pageSize:25,range:"7d",sort:"newest"});
 
   async function load() {
-    const r = await fetch("/api/bookings", { cache: "no-store" });
+    const r = await fetch("/api/bookings?" + window.location.search.replace(/^\?/,""), { cache: "no-store" });
     const d = await r.json();
-    if (r.ok) setBookings(d.bookings ?? []);
+    if (r.ok) { setBookings(d.bookings ?? []); setPagination(d.pagination ?? pagination); }
   }
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setQuote(params.get("quote"));
     load();
-  }, []);
+  }, [typeof window !== "undefined" ? window.location.search : ""]);
 
   const money = (n: number, c: string) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency: c }).format(n / 100);
@@ -110,6 +112,7 @@ export default function Bookings() {
         <div className="admin-list">
           <div className="admin-section-heading">
             <div><p className="eyebrow dark">BOOKING REGISTER</p><h2>Recent journeys</h2></div>
+            <AdminListControls total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} range={pagination.range} sort={pagination.sort} sortOptions={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"},{value:"status",label:"Status"},{value:"name",label:"Customer name"}]} />
             <span>{visible.length} shown</span>
           </div>
           {visible.length === 0 ? (
