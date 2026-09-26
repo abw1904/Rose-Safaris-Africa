@@ -167,10 +167,22 @@ export default function Quotes() {
               {enquiries.map((e) => <option key={e.id} value={e.id}>{e.customer.name} · {e.destinations.join(", ") || "Custom journey"}</option>)}
             </select>
           </label>
-          <div className="form-row">
-            <label>Total price<input type="number" min="1" step="0.01" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="3000" required /></label>
-            <label>Supplier cost<input type="number" min="0" step="0.01" value={supplierCost} onChange={(e) => setSupplierCost(e.target.value)} placeholder="2600" /></label>
-            <label>Deposit %<input type="number" min="0" max="100" value={deposit} onChange={(e) => setDeposit(e.target.value)} /></label>
+          <div className="form-row quote-price-fields">
+            <label>
+              Total price · USD
+              <input type="number" min="1" step="0.01" value={total} onChange={(e) => setTotal(e.target.value)} placeholder="e.g. 3000" aria-describedby="quote-price-help" required />
+              <span className="admin-field-help" id="quote-price-help">Customer-facing selling price. Enter the amount in USD, without the currency symbol.</span>
+            </label>
+            <label>
+              Supplier cost · USD
+              <input type="number" min="0" step="0.01" value={supplierCost} onChange={(e) => setSupplierCost(e.target.value)} placeholder="e.g. 2600" aria-describedby="quote-cost-help" />
+              <span className="admin-field-help" id="quote-cost-help">Internal supplier cost used to calculate the gross margin.</span>
+            </label>
+            <label>
+              Deposit · %
+              <input type="number" min="0" max="100" value={deposit} onChange={(e) => setDeposit(e.target.value)} aria-describedby="quote-deposit-help" />
+              <span className="admin-field-help" id="quote-deposit-help">Percentage requested before the journey begins.</span>
+            </label>
           </div>
           <button className="admin-button" type="submit" disabled={creating}>{creating ? "Creating quote…" : "Create draft quote →"}</button>
         </form>
@@ -185,10 +197,22 @@ export default function Quotes() {
               {editingId === q.id ? (
                 <div className="quote-editor">
                   <div><strong>Edit quote · {q.enquiry.customer.name}</strong><p>{q.enquiry.destinations.join(" · ") || "Custom journey"} · {q.status}</p></div>
-                  <div className="form-row">
-                    <label>Total price<input type="number" min="1" step="0.01" value={editTotal} onChange={(e) => setEditTotal(e.target.value)} /></label>
-                    <label>Supplier cost<input type="number" min="0" step="0.01" value={editSupplierCost} onChange={(e) => setEditSupplierCost(e.target.value)} /></label>
-                    <label>Deposit %<input type="number" min="0" max="100" value={editDeposit} onChange={(e) => setEditDeposit(e.target.value)} /></label>
+                  <div className="form-row quote-price-fields">
+                    <label>
+                      Total price · USD
+                      <input type="number" min="1" step="0.01" value={editTotal} onChange={(e) => setEditTotal(e.target.value)} placeholder="e.g. 3000" />
+                      <span className="admin-field-help">Customer-facing selling price in USD.</span>
+                    </label>
+                    <label>
+                      Supplier cost · USD
+                      <input type="number" min="0" step="0.01" value={editSupplierCost} onChange={(e) => setEditSupplierCost(e.target.value)} placeholder="e.g. 2600" />
+                      <span className="admin-field-help">Internal cost used for the gross-margin calculation.</span>
+                    </label>
+                    <label>
+                      Deposit · %
+                      <input type="number" min="0" max="100" value={editDeposit} onChange={(e) => setEditDeposit(e.target.value)} />
+                      <span className="admin-field-help">Upfront percentage requested from the customer.</span>
+                    </label>
                   </div>
                   <label>Quote note<textarea value={editNotes} onChange={(e) => setEditNotes(e.target.value)} rows={4} maxLength={5000} /></label>
                   <div className="admin-actions">
