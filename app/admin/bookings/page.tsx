@@ -18,7 +18,7 @@ type Booking = {
 
 function nextAction(b: Booking) {
   const paid = b.payments.filter(p => p.status === "PAID").reduce((s,p) => s + p.amountMinor, 0);
-  if (b.status === "CANCELLED") return { label: "CANCELLED", detail: "No further execution actions", tone: "complete" };
+  if (b.status === "CANCELLED") return { label: "CANCELLED", detail: "No further execution actions", tone: "danger" };
   if (b.balanceMinor > 0 && paid === 0) return { label: "PAYMENT REQUIRED", detail: "Customer payment is still outstanding", tone: "attention" };
   if (b.balanceMinor > 0) return { label: "BALANCE OUTSTANDING", detail: "Monitor remaining customer balance", tone: "waiting" };
   if (b.status === "PENDING") return { label: "READY TO CONFIRM", detail: "Review operational readiness before confirmation", tone: "attention" };
