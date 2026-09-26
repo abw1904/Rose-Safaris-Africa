@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/require-admin";
 import { writeAuditLog } from "@/lib/audit";
 import { queueNotification } from "@/lib/notifications";
 import { assessCancellation } from "@/lib/cancellation-policy";
+import { adminListParams, dateWhere } from "@/lib/admin-list-query";
 
 const STATUSES = ["REQUESTED", "UNDER_REVIEW", "APPROVED", "DECLINED", "REFUNDED"] as const;
 type Status = typeof STATUSES[number];
@@ -29,13 +30,20 @@ const errors: Record<string, string> = {
   REFUND_AMOUNT_MUTATION_FORBIDDEN: "A processed refund cannot change its approved amount or assessed charge.",
 };
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireAdmin();
   if (auth.response) return auth.response;
 
   try {
-    const cancellations = await prisma.cancellationRequest.findMany({
-      orderBy: { requestedAt: "desc" },
+    const params = adminListParams(new URL(request.url));
+    const where = { requestedAt: dateWhere(params.from, params.to) };
+    const orderBy = params.sort === "oldest" ? { requestedAt: "asc" as const }
+      : params.sort === "status" ? { status: "asc" as const }
+      : { requestedAt: "desc" as const };
+    const [cancellations, total] = await prisma.$transaction([
+      prisma.cancellationRequest.findMany({
+      where,
+      orderBy,
       include: {
         refund: {
           select: {
@@ -65,7 +73,11 @@ export async function GET() {
           },
         },
       },
-    });
+      skip: params.skip,
+      take: params.pageSize,
+    }),
+    prisma.cancellationRequest.count({ where }),
+    ]);
 
     return NextResponse.json({
       cancellations: cancellations.map((item) => ({
@@ -79,6 +91,7 @@ export async function GET() {
             })
           : null,
       })),
+      pagination: { total, page: params.page, pageSize: params.pageSize, range: params.range, sort: params.sort },
     });
   } catch (error) {
     console.error("Cancellation list error", error);
