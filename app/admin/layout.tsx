@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import AdminGuard from "@/components/admin-guard";
 import AdminSidebar from "@/components/admin-sidebar";
+import "./admin.css";
 
 export const metadata: Metadata = {
   title: "Operations | Rose Safaris Africa",
