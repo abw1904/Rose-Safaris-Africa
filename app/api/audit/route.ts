@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
+import { adminListParams, dateWhere } from "@/lib/admin-list-query";
 
 export async function GET(request: Request) {
   const auth = await requireAdmin();
@@ -10,20 +11,22 @@ export async function GET(request: Request) {
   const entityType = url.searchParams.get("entityType")?.trim();
   const action = url.searchParams.get("action")?.trim();
   const entityId = url.searchParams.get("entityId")?.trim();
-  const limitValue = Number(url.searchParams.get("limit") || 100);
-  const take = Number.isInteger(limitValue) ? Math.min(Math.max(limitValue, 1), 200) : 100;
-
+  const params = adminListParams(url);
+  const where = {
+    ...(entityType ? { entityType } : {}),
+    ...(action ? { action } : {}),
+    ...(entityId ? { entityId } : {}),
+    createdAt: dateWhere(params.from, params.to),
+  };
   try {
-    const events = await prisma.auditLog.findMany({
-      where: {
-        ...(entityType ? { entityType } : {}),
-        ...(action ? { action } : {}),
-        ...(entityId ? { entityId } : {}),
-      },
-      orderBy: { createdAt: "desc" },
-      take,
-    });
-    return NextResponse.json({ events });
+    const orderBy = params.sort === "oldest" ? { createdAt: "asc" as const }
+      : params.sort === "status" ? { action: "asc" as const }
+      : { createdAt: "desc" as const };
+    const [events, total] = await prisma.$transaction([
+      prisma.auditLog.findMany({ where, orderBy, skip: params.skip, take: params.pageSize }),
+      prisma.auditLog.count({ where }),
+    ]);
+    return NextResponse.json({ events, pagination: { total, page: params.page, pageSize: params.pageSize, range: params.range, sort: params.sort } });
   } catch (error) {
     console.error("Audit list error", error);
     return NextResponse.json({ error: "Unable to load audit activity." }, { status: 500 });
