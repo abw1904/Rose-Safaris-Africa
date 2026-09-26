@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import AdminListControls from "@/components/admin-list-controls";
 
 type Quote = { id:string; status:string; booking?:{id:string;reference:string}|null };
 type Enquiry={id:string;status:string;createdAt:string;startDate?:string;endDate?:string;guests?:number;destinations:string[];interests:string[];notes?:string;customer:{name:string;email:string};quotes:Quote[]};
@@ -19,7 +20,8 @@ function workflow(e: Enquiry) {
 export default function Enquiries(){
  const [items,setItems]=useState<Enquiry[]>([]);
  const [filter,setFilter]=useState("ALL");
- useEffect(()=>{fetch("/api/enquiries").then(r=>r.json()).then(d=>setItems(d.enquiries??[]))},[]);
+ const [pagination,setPagination]=useState({total:0,page:1,pageSize:25,range:"7d",sort:"newest"});
+ useEffect(()=>{fetch("/api/enquiries?"+window.location.search.replace(/^\?/,"")).then(r=>r.json()).then(d=>{setItems(d.enquiries??[]);setPagination(d.pagination??pagination);})},[typeof window !== "undefined" ? window.location.search : ""]);
  const visible=useMemo(()=>filter==="ALL"?items:items.filter(e=>workflow(e).tone===filter),[items,filter]);
  const counts=useMemo(()=>({ALL:items.length,attention:items.filter(e=>workflow(e).tone==="attention").length,waiting:items.filter(e=>workflow(e).tone==="waiting").length,complete:items.filter(e=>workflow(e).tone==="complete").length}),[items]);
  return <main>
@@ -32,6 +34,7 @@ export default function Enquiries(){
     <button className={filter==="waiting"?"pipeline-filter active":"pipeline-filter"} onClick={()=>setFilter("waiting")}>Awaiting customer <span>{counts.waiting}</span></button>
     <button className={filter==="complete"?"pipeline-filter active":"pipeline-filter"} onClick={()=>setFilter("complete")}>Converted <span>{counts.complete}</span></button>
    </div>
+   <AdminListControls total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} range={pagination.range} sort={pagination.sort} sortOptions={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"},{value:"status",label:"Status"},{value:"name",label:"Customer name"}]} />
    <div className="admin-list">
     {visible.length===0?<div className="empty-state"><span>01</span><h2>{items.length===0?"No enquiries yet":"No enquiries in this view"}</h2><p>{items.length===0?"Customer requests submitted through Design Your Journey will appear here.":"Choose another pipeline filter to see the remaining enquiries."}</p></div>:visible.map(e=>{
       const next=workflow(e);
