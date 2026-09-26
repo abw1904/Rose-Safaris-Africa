@@ -193,12 +193,12 @@ export default function Account(){
    <nav className="portal-tabs" aria-label="Journey portal sections">
     {([
       ["overview","Overview",true,0],
-      ["journey","Journey",!!latestEnquiry||openQuotes.length>0,openQuotes.length],
-      ["bookings","Bookings",bookings.length>0,bookings.length],
-      ["payments","Payments",!!booking,booking&&booking.balanceMinor>0?1:0],
-      ["itinerary","Itinerary",!!booking,0],
-      ["cancellation","Cancellation",!!booking,0],
-    ] as [PortalTab,string,boolean,number][]).filter(([, ,visible])=>visible).map(([tab,label,,count])=>
+      ["journey","Journey",true,openQuotes.length],
+      ["bookings","Bookings",true,bookings.length],
+      ["payments","Payments",true,booking&&booking.balanceMinor>0?1:0],
+      ["itinerary","Itinerary",true,0],
+      ["cancellation","Cancellation",true,0],
+    ] as [PortalTab,string,boolean,number][]).map(([tab,label,,count])=>
       <a key={tab} href={"#"+tab} className={activeTab===tab?"active":""} aria-current={activeTab===tab?"page":undefined} onClick={e=>{e.preventDefault();goTab(tab)}}>{label}{count>0&&<span className="portal-tab-count">{count}</span>}</a>
     )}
    </nav>
