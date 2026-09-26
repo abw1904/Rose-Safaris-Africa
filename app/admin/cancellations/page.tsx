@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import AdminListControls from "@/components/admin-list-controls";
 
 type Allocation = {
   id: string;
@@ -75,13 +76,14 @@ export default function Cancellations() {
   const [items, setItems] = useState<Item[]>([]);
   const [message, setMessage] = useState("");
   const [busyRefundId, setBusyRefundId] = useState<string | null>(null);
+  const [pagination,setPagination]=useState({total:0,page:1,pageSize:25,range:"7d",sort:"newest"});
   const [auditByRefundId, setAuditByRefundId] = useState<Record<string, Array<{ id: string; action: string; actorUserId?: string | null; metadata?: Record<string, unknown> | null; createdAt: string }>>>({});
 
   const money = (n: number, currency: string) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency }).format(n / 100);
 
   const load = async () => {
-    const response = await fetch("/api/cancellations", { cache: "no-store" });
+    const response = await fetch("/api/cancellations?" + window.location.search.replace(/^\?/,""), { cache: "no-store" });
     const data = await response.json();
     if (!response.ok) {
       setMessage(data.error ?? "Unable to load cancellation requests.");
@@ -89,9 +91,10 @@ export default function Cancellations() {
     }
     const cancellations = data.cancellations ?? [];
     setItems(cancellations);
+    setPagination(data.pagination ?? pagination);
     const refunds = cancellations.map((item: Item) => item.refund?.id).filter(Boolean) as string[];
     const auditEntries = await Promise.all(refunds.map(async (refundId) => {
-      const auditResponse = await fetch(`/api/audit?entityType=Refund&entityId=${encodeURIComponent(refundId)}&limit=20`, { cache: "no-store" });
+      const auditResponse = await fetch(`/api/audit?entityType=Refund&entityId=${encodeURIComponent(refundId)}&limit=20&range=all&pageSize=20`, { cache: "no-store" });
       const auditData = await auditResponse.json();
       return [refundId, auditResponse.ok ? (auditData.events ?? []) : []] as const;
     }));
@@ -100,7 +103,7 @@ export default function Cancellations() {
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [typeof window !== "undefined" ? window.location.search : ""]);
 
   const attentionCount = useMemo(
     () => items.filter((item) => item.refund?.status === "NEEDS_ATTENTION").length,
@@ -235,6 +238,7 @@ export default function Cancellations() {
 
         {message && <p className="form-message">{message}</p>}
 
+        <AdminListControls total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} range={pagination.range} sort={pagination.sort} sortOptions={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"},{value:"status",label:"Status"}]} />
         <div className="admin-list">
           {items.length === 0 ? (
             <p>No cancellation requests.</p>
