@@ -183,7 +183,12 @@ export default function ReconciliationPage() {
             data.recentReconciliations.map(event => (
               <article className="admin-list-item" key={event.id}>
                 <div><strong>{event.entityId}</strong><p>{date(event.createdAt)}</p></div>
-                {event.metadata ? (\n                  <details className="admin-audit-payload">\n                    <summary>View event payload</summary>\n                    <pre>{JSON.stringify(event.metadata, null, 2)}</pre>\n                  </details>\n                ) : <p>—</p>}
+                {event.metadata ? (
+                  <details className="admin-audit-payload">
+                    <summary>View event payload</summary>
+                    <pre>{JSON.stringify(event.metadata, null, 2)}</pre>
+                  </details>
+                ) : <p>—</p>}
               </article>
             ))}
         </div>
