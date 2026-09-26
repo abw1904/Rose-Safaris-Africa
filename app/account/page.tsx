@@ -254,14 +254,83 @@ export default function Account(){
       {!booking&&<div className="empty-state"><span>02</span><h2>No booking yet.</h2><p>When you accept a quote, your booking will appear here.</p></div>}
      </>}
 
-     {activeTab==="payments"&&<>
-      {booking?<><section className="portal-card" id="payments"><div className="portal-card-head"><div><p className="eyebrow dark">PAYMENTS</p><h2>Payment history</h2></div><span className={"status-pill "+(booking.balanceMinor<=0?"status-success":"status-attention")}>{booking.balanceMinor<=0?"PAID IN FULL":"BALANCE DUE"}</span></div>
-       <div className="payment-summary"><div><small>PAID</small><strong>{money(paidTotal,booking.currency)}</strong></div><div><small>REMAINING</small><strong>{money(booking.balanceMinor,booking.currency)}</strong></div><div><small>TOTAL</small><strong>{money(booking.totalMinor,booking.currency)}</strong></div></div>
-       {booking.payments.length===0?<p>No payments recorded yet.</p>:booking.payments.map((p,i)=>{const canVerify=(p.status==="PENDING"||p.status==="FAILED")&&p.provider==="PAYSTACK"&&!!p.transactionId;return <article className="admin-list-item payment-history-row" key={i}><div><strong className={"status-text "+statusTone(p.status)}>{p.status}</strong><p>{p.receivedAt?date(p.receivedAt):p.status==="PENDING"?"Awaiting confirmation":"Payment requires attention"}</p></div><div className="payment-history-action"><strong>{money(p.amountMinor,p.currency)}</strong>{canVerify&&<button type="button" className="text-button" disabled={verifyingReference===p.transactionId} onClick={()=>verifyPayment(p.transactionId as string)}>{verifyingReference===p.transactionId?"Checking Paystack…":p.status==="FAILED"?"Try verification again":"Verify payment"}</button>}</div></article>})}
-       {amountDueNow>0&&<div className="pay-card payment-cta"><div><strong>{paidTotal===0?"Secure your booking":"Complete your balance"}</strong><p>Continue to secure hosted checkout. Your booking is unchanged until payment is confirmed.</p></div><button className="admin-button" disabled={loading} onClick={()=>pay(amountDueNow)}>{loading?"Opening checkout…":`Pay now · ${money(amountDueNow,booking.currency)}`}</button></div>}
-      </section>
-      <section className="portal-card"><p className="eyebrow dark">REFUNDS</p><h2>Refund history</h2>{!booking.refunds?.length?<p>No refunds have been recorded for this booking.</p>:booking.refunds.map(r=><article className="admin-list-item" key={r.id}><div><strong>REFUND PROCESSED</strong><p>{date(r.processedAt)} · {r.provider} · {r.reference}</p>{r.notes&&<p>{r.notes}</p>}</div><strong>{money(r.amountMinor,r.currency)}</strong></article>)}</section></>:<div className="empty-state"><span>03</span><h2>No payment activity yet.</h2><p>Payment options will appear here after a booking is created.</p></div>}
-     </>}
+     {activeTab==="payments"&&(
+      <>
+       {booking ? (
+        <>
+         <section className="portal-card" id="payments">
+          <div className="portal-card-head">
+           <div><p className="eyebrow dark">PAYMENTS</p><h2>Payment history</h2></div>
+           <span className={"status-pill "+(booking.balanceMinor<=0?"status-success":"status-attention")}>{booking.balanceMinor<=0?"PAID IN FULL":"BALANCE DUE"}</span>
+          </div>
+          <div className="payment-summary">
+           <div><small>PAID</small><strong>{money(paidTotal,booking.currency)}</strong></div>
+           <div><small>REMAINING</small><strong>{money(booking.balanceMinor,booking.currency)}</strong></div>
+           <div><small>TOTAL</small><strong>{money(booking.totalMinor,booking.currency)}</strong></div>
+          </div>
+          {booking.payments.length===0 ? (
+           <p>No payments recorded yet.</p>
+          ) : (
+           booking.payments.map((p,i)=>{
+            const canVerify=(p.status==="PENDING"||p.status==="FAILED")&&p.provider==="PAYSTACK"&&!!p.transactionId;
+            return (
+             <article className="admin-list-item payment-history-row" key={i}>
+              <div>
+               <strong className={"status-text "+statusTone(p.status)}>{p.status}</strong>
+               <p>{p.receivedAt?date(p.receivedAt):p.status==="PENDING"?"Awaiting confirmation":"Payment requires attention"}</p>
+              </div>
+              <div className="payment-history-action">
+               <strong>{money(p.amountMinor,p.currency)}</strong>
+               {canVerify&&(
+                <button type="button" className="text-button" disabled={verifyingReference===p.transactionId} onClick={()=>verifyPayment(p.transactionId as string)}>
+                 {verifyingReference===p.transactionId?"Checking Paystack…":p.status==="FAILED"?"Try verification again":"Verify payment"}
+                </button>
+               )}
+              </div>
+             </article>
+            );
+           })
+          )}
+          {amountDueNow>0&&(
+           <div className="pay-card payment-cta">
+            <div>
+             <strong>{paidTotal===0?"Secure your booking":"Complete your balance"}</strong>
+             <p>Continue to secure hosted checkout. Your booking is unchanged until payment is confirmed.</p>
+            </div>
+            <button className="admin-button" disabled={loading} onClick={()=>pay(amountDueNow)}>
+             {loading?"Opening checkout…":"Pay now · "+money(amountDueNow,booking.currency)}
+            </button>
+           </div>
+          )}
+         </section>
+         <section className="portal-card">
+          <p className="eyebrow dark">REFUNDS</p>
+          <h2>Refund history</h2>
+          {!booking.refunds?.length ? (
+           <p>No refunds have been recorded for this booking.</p>
+          ) : (
+           booking.refunds.map(r=>(
+            <article className="admin-list-item" key={r.id}>
+             <div>
+              <strong>REFUND PROCESSED</strong>
+              <p>{date(r.processedAt)} · {r.provider} · {r.reference}</p>
+              {r.notes&&<p>{r.notes}</p>}
+             </div>
+             <strong>{money(r.amountMinor,r.currency)}</strong>
+            </article>
+           ))
+          )}
+         </section>
+        </>
+       ) : (
+        <div className="empty-state">
+         <span>03</span>
+         <h2>No payment activity yet.</h2>
+         <p>Payment options will appear here after a booking is created.</p>
+        </div>
+       )}
+      </>
+     )}
 
      {activeTab==="itinerary"&&<section className="portal-card" id="itinerary"><div className="portal-card-head"><div><p className="eyebrow dark">ITINERARY</p><h2>{booking?.itinerary?.title||"Your itinerary"}</h2></div>{booking&&<span className={"status-pill "+statusTone(booking.status)}>{booking.status}</span>}</div>{booking?.itinerary?.notes&&<p>{booking.itinerary.notes}</p>}{booking?.itinerary?.days?.length?booking.itinerary.days.map(d=><article className="itinerary-day" key={d.dayNumber}><div className="day-number">DAY {String(d.dayNumber).padStart(2,"0")}</div><div><strong>{d.title||"Journey day"}</strong><p>{d.location||""}</p><p>{d.description||"Details will be added as your itinerary is finalized."}</p></div><span>{date(d.date)}</span></article>):<p>Your itinerary is being prepared by the Rose team.</p>}</section>}
 
