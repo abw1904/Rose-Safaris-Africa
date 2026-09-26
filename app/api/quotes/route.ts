@@ -4,17 +4,31 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 import { writeAuditLog } from "@/lib/audit";
 import { BOOKING_CURRENCY } from "@/lib/currency";
+import { adminListParams, dateWhere } from "@/lib/admin-list-query";
 
-export async function GET() {
+export async function GET(request: Request) {
   const auth = await requireAdmin();
   if (auth.response) return auth.response;
 
   try {
-    const quotes = await prisma.quote.findMany({
-      include: { enquiry: { include: { customer: true } }, booking: true },
-      orderBy: { createdAt: "desc" },
-    });
-    return NextResponse.json({ quotes });
+    const params = adminListParams(new URL(request.url));
+    const where = { createdAt: dateWhere(params.from, params.to) };
+    const orderBy = params.sort === "oldest" ? { createdAt: "asc" as const }
+      : params.sort === "amount_desc" ? { totalMinor: "desc" as const }
+      : params.sort === "amount_asc" ? { totalMinor: "asc" as const }
+      : params.sort === "status" ? { status: "asc" as const }
+      : { createdAt: "desc" as const };
+    const [quotes, total] = await prisma.$transaction([
+      prisma.quote.findMany({
+        where,
+        include: { enquiry: { include: { customer: true } }, booking: true },
+        orderBy,
+        skip: params.skip,
+        take: params.pageSize,
+      }),
+      prisma.quote.count({ where }),
+    ]);
+    return NextResponse.json({ quotes, pagination: { total, page: params.page, pageSize: params.pageSize, range: params.range, sort: params.sort } });
   } catch (error) {
     console.error("Quote list error", error);
     return NextResponse.json({ error: "Unable to load quotes." }, { status: 500 });
