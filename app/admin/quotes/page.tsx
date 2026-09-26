@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
+import AdminListControls from "@/components/admin-list-controls";
 
 type Enquiry = { id: string; customer: { name: string }; destinations: string[] };
 type Quote = {
@@ -37,6 +38,7 @@ export default function Quotes() {
   const [editDeposit, setEditDeposit] = useState("50");
   const [editNotes, setEditNotes] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [pagination,setPagination]=useState({total:0,page:1,pageSize:25,range:"7d",sort:"newest"});
 
   useEffect(() => {
     const requestedEnquiry = new URLSearchParams(window.location.search).get("enquiry");
@@ -44,14 +46,16 @@ export default function Quotes() {
   }, []);
 
   async function load() {
-    const [e, q] = await Promise.all([fetch("/api/enquiries"), fetch("/api/quotes")]);
+    const query = window.location.search.replace(/^\?/,"");
+    const [e, q] = await Promise.all([fetch("/api/enquiries?range=all&pageSize=50"), fetch("/api/quotes?"+query)]);
     const ej = await e.json();
     const qj = await q.json();
     setEnquiries(ej.enquiries ?? []);
     setQuotes(qj.quotes ?? []);
+    setPagination(qj.pagination ?? pagination);
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [typeof window !== "undefined" ? window.location.search : ""]);
 
   function beginEdit(q: Quote) {
     setEditingId(q.id);
@@ -172,7 +176,8 @@ export default function Quotes() {
         </form>
 
         <div className="admin-list" id="recent-quotes">
-          <h2>Recent quotes</h2>
+          <div className="admin-section-heading"><div><h2>Recent quotes</h2></div><span>{pagination.total} in selected range</span></div>
+          <AdminListControls total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} range={pagination.range} sort={pagination.sort} sortOptions={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"},{value:"amount_desc",label:"Price high to low"},{value:"amount_asc",label:"Price low to high"},{value:"status",label:"Status"}]} />
           {quotes.length === 0 ? (
             <div className="empty-state"><span>02</span><h2>No quotes yet</h2><p>Create the first draft from a customer enquiry above.</p></div>
           ) : quotes.map((q) => (
