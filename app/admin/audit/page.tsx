@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import AdminListControls from "@/components/admin-list-controls";
 
 type Event = {
   id: string;
@@ -20,20 +21,24 @@ export default function AuditPage() {
   const [events, setEvents] = useState<Event[]>([]);
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
+  const [pagination,setPagination]=useState({total:0,page:1,pageSize:25,range:"7d",sort:"newest"});
 
   async function load() {
     setLoading(true);
     try {
-      const query = filter ? "?entityType=" + encodeURIComponent(filter) : "";
+      const params = new URLSearchParams(window.location.search);
+      if (filter) params.set("entityType", filter); else params.delete("entityType");
+      const query = "?" + params.toString();
       const response = await fetch("/api/audit" + query, { cache: "no-store" });
       const data = await response.json();
       setEvents(data.events ?? []);
+      setPagination(data.pagination ?? pagination);
     } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => { void load(); }, [filter]);
+  useEffect(() => { void load(); }, [filter, typeof window !== "undefined" ? window.location.search : ""]);
 
   return <main>
     <nav className="nav solid">
@@ -51,6 +56,7 @@ export default function AuditPage() {
           </button>
         )}
       </div>
+      <AdminListControls total={pagination.total} page={pagination.page} pageSize={pagination.pageSize} range={pagination.range} sort={pagination.sort} sortOptions={[{value:"newest",label:"Newest first"},{value:"oldest",label:"Oldest first"},{value:"status",label:"Action"}]} />
       <div className="admin-list">
         {loading ? <p>Loading audit activity…</p> : events.length === 0 ? <div className="empty-state"><h2>No audit events</h2><p>Recorded platform activity will appear here.</p></div> :
           events.map(event => <article className="admin-list-item" key={event.id}>
