@@ -72,6 +72,13 @@ const REFUND_ACTIONABLE_STATUSES = new Set([
 const statusLabel = (status: string) =>
   status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 
+const statusTone = (status: string) => {
+  if (["APPROVED", "DECLINED", "FAILED", "NEEDS_ATTENTION"].includes(status)) return "danger";
+  if (["REFUNDED", "PROCESSED"].includes(status)) return "success";
+  if (["REQUESTED", "UNDER_REVIEW", "PENDING", "PROCESSING"].includes(status)) return "warning";
+  return "neutral";
+};
+
 export default function Cancellations() {
   const [items, setItems] = useState<Item[]>([]);
   const [message, setMessage] = useState("");
@@ -259,7 +266,7 @@ export default function Cancellations() {
               return (
                 <article className="admin-list-item" key={item.id}>
                   <div>
-                    <strong>{item.booking.reference} · {item.status}</strong>
+                    <strong>{item.booking.reference} · <span className={"status-pill status-" + statusTone(item.status)}>{statusLabel(item.status)}</span></strong>
                     <p>{item.booking.customer.name} · {item.booking.customer.email}</p>
                     <p>
                       Requested {new Date(item.requestedAt).toLocaleString()} · Policy {item.policyVersion}
@@ -293,7 +300,7 @@ export default function Cancellations() {
                   {refund && (
                     <div className="admin-refund-panel">
                       <strong>
-                        Refund · {statusLabel(refund.status)}
+                        Refund · <span className={"status-pill status-" + statusTone(refund.status)}>{statusLabel(refund.status)}</span>
                         {refund.status === "NEEDS_ATTENTION" ? " · ACTION REQUIRED" : ""}
                       </strong>
                       <p>
