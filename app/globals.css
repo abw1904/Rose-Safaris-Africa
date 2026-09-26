@@ -271,3 +271,20 @@
  .payment-history-action{justify-items:start}
  .quote-status-line{align-items:flex-start;flex-direction:column}
 }
+
+
+/* Customer portal hierarchy */
+.portal-tabs a{display:inline-flex;align-items:center;gap:7px}
+.portal-tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;padding:0 5px;border-radius:999px;background:#ebe5d9;color:var(--ink);font-size:8px;letter-spacing:0;font-weight:700}
+.portal-tabs a.active .portal-tab-count{background:var(--ink);color:var(--cream)}
+.portal-glance-card{background:#ebe5d9}
+.portal-glance-card h3{font-size:27px}
+.portal-glance-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:20px 0 0}
+.portal-glance-grid>div{padding:15px 0}
+.portal-glance-grid>div+div{border-left:1px solid var(--line);padding-left:18px}
+.portal-glance-grid small{display:block;font-size:8px;letter-spacing:.14em;color:var(--muted);margin-bottom:6px}
+.portal-glance-grid strong{display:block;font:400 17px Georgia,serif}
+.portal-glance-link{margin-top:17px}
+@media(max-width:800px){
+ .portal-glance-grid{grid-template-columns:1fr 1fr}
+}
