@@ -36,6 +36,7 @@ const sections = [
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  if (pathname === "/admin/login") return null;
   const [open, setOpen] = useState(false);
 
   function isActive(href: string) {
