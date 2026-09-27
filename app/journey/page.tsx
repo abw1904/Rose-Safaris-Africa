@@ -4,6 +4,13 @@ import SiteNav from "@/components/site-nav";
 
 import { useState } from "react";
 
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
 const interests = ["Wildlife", "Beaches", "Culture", "Food", "Adventure", "Photography", "Relaxation"];
 const destinations = ["Nairobi", "Maasai Mara", "Amboseli", "Samburu", "Diani", "Mombasa", "Naivasha", "Mount Kenya"];
 const destinationExtras = ["Nightlife & Party", "I’m not sure — help me choose", "Other destination"];
@@ -48,6 +55,10 @@ export default function Journey() {
       setStatus(r.ok ? result.message : result.error);
 
       if (r.ok) {
+        window.gtag?.("event", "conversion", {
+          send_to: "AW-18477008318/vqcRCLO02YcdEL6Lw-pE",
+        });
+
         form.reset();
         setSelected([]);
         setOtherDestination("");
