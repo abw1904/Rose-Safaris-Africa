@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import SiteNav from "@/components/site-nav";
+import destinationWildlife from "./Animals from the Porch View of Ngutuni Lodge Ngutuni Lodge is a luxury safari lodge.webp";
 
 const siteUrl=(process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafarisafrica.com").replace(/\/$/,"");
 export const metadata:Metadata={title:"Tsavo Safaris | Private Kenya Wilderness Journeys",description:"Explore Tsavo through vast wilderness, red-earth landscapes, wildlife and carefully considered safari stays on a private Kenya journey.",alternates:{canonical:"/destinations/tsavo"}};
-
-const wildlifeImage="/images/experiences/wildlife-safaris/Wild-Tsavo.webp";
-const destinationWildlife="/destinations/tsavo/Animals from the Porch View of Ngutuni Lodge Ngutuni Lodge is a luxury safari lodge.webp";
 
 export default function TsavoPage(){const breadcrumb={"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem",position:1,name:"Home",item:siteUrl},{"@type":"ListItem",position:2,name:"Destinations",item:siteUrl+"/destinations"},{"@type":"ListItem",position:3,name:"Tsavo",item:siteUrl+"/destinations/tsavo"}]};return <main><SiteNav variant="full"/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumb)}}/>
 <section className="page-hero"><p className="eyebrow dark">TSAVO · KENYA</p><h1>Vast country.<br/><em>Wild at scale.</em></h1><p>A big-sky wilderness experience where red earth, wildlife and distance become part of the journey.</p></section>
