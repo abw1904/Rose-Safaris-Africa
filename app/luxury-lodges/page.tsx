@@ -4,15 +4,23 @@ import SiteNav from "@/components/site-nav";
 
 export const metadata: Metadata = {
   title: "Luxury Lodges & Curated Stays in Kenya | Rose Safaris Africa",
-  description: "Discover carefully considered safari camps, lodges and coastal stays for a private Kenya journey.",
+  description: "Discover carefully considered safari camps, lodges, city hotels and coastal stays for a private Kenya journey.",
   alternates: { canonical: "/luxury-lodges" },
 };
 
 const stayStyles = [
-  ["SAFARI CAMPS", "Closer to the wilderness", "Well-appointed tented camps can bring a more immersive sense of place to a Maasai Mara or wider safari journey."],
+  ["SAFARI CAMPS", "Closer to the wilderness", "Well-appointed tented camps can bring a more immersive sense of place to a Maasai Mara, Amboseli or wider safari journey."],
   ["SAFARI LODGES", "Comfort in the wild", "Refined lodges can provide a different balance of comfort, setting and access to the landscapes you have come to experience."],
+  ["CITY STAYS", "A considered Nairobi base", "For Nairobi, we can consider refined city hotels, boutique properties and private options according to the role the city plays in your journey."],
   ["COASTAL RETREATS", "The Indian Ocean chapter", "For Diani and the Kenyan coast, we can consider beachfront resorts, boutique properties and other distinctive stays around your preferred pace."],
   ["PRIVATE STAYS", "Space for your group", "Where suitable and available, villa-style or more private accommodation can be considered for families and private groups."],
+];
+
+const destinations = [
+  ["MAASAI MARA", "Tented camps, safari lodges and distinctive stays shaped around time in the field.", "/destinations/maasai-mara"],
+  ["AMBOSELI", "Accommodation that complements open plains, wildlife and the mountain horizon.", "/destinations/amboseli"],
+  ["NAIROBI", "City stays matched to dining, culture, arrival, departure and the wider route.", "/destinations/nairobi"],
+  ["DIANI COAST", "Beachfront, boutique and private coastal options around a slower final chapter.", "/destinations/diani"],
 ];
 
 export default function LuxuryLodgesPage() {
@@ -36,6 +44,13 @@ export default function LuxuryLodgesPage() {
       <h2>Different places.<br/><em>One considered journey.</em></h2>
       <div className="feature-grid">
         {stayStyles.map(([label,title,description]) => <div key={label}><span>{label}</span><h3>{title}</h3><p>{description}</p></div>)}
+      </div>
+    </section>
+
+    <section className="section">
+      <div className="section-head"><div><p className="eyebrow dark">BY DESTINATION</p><h2>Let the stay<br/><em>fit the place.</em></h2></div></div>
+      <div className="feature-grid">
+        {destinations.map(([label,description,href]) => <div key={label}><span>{label}</span><p>{description}</p><Link className="text-link dark-link" href={href}>Explore the destination →</Link></div>)}
       </div>
     </section>
 
