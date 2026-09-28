@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import SiteNav from "@/components/site-nav";
+import Image from "next/image";
+import mpalaResearch from "./Mpala Research Centre, Ol Jogi Wildlife Conservancy.jpg";
 
 const siteUrl=(process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafarisafrica.com").replace(/\/$/,"");
 export const metadata:Metadata={title:"Laikipia Safaris | Private Conservancy Journeys in Kenya",description:"Discover Laikipia through private conservancy landscapes, wildlife, walking and carefully considered stays within a bespoke Kenya journey.",alternates:{canonical:"/destinations/laikipia"}};
