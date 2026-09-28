@@ -11,7 +11,7 @@ export const metadata:Metadata={
 };
 
 export default function MaasaiMaraPage(){
-  const breadcrumb={"@context":"https://schema.org","@type":"BreadcrumbList",itemListElement":[
+  const breadcrumb={"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
     {"@type":"ListItem",position:1,name:"Home",item:siteUrl},
     {"@type":"ListItem",position:2,name:"Destinations",item:siteUrl+"/kenya-safaris"},
     {"@type":"ListItem",position:3,name:"Maasai Mara",item:siteUrl+"/destinations/maasai-mara"}
