@@ -42,7 +42,7 @@ export async function POST(request: Request) {
 
   const payments = await runStage(
     "payment-reconciliation",
-    () => reconcilePendingPayments(10),
+    () => reconcilePendingPayments(5),
     { checked: 0, paid: 0, failed: 0 },
   );
   const financeExceptions = await runStage(
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
   await runStage("balance-reminders", () => queueBalanceReminders(), undefined);
   const notifications = await runStage(
     "notification-processing",
-    () => processPendingNotifications(10),
+    () => processPendingNotifications(5),
     { processed: 0, sent: 0 },
   );
 
