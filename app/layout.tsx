@@ -13,7 +13,6 @@ export const metadata: Metadata = {
   },
   description:
     "Private Kenya safaris and bespoke African journeys, designed around your pace, interests and travel style. Explore wildlife, coast, culture and adventure with Rose Safaris Africa.",
-  alternates: { canonical: "/" },
   applicationName: "Rose Safaris Africa",
   category: "travel",
   keywords: [
