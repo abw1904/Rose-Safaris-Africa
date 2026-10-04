@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import AdminListControls from "@/components/admin-list-controls";
 
 type Quote = { id:string; status:string; booking?:{id:string;reference:string}|null };
-type Enquiry={id:string;status:string;createdAt:string;startDate?:string;endDate?:string;guests?:number;destinations:string[];interests:string[];notes?:string;customer:{name:string;email:string};quotes:Quote[]};
+type Enquiry={id:string;status:string;createdAt:string;startDate?:string;endDate?:string;guests?:number;destinations:string[];interests:string[];notes?:string;journeyType?:string;packageCode?:string|null;packageName?:string|null;packagePriceMinor?:number|null;customer:{name:string;email:string};quotes:Quote[]};
 const fmt=(v?:string)=>v?new Intl.DateTimeFormat("en-GB",{dateStyle:"medium"}).format(new Date(v)):"—";
 const latestCustomerUpdate=(notes?:string)=>{if(!notes)return "";const parts=notes.split(/\n\nCustomer update · /);return parts.length>1?parts[parts.length-1].trim():"";};
 
@@ -42,7 +42,7 @@ export default function Enquiries(){
        <div className="enquiry-main">
         <div className="enquiry-heading"><strong>{e.customer.name}</strong><span className={"status-pill status-"+next.tone}>{next.label}</span></div>
         <p>{e.customer.email}</p>
-        <p>{fmt(e.startDate)} → {fmt(e.endDate)} · {e.guests??"—"} guests</p>
+        <p>{fmt(e.startDate)} → {fmt(e.endDate)} · {e.guests??"—"} guests</p>{e.packageName&&<p><strong>{e.packageName}</strong> · ${((e.packagePriceMinor??0)/100).toLocaleString("en-US")} pp · Fixed departure</p>}
         <p>{e.destinations.join(" · ")||"Custom journey"}{e.interests.length?" · "+e.interests.join(", "):""}</p>
         {e.notes&&<p className="enquiry-note">{e.notes}</p>}{latestCustomerUpdate(e.notes)&&<div className="enquiry-customer-update"><small>CUSTOMER UPDATE</small><p>{latestCustomerUpdate(e.notes)}</p></div>}
        </div>
