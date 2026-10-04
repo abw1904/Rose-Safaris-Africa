@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import SiteNav from "@/components/site-nav";
 
@@ -9,6 +10,13 @@ export const metadata:Metadata={
   description:"Plan a privately arranged Diani journey with carefully considered coastal stays, Indian Ocean time, coastal culture and a Kenya safari.",
   alternates:{canonical:"/destinations/diani"}
 };
+
+const accommodation=[
+  {name:"Kinondo Kwetu",src:"/images/accommodation/diani/At Kinondo Kwetu boutique.jpg",alt:"Kinondo Kwetu boutique coastal stay near Diani",copy:"An intimate coastal option for travellers looking for character and a more personal sense of place."},
+  {name:"Diamonds Leisure Beach and Golf Resort",src:"/images/accommodation/diani/Diamonds Leisure Beach and Golf Resort.webp",alt:"Diamonds Leisure Beach and Golf Resort in Diani",copy:"A polished beachfront option suited to travellers who want the ocean central to the stay."},
+  {name:"Leopard Beach Resort",src:"/images/accommodation/diani/Leopard Beach Resort.webp",alt:"Leopard Beach Resort in Diani",copy:"A well-established Diani stay to consider for a comfortable coastal chapter, subject to dates and availability."},
+  {name:"Neptune Village Beach Resort & Spa",src:"/images/accommodation/diani/Neptune Village Beach Resort & Spa.webp",alt:"Neptune Village Beach Resort and Spa in Diani",copy:"A relaxed beach-resort option for travellers wanting space, ocean time and an easy coastal rhythm."},
+];
 
 export default function DianiPage(){
   const breadcrumb={"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
@@ -28,15 +36,8 @@ export default function DianiPage(){
 
     <section className="section">
       <div className="section-head"><div><p className="eyebrow dark">THE COASTAL STAY</p><h2>Choose the setting.<br/><em>Then slow down.</em></h2></div></div>
-      <div className="lead">
-        <p>The right Diani stay can change the character of the entire coastal chapter. We consider the atmosphere, location, style of accommodation and how the property fits with the rest of your journey.</p>
-        <p>Depending on your brief and availability, we can explore refined beachfront resorts, intimate boutique stays, private villas and other distinctive coastal properties rather than treating every beach holiday as the same.</p>
-      </div>
-      <div className="feature-grid">
-        <div><span>BEACHFRONT</span><h3>Wake beside the ocean</h3><p>For travellers who want the coast to be the centrepiece, we can prioritise stays with a strong connection to the beach and Indian Ocean.</p></div>
-        <div><span>BOUTIQUE</span><h3>More intimate</h3><p>For a quieter atmosphere, we can look for smaller properties where the setting and character of the stay matter as much as the beach itself.</p></div>
-        <div><span>PRIVATE</span><h3>Your own space</h3><p>For families or groups seeking greater privacy, we can explore villa-style options where available and appropriate for the journey.</p></div>
-      </div>
+      <div className="lead"><p>The right Diani stay can change the character of the entire coastal chapter. We consider the atmosphere, location, style of accommodation and how the property fits with the rest of your journey.</p><p>Here are some of the properties now curated for the destination; final recommendations remain subject to your dates and availability.</p></div>
+      <div className="feature-grid">{accommodation.map((stay)=><div key={stay.name}><Image src={stay.src} alt={stay.alt} width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"3/2",objectFit:"cover"}}/><span>STAY</span><h3>{stay.name}</h3><p>{stay.copy}</p></div>)}</div>
       <div><Link className="button button-dark" href="/luxury-lodges">Explore curated stays →</Link></div>
     </section>
 
