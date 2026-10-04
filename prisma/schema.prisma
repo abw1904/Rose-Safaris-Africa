@@ -126,6 +126,10 @@ model JourneyEnquiry {
   interests     String[]
   destinations  String[]
   notes         String?
+  journeyType   String        @default("CUSTOM")
+  packageCode   String?
+  packageName   String?
+  packagePriceMinor Int?
   status        EnquiryStatus @default(NEW)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
