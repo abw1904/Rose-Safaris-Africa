@@ -21,6 +21,20 @@ export default function Journey() {
   const [loading, setLoading] = useState(false);
   const [otherDestination, setOtherDestination] = useState("");
   const [selectedPackage, setSelectedPackage] = useState<"CLASSIC_3000" | "SKY_5500" | null>(null);
+  const [selectedDeparture, setSelectedDeparture] = useState("2026-12-21|2026-12-27");
+
+  const fixedDepartures = [
+    { start: "2026-12-21", end: "2026-12-27", label: "December 21 – December 27, 2026" },
+    { start: "2027-01-10", end: "2027-01-16", label: "January 10 – January 16, 2027" },
+    { start: "2027-01-24", end: "2027-01-30", label: "January 24 – January 30, 2027" },
+    { start: "2027-02-07", end: "2027-02-13", label: "February 7 – February 13, 2027" },
+    { start: "2027-02-21", end: "2027-02-27", label: "February 21 – February 27, 2027" },
+    { start: "2027-07-11", end: "2027-07-17", label: "July 11 – July 17, 2027" },
+    { start: "2027-07-25", end: "2027-07-31", label: "July 25 – July 31, 2027" },
+    { start: "2027-08-08", end: "2027-08-14", label: "August 8 – August 14, 2027" },
+    { start: "2027-08-22", end: "2027-08-28", label: "August 22 – August 28, 2027" },
+    { start: "2027-09-05", end: "2027-09-11", label: "September 5 – September 11, 2027" },
+  ];
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -103,7 +117,11 @@ export default function Journey() {
           </article>
         </div>
         <div className="journey-departure-picker">
-          <div><span className="eyebrow dark">FIXED DEPARTURE</span><strong>December 21 – December 27, 2026</strong><small>7 days · 6 nights · Subject to final confirmation by our team</small></div>
+          <div><span className="eyebrow dark">FIXED DEPARTURE</span><strong>Fixed departure dates</strong>
+            <select value={selectedDeparture} onChange={(e) => setSelectedDeparture(e.target.value)}>
+              {fixedDepartures.map((d) => <option key={d.start} value={d.start + "|" + d.end}>{d.label}</option>)}
+            </select>
+            <small>7 days · 6 nights · Subject to final confirmation by our team</small></div>
           <button type="button" className="button button-outline-dark" onClick={() => setSelectedPackage(null)}>Design something entirely your own ↓</button>
         </div>
       </section>
