@@ -26,7 +26,26 @@ export default function Journey() {
   const [fixedDepartures, setFixedDepartures] = useState<{start:string;end:string;label:string}[]>([]);
 
   useEffect(() => {
-    fetch("/api/curated-departures").then(r => r.json()).then(d => setFixedDepartures((d.departures ?? []).map((x: {startDate:string;endDate:string}) => ({ start: x.startDate.slice(0,10), end: x.endDate.slice(0,10), label: `${new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",year:"numeric"}).format(new Date(x.startDate))} – ${new Intl.DateTimeFormat("en-US",{month:"long",day:"numeric",year:"numeric"}).format(new Date(x.endDate))}`)))).catch(() => {});
+    fetch("/api/curated-departures")
+      .then((r) => r.json())
+      .then((d) => {
+        const departures = (d.departures ?? []).map((x: { startDate: string; endDate: string }) => {
+          const start = x.startDate.slice(0, 10);
+          const end = x.endDate.slice(0, 10);
+          const formatter = new Intl.DateTimeFormat("en-US", {
+            month: "long",
+            day: "numeric",
+            year: "numeric",
+          });
+          return {
+            start,
+            end,
+            label: `${formatter.format(new Date(x.startDate))} – ${formatter.format(new Date(x.endDate))}`,
+          };
+        });
+        setFixedDepartures(departures);
+      })
+      .catch(() => {});
   }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -139,8 +158,8 @@ export default function Journey() {
             <div className="form-section journey-selected-package">
               <label>Selected Rose journey</label>
               <div className="journey-selection-line"><strong>{selectedPackage === "CLASSIC_3000" ? "Classic Kenya Safari" : "Rose Sky Safari"}</strong><span>{selectedPackage === "CLASSIC_3000" ? "$3,000" : "$5,500"} pp</span></div>
-              <input type="hidden" name="startDate" value="2026-12-21" />
-              <input type="hidden" name="endDate" value="2026-12-27" />
+              <input type="hidden" name="startDate" value={selectedDeparture.split("|")[0]} />
+              <input type="hidden" name="endDate" value={selectedDeparture.split("|")[1]} />
             </div>
           ) : (
             <div className="form-section">
