@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import AdminListControls from "@/components/admin-list-controls";
 
-type Enquiry = { id: string; customer: { name: string }; destinations: string[]; packageName?: string | null; packagePriceMinor?: number | null; startDate?: string | null; endDate?: string | null };
+type Enquiry = { id: string; customer: { name: string }; destinations: string[]; guests?: number | null; packageName?: string | null; packagePriceMinor?: number | null; startDate?: string | null; endDate?: string | null };
 type Quote = {
   id: string;
   totalMinor: number;
@@ -51,7 +51,14 @@ export default function Quotes() {
     const [e, q] = await Promise.all([fetch("/api/enquiries?range=all&pageSize=50"), fetch("/api/quotes?"+query)]);
     const ej = await e.json();
     const qj = await q.json();
-    setEnquiries(ej.enquiries ?? []);
+    const loadedEnquiries = ej.enquiries ?? [];
+    setEnquiries(loadedEnquiries);
+    const requestedEnquiry = new URLSearchParams(window.location.search).get("enquiry");
+    if (requestedEnquiry) {
+      const selected = loadedEnquiries.find((x: Enquiry) => x.id === requestedEnquiry) ?? null;
+      setSelectedEnquiry(selected);
+      if (selected?.packagePriceMinor) setTotal(((selected.packagePriceMinor / 100) * (selected.guests ?? 1)).toFixed(2));
+    }
     setQuotes(qj.quotes ?? []);
     setPagination(qj.pagination ?? pagination);
   }
@@ -163,7 +170,7 @@ export default function Quotes() {
           <p className="admin-form-note">One active quote per enquiry. If a quote already exists, edit the existing quote below instead of creating another.</p>
           <label>
             Enquiry
-            <select value={enquiryId} onChange={(e) => { const id=e.target.value; setEnquiryId(id); const selected=enquiries.find(x=>x.id===id)??null; setSelectedEnquiry(selected); if(selected?.packagePriceMinor) setTotal(((selected.packagePriceMinor/100)*(1)).toFixed(2)); }} required>
+            <select value={enquiryId} onChange={(e) => { const id=e.target.value; setEnquiryId(id); const selected=enquiries.find(x=>x.id===id)??null; setSelectedEnquiry(selected); if(selected?.packagePriceMinor) setTotal(((selected.packagePriceMinor/100)*(selected.guests ?? 1)).toFixed(2)); }} required>
               <option value="">Select enquiry</option>
               {enquiries.map((e) => <option key={e.id} value={e.id}>{e.customer.name} · {e.destinations.join(", ") || "Custom journey"}</option>)}
             </select>
