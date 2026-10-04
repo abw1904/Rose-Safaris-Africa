@@ -7,7 +7,7 @@ import AdminSignOut from "@/components/admin-sign-out";
 
 const sections = [
   { label: "Workspace", items: [["Dashboard","/admin"],["Enquiries","/admin/enquiries"],["Quotes","/admin/quotes"],["Bookings","/admin/bookings"]] },
-  { label: "Operations", items: [["Suppliers","/admin/suppliers"],["Payments","/admin/payments"],["Cancellations","/admin/cancellations"],["Reconciliation","/admin/payments/reconciliation"]] },
+  { label: "Operations", items: [["Suppliers","/admin/suppliers"],["Curated Departures","/admin/curated-departures"],["Payments","/admin/payments"],["Cancellations","/admin/cancellations"],["Reconciliation","/admin/payments/reconciliation"]] },
   { label: "Control", items: [["Inbox","/admin/inbox"],["Audit trail","/admin/audit"],["Finance exceptions","/admin/finance-exceptions"]] },
 ] as const;
 
