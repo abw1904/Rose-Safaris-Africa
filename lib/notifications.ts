@@ -80,7 +80,7 @@ export async function queueBalanceReminders(){
   await queueNotification({type,recipientEmail:booking.customer.email,recipientName:booking.customer.name,subject:days<=1?"Your Rose Safaris Africa journey is approaching":"Your Rose Safaris Africa journey — payment reminder",payload:{bookingReference:booking.reference,balanceFormatted:booking.currency+" "+(booking.balanceMinor/100).toFixed(2),portalUrl:(process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafarisafrica.com")+"/account"},dedupeKey}).catch(error=>{if(!(error instanceof Prisma.PrismaClientKnownRequestError)||error.code!=="P2002")throw error;});
  }
 
- const quotes=await db.quote.findMany({where:{status:"SENT",enquiry:{startDate:{not:null}}},include:{enquiry:{include:{customer:true}}});
+ const quotes=await db.quote.findMany({where:{status:"SENT",enquiry:{is:{startDate:{not:null}}}},include:{enquiry:{include:{customer:true}}}});
  for(const quote of quotes){
   const days=daysUntil(quote.enquiry.startDate!);
   const milestone=days===7?"7D":days===3?"3D":days===1?"1D":null;
