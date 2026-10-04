@@ -39,7 +39,7 @@ function render(n:{type:string;recipientName:string|null;subject:string;payload:
   PAYMENT_FAILED:`We could not confirm your payment for booking ${esc(p.bookingReference)}. Please try again or contact our team.`,
   BALANCE_REMINDER:`This is a reminder that booking ${esc(p.bookingReference)} has an outstanding balance of ${esc(p.balanceFormatted)}. <a href="${esc(p.portalUrl)}">View payment details</a>.`,
   PAYMENT_DUE_REMINDER:`Your Rose Safaris Africa journey ${esc(p.bookingReference)} is approaching and an outstanding balance of <strong>${esc(p.balanceFormatted)}</strong> remains. Please complete payment before your travel date so we can keep your arrangements secured. <a href="${esc(p.portalUrl)}">Complete payment</a>.`,
-  JOURNEY_CLOSING_REMINDER:`Your Rose Safaris Africa journey ${esc(p.bookingReference)} is approaching its travel date and payment is still outstanding. We will close the journey if the required payment is not received before the journey begins. <a href="${esc(p.portalUrl)}">Review your journey and payment</a>.`,
+  JOURNEY_CLOSING_REMINDER:`${p.closed ? "Your Rose Safaris Africa journey has now closed because the travel period began without the required payment. If you would still like to travel, please contact our team and we can discuss a new journey request." : `Your Rose Safaris Africa journey ${esc(p.bookingReference)} is approaching its travel date and payment is still outstanding. We will close the journey if the required payment is not received before the journey begins.`} <a href="${esc(p.portalUrl)}">Review your journey</a>.`,
   JOURNEY_COMPLETED:`Thank you for choosing Rose Safaris Africa. We hope your journey was memorable and we are grateful to have been part of your time in Kenya. Your journey ${esc(p.bookingReference)} is now closed. <a href="${esc(p.portalUrl)}">View your journey</a>.`,
   CANCELLATION_DECISION:`${esc(p.message||"There is an update regarding your journey.")} <a href="${esc(p.portalUrl)}">View your journey</a>.`,
   ITINERARY_UPDATED:`Your Rose Safaris Africa itinerary has been updated. Please review the latest itinerary details. <a href="${esc(p.portalUrl)}">View your itinerary</a>.`,
@@ -73,6 +73,15 @@ export async function queueBalanceReminders(){
   const type=days<=1?"JOURNEY_CLOSING_REMINDER":"PAYMENT_DUE_REMINDER";
   const dedupeKey="PAYMENT_DUE_REMINDER:"+booking.id+":"+milestone;
   await queueNotification({type,recipientEmail:booking.customer.email,recipientName:booking.customer.name,subject:days<=1?"Your Rose Safaris Africa journey is approaching":"Your Rose Safaris Africa journey — payment reminder",payload:{bookingReference:booking.reference,balanceFormatted:booking.currency+" "+(booking.balanceMinor/100).toFixed(2),portalUrl:(process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafarisafrica.com")+"/account"},dedupeKey}).catch(error=>{if(!(error instanceof Prisma.PrismaClientKnownRequestError)||error.code!=="P2002")throw error;});
+ }
+
+ const quotes=await db.quote.findMany({where:{status:"SENT",enquiry:{startDate:{not:null}}},include:{enquiry:{include:{customer:true}}});
+ for(const quote of quotes){
+  const days=daysUntil(quote.enquiry.startDate!);
+  const milestone=days===7?"7D":days===3?"3D":days===1?"1D":null;
+  if(!milestone) continue;
+  const baseUrl=process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafarisafrica.com";
+  await queueNotification({type:"JOURNEY_CLOSING_REMINDER",recipientEmail:quote.enquiry.customer.email,recipientName:quote.enquiry.customer.name,subject:"Your Rose Safaris Africa journey is approaching",payload:{bookingReference:"your journey",balanceFormatted:quote.currency+" "+(quote.totalMinor/100).toFixed(2),portalUrl:baseUrl+"/account",closed:false},dedupeKey:"QUOTE_JOURNEY_CLOSING:"+quote.id+":"+milestone}).catch(error=>console.error("Quote journey reminder error",error));
  }
 }
 
