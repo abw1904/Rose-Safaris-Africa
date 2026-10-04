@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     () => scanFinanceExceptions(),
     { detected: 0, exceptions: [] },
   );
-  const balanceReminders = await runStage("balance-reminders", () => queueBalanceReminders(), { queued: 0 });
+  const balanceReminders = await runStage("balance-reminders", () => queueBalanceReminders(), undefined);
   const journeyClosures = await runStage("journey-closures", () => closeUnpaidJourneys(), { closed: 0 });
   const journeyCompletions = await runStage("journey-completions", () => completePastJourneys(), { completed: 0 });
   const notifications = await runStage(
