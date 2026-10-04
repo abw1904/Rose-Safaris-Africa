@@ -20,6 +20,7 @@ export default function Journey() {
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
   const [otherDestination, setOtherDestination] = useState("");
+  const [selectedPackage, setSelectedPackage] = useState<"CLASSIC_3000" | "SKY_5500" | null>(null);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -48,6 +49,10 @@ export default function Journey() {
               : []),
           ],
           notes: data.get("notes"),
+          journeyType: selectedPackage ? "CURATED_PACKAGE" : "CUSTOM",
+          packageCode: selectedPackage,
+          packageName: selectedPackage === "CLASSIC_3000" ? "Classic Kenya Safari" : selectedPackage === "SKY_5500" ? "Rose Sky Safari" : null,
+          packagePriceMinor: selectedPackage === "CLASSIC_3000" ? 300000 : selectedPackage === "SKY_5500" ? 550000 : null,
         }),
       });
 
@@ -62,6 +67,7 @@ export default function Journey() {
         form.reset();
         setSelected([]);
         setOtherDestination("");
+        setSelectedPackage(null);
       }
     } catch {
       setStatus("Something went wrong. Please try again.");
@@ -73,6 +79,34 @@ export default function Journey() {
   return (
     <main className="journey-page">
       <SiteNav variant="back" backHref="/" backLabel="← Back" />
+
+      <section className="journey-curated">
+        <div className="journey-curated-intro">
+          <p className="eyebrow dark">CURATED ROSE JOURNEYS · 2026 / 2027</p>
+          <h2>Your journey, <em>your way.</em></h2>
+          <p>Choose a Rose-curated fixed departure, or continue below to design something entirely your own.</p>
+        </div>
+        <div className="journey-propositions">
+          <article className={selectedPackage === "CLASSIC_3000" ? "journey-proposition selected" : "journey-proposition"}>
+            <div className="journey-proposition-top"><span>01 · OVERLAND</span><strong>$3,000 <small>PP</small></strong></div>
+            <h3>Classic Kenya Safari</h3>
+            <p>Seven days across Kenya's defining landscapes, primarily overland.</p>
+            <div className="journey-proposition-route">Maasai Mara <i>→</i> Lake Nakuru <i>→</i> Lake Naivasha <i>→</i> Amboseli</div>
+            <button type="button" className="button button-dark" onClick={() => setSelectedPackage("CLASSIC_3000")}>{selectedPackage === "CLASSIC_3000" ? "Selected" : "Choose this journey"}</button>
+          </article>
+          <article className={selectedPackage === "SKY_5500" ? "journey-proposition selected" : "journey-proposition"}>
+            <div className="journey-proposition-top"><span>02 · AVIATION-LED</span><strong>$5,500 <small>PP</small></strong></div>
+            <h3>Rose Sky Safari</h3>
+            <p>A seven-day premium journey combining safari by road with carefully chosen bush aviation.</p>
+            <div className="journey-proposition-route">Maasai Mara <i>→</i> Amboseli <i>→</i> Lake Nakuru</div>
+            <button type="button" className="button button-dark" onClick={() => setSelectedPackage("SKY_5500")}>{selectedPackage === "SKY_5500" ? "Selected" : "Choose this journey"}</button>
+          </article>
+        </div>
+        <div className="journey-departure-picker">
+          <div><span className="eyebrow dark">FIXED DEPARTURE</span><strong>December 21 – December 27, 2026</strong><small>7 days · 6 nights · Subject to final confirmation by our team</small></div>
+          <button type="button" className="button button-outline-dark" onClick={() => setSelectedPackage(null)}>Design something entirely your own ↓</button>
+        </div>
+      </section>
 
       <section className="journey-wrap">
         <div className="journey-intro">
@@ -90,13 +124,22 @@ export default function Journey() {
         </div>
 
         <form className="journey-form" onSubmit={submit}>
-          <div className="form-section">
-            <label>When are you travelling?</label>
-            <div className="form-row">
-              <input name="startDate" type="date" required />
-              <input name="endDate" type="date" required />
+          {selectedPackage ? (
+            <div className="form-section journey-selected-package">
+              <label>Selected Rose journey</label>
+              <div className="journey-selection-line"><strong>{selectedPackage === "CLASSIC_3000" ? "Classic Kenya Safari" : "Rose Sky Safari"}</strong><span>{selectedPackage === "CLASSIC_3000" ? "$3,000" : "$5,500"} pp</span></div>
+              <input type="hidden" name="startDate" value="2026-12-21" />
+              <input type="hidden" name="endDate" value="2026-12-27" />
             </div>
-          </div>
+          ) : (
+            <div className="form-section">
+              <label>When are you travelling?</label>
+              <div className="form-row">
+                <input name="startDate" type="date" required />
+                <input name="endDate" type="date" required />
+              </div>
+            </div>
+          )}
 
           <div className="form-section">
             <label>Who is travelling?</label>
