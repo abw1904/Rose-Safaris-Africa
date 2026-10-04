@@ -47,7 +47,7 @@ function render(n:{type:string;recipientName:string|null;subject:string;payload:
   PASSWORD_RESET:`Use this secure link to reset your Rose Safaris Africa password: ${esc(p.resetUrl)}`
  };
  const message=lines[n.type]||"There is an update to your Rose Safaris Africa booking."; 
- const textMessage=message.replace(/<a href="([^"]+)">([^<]+)<\\/a>/g,"$2: $1").replace(/<[^>]+>/g,"");
+ const textMessage=message.replace(/<a href="([^"]+)">([^<]+)<\/a>/g,"$2: $1").replace(/<[^>]+>/g,"");
  const days=Array.isArray(p.days)?p.days as Array<Record<string,unknown>>:[];
  const itineraryHtml=n.type==="ITINERARY_UPDATED"&&days.length?"<div style=\"margin:24px 0;border-top:1px solid #ddd\">"+days.map(d=>"<div style=\"padding:16px 0;border-bottom:1px solid #eee\"><strong>DAY "+esc(d.dayNumber)+"</strong><h3 style=\"margin:6px 0\">"+esc(d.title||"Journey day")+"</h3><p><strong>"+esc(d.location||"")+"</strong> · "+esc(d.date||"")+"</p><p style=\"line-height:1.6\">"+esc(d.description||"")+"</p></div>").join("")+"</div>":"";
  const itineraryText=n.type==="ITINERARY_UPDATED"&&days.length?"\n\n"+days.map(d=>"DAY "+String(d.dayNumber)+": "+String(d.title||"Journey day")+"\\n"+String(d.location||"")+" · "+String(d.date||"")+"\\n"+String(d.description||"")).join("\n\n"):"";
@@ -69,9 +69,14 @@ export async function queueBalanceReminders(){
   if(!booking.travelStart) continue;
   const days=daysUntil(booking.travelStart);
   const milestone=days===7?"7D":days===3?"3D":days===1?"1D":days===0?"TODAY":null;
-  if(!milestone) continue;
+  const today=new Date();
+  const dayOfWeek=today.getUTCDay();
+  const twiceWeekly=days>7 && (dayOfWeek===1 || dayOfWeek===4);
+  if(!milestone && !twiceWeekly) continue;
   const type=days<=1?"JOURNEY_CLOSING_REMINDER":"PAYMENT_DUE_REMINDER";
-  const dedupeKey="PAYMENT_DUE_REMINDER:"+booking.id+":"+milestone;
+  const cadence=milestone||"TWICE_WEEKLY";
+  const calendarDay=today.toISOString().slice(0,10);
+  const dedupeKey="PAYMENT_DUE_REMINDER:"+booking.id+":"+cadence+":"+calendarDay;
   await queueNotification({type,recipientEmail:booking.customer.email,recipientName:booking.customer.name,subject:days<=1?"Your Rose Safaris Africa journey is approaching":"Your Rose Safaris Africa journey — payment reminder",payload:{bookingReference:booking.reference,balanceFormatted:booking.currency+" "+(booking.balanceMinor/100).toFixed(2),portalUrl:(process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafarisafrica.com")+"/account"},dedupeKey}).catch(error=>{if(!(error instanceof Prisma.PrismaClientKnownRequestError)||error.code!=="P2002")throw error;});
  }
 
