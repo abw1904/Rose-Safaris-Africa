@@ -41,6 +41,7 @@ function render(n:{type:string;recipientName:string|null;subject:string;payload:
   PAYMENT_DUE_REMINDER:`Your Rose Safaris Africa journey ${esc(p.bookingReference)} is approaching and an outstanding balance of <strong>${esc(p.balanceFormatted)}</strong> remains. Please complete payment before your travel date so we can keep your arrangements secured. <a href="${esc(p.portalUrl)}">Complete payment</a>.`,
   JOURNEY_CLOSING_REMINDER:`Your Rose Safaris Africa journey ${esc(p.bookingReference)} is approaching its travel date and payment is still outstanding. We will close the journey if the required payment is not received before the journey begins. <a href="${esc(p.portalUrl)}">Review your journey and payment</a>.`,
   JOURNEY_COMPLETED:`Thank you for choosing Rose Safaris Africa. We hope your journey was memorable and we are grateful to have been part of your time in Kenya. Your journey ${esc(p.bookingReference)} is now closed. <a href="${esc(p.portalUrl)}">View your journey</a>.`,
+  CANCELLATION_DECISION:`${esc(p.message||"There is an update regarding your journey.")} <a href="${esc(p.portalUrl)}">View your journey</a>.`,
   ITINERARY_UPDATED:`Your Rose Safaris Africa itinerary has been updated. Please review the latest itinerary details. <a href="${esc(p.portalUrl)}">View your itinerary</a>.`,
   EMAIL_VERIFICATION:`Please verify your Rose Safaris Africa email address: ${esc(p.verificationUrl)}`,
   PASSWORD_RESET:`Use this secure link to reset your Rose Safaris Africa password: ${esc(p.resetUrl)}`
