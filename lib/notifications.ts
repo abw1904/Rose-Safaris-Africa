@@ -50,7 +50,7 @@ function render(n:{type:string;recipientName:string|null;subject:string;payload:
  const textMessage=message.replace(/<a href="([^"]+)">([^<]+)<\\/a>/g,"$2: $1").replace(/<[^>]+>/g,"");
  const days=Array.isArray(p.days)?p.days as Array<Record<string,unknown>>:[];
  const itineraryHtml=n.type==="ITINERARY_UPDATED"&&days.length?"<div style=\"margin:24px 0;border-top:1px solid #ddd\">"+days.map(d=>"<div style=\"padding:16px 0;border-bottom:1px solid #eee\"><strong>DAY "+esc(d.dayNumber)+"</strong><h3 style=\"margin:6px 0\">"+esc(d.title||"Journey day")+"</h3><p><strong>"+esc(d.location||"")+"</strong> · "+esc(d.date||"")+"</p><p style=\"line-height:1.6\">"+esc(d.description||"")+"</p></div>").join("")+"</div>":"";
- const itineraryText=n.type==="ITINERARY_UPDATED"&&days.length?"\\n\\n"+days.map(d=>"DAY "+String(d.dayNumber)+": "+String(d.title||"Journey day")+"\\n"+String(d.location||"")+" · "+String(d.date||"")+"\\n"+String(d.description||"")).join("\\n\\n"):"";
+ const itineraryText=n.type==="ITINERARY_UPDATED"&&days.length?"\n\n"+days.map(d=>"DAY "+String(d.dayNumber)+": "+String(d.title||"Journey day")+"\\n"+String(d.location||"")+" · "+String(d.date||"")+"\\n"+String(d.description||"")).join("\n\n"):"";
  return {html:`<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${name},</p><p>${message}</p>${itineraryHtml}<p>Regards,<br>Rose Safaris Africa</p></div>`,text:`Dear ${n.recipientName||"there"},
 
 ${textMessage}${itineraryText}
