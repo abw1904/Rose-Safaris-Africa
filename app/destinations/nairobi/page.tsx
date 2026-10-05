@@ -3,10 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import SiteNav from "@/components/site-nav";
 import nairobiImage from "./Nairobi.jpg";
-import nairobiNationalParkImage from "./Nairobi National Park.jpg";
-import rubyNightclubImage from "./Ruby Nighclub.jpg";
-
-import nairobiImage from "./Nairobi.jpg";
 import nairobiNationalPark from "./Nairobi National Park.jpg";
 import rubyNightclub from "./Ruby Nighclub.jpg";
 
