@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { processPendingNotifications, queueBalanceReminders } from "@/lib/notifications";
+import { processPendingNotifications, queueBalanceReminders, closeUnpaidJourneys, completePastJourneys } from "@/lib/notifications";
 import { reconcilePendingPayments } from "@/lib/payment-reconciliation";
 import { scanFinanceExceptions } from "@/lib/finance-exceptions";
 
@@ -50,7 +50,9 @@ export async function POST(request: Request) {
     () => scanFinanceExceptions(),
     { detected: 0, exceptions: [] },
   );
-  await runStage("balance-reminders", () => queueBalanceReminders(), undefined);
+  const balanceReminders = await runStage("balance-reminders", () => queueBalanceReminders(), undefined);
+  const journeyClosures = await runStage("journey-closures", () => closeUnpaidJourneys(), { closed: 0 });
+  const journeyCompletions = await runStage("journey-completions", () => completePastJourneys(), { completed: 0 });
   const notifications = await runStage(
     "notification-processing",
     () => processPendingNotifications(5),
@@ -62,6 +64,9 @@ export async function POST(request: Request) {
     errors,
     payments,
     financeExceptions,
+    balanceReminders,
+    journeyClosures,
+    journeyCompletions,
     notifications,
     processedAt: new Date().toISOString(),
   });

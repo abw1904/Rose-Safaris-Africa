@@ -32,6 +32,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   try {
     const body = await request.json();
     const nextStatus = body?.status;
+    const cancellationMessage = typeof body?.cancellationMessage === "string" ? body.cancellationMessage.trim().slice(0, 2000) : "";
     if (!isStatus(nextStatus)) return NextResponse.json({ error: "Invalid booking status." }, { status: 400 });
 
     const result = await prisma.$transaction(async (tx) => {
@@ -94,13 +95,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
     const policyVersion = `${CURRENT_TERMS_VERSION} / ${CURRENT_CANCELLATION_POLICY_VERSION}`;
     await queueNotification({
-      type: "BOOKING_STATUS_UPDATED",
+      type: nextStatus === "CANCELLED" ? "CANCELLATION_DECISION" : "BOOKING_STATUS_UPDATED",
       recipientEmail: booking.customer.email,
       recipientName: booking.customer.name,
-      subject: `Rose Safaris Africa booking ${booking.reference} status update`,
+      subject: nextStatus === "CANCELLED" ? `Your Rose Safaris Africa journey ${booking.reference} has been cancelled` : `Rose Safaris Africa booking ${booking.reference} status update`,
       payload: {
         bookingReference: booking.reference,
         status: nextStatus,
+        ...(nextStatus === "CANCELLED" && cancellationMessage ? { message: cancellationMessage } : {}),
         portalUrl: `${baseUrl}/account`,
         termsUrl: `${baseUrl}${TERMS_PATH}`,
         cancellationUrl: `${baseUrl}${CANCELLATION_POLICY_PATH}`,

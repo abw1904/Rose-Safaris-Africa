@@ -1,0 +1,16 @@
+"use client";
+import { FormEvent, useEffect, useState } from "react";
+
+type Departure={id:string;packageCode:string;startDate:string;endDate:string;active:boolean};
+const labels:{[key:string]:string}={CLASSIC_3000:"Classic Kenya Safari",SKY_5500:"Rose Sky Safari"};
+
+export default function CuratedDepartures(){
+ const [items,setItems]=useState<Departure[]>([]),[packageCode,setPackageCode]=useState("CLASSIC_3000"),[startDate,setStartDate]=useState(""),[endDate,setEndDate]=useState(""),[message,setMessage]=useState("");
+ async function load(){const r=await fetch("/api/admin/curated-departures");const d=await r.json();setItems(d.departures??[])}
+ useEffect(()=>{load()},[]);
+ async function add(e:FormEvent){e.preventDefault();setMessage("");const r=await fetch("/api/admin/curated-departures",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({packageCode,startDate,endDate})});const d=await r.json();setMessage(r.ok?"Departure added.":d.error??"Unable to add departure.");if(r.ok){setStartDate("");setEndDate("");load()}}
+ async function toggle(x:Departure){const r=await fetch("/api/admin/curated-departures",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:x.id,active:!x.active})});if(r.ok)load()}
+ return <main><section className="admin-content"><p className="eyebrow dark">PRODUCT CONTROL</p><h1>Curated Departures</h1><p className="admin-intro">Manage the fixed departure calendar shown on the public Journey page. Add dates whenever Rose opens a new departure window, or temporarily deactivate one without deleting its history.</p>
+ <div className="admin-grid"><form className="admin-form" onSubmit={add}><h2>Add departure</h2><div className="form-row"><label>Curated journey<select value={packageCode} onChange={e=>setPackageCode(e.target.value)}><option value="CLASSIC_3000">Classic Kenya Safari · $3,000 pp</option><option value="SKY_5500">Rose Sky Safari · $5,500 pp</option></select></label></div><div className="form-row"><label>Departure<input type="date" value={startDate} onChange={e=>setStartDate(e.target.value)} required /></label><label>Return<input type="date" value={endDate} onChange={e=>setEndDate(e.target.value)} required /></label></div><button className="admin-button">Add fixed departure →</button></form><div className="admin-card"><span>CONTROL</span><h2>Operationally flexible</h2><p>Dates are customer-facing availability signals, not instant bookings. Every enquiry still goes through the existing confirmation and quote process.</p></div></div>
+ {message&&<p className="form-message">{message}</p>}<div className="supplier-grid">{items.length===0?<div className="empty-state"><h2>No departure dates</h2><p>Add the first fixed departure above.</p></div>:items.map(x=><div className="supplier-card" key={x.id}><span>{labels[x.packageCode]??x.packageCode} · {x.active?"ACTIVE":"INACTIVE"}</span><h2>{new Intl.DateTimeFormat("en-GB",{dateStyle:"medium"}).format(new Date(x.startDate))}</h2><p>to {new Intl.DateTimeFormat("en-GB",{dateStyle:"medium"}).format(new Date(x.endDate))}</p><button className="admin-button" type="button" onClick={()=>toggle(x)}>{x.active?"Deactivate":"Reactivate"} departure</button></div>)}</div></section></main>
+}

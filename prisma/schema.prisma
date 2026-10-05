@@ -116,6 +116,18 @@ model Customer {
   bookings   Booking[]
 }
 
+model CuratedDeparture {
+  id String @id @default(cuid())
+  packageCode String
+  startDate DateTime
+  endDate DateTime
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([packageCode, startDate])
+  @@index([packageCode, active, startDate])
+}
+
 model JourneyEnquiry {
   id            String        @id @default(cuid())
   customerId    String
@@ -126,6 +138,10 @@ model JourneyEnquiry {
   interests     String[]
   destinations  String[]
   notes         String?
+  journeyType   String        @default("CUSTOM")
+  packageCode   String?
+  packageName   String?
+  packagePriceMinor Int?
   status        EnquiryStatus @default(NEW)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt

@@ -46,6 +46,10 @@ export async function POST(request: Request) {
     const startDate = parseDate(body.startDate ?? body.arrival);
     const endDate = parseDate(body.endDate ?? body.departure);
     const travelStyle = parseEnum(body.travelStyle ?? body.style);
+    const journeyType = body.journeyType === "CURATED_PACKAGE" ? "CURATED_PACKAGE" : "CUSTOM";
+    const packageCode = typeof body.packageCode === "string" && ["CLASSIC_3000", "SKY_5500"].includes(body.packageCode) ? body.packageCode : undefined;
+    const packageName = packageCode === "CLASSIC_3000" ? "Classic Kenya Safari" : packageCode === "SKY_5500" ? "Rose Sky Safari" : undefined;
+    const packagePriceMinor = packageCode === "CLASSIC_3000" ? 300000 : packageCode === "SKY_5500" ? 550000 : undefined;
 
     if (!name || !/^\S+@\S+\.\S+$/.test(email)) {
       return NextResponse.json({ error: "A valid name and email are required." }, { status: 400 });
@@ -136,6 +140,10 @@ export async function POST(request: Request) {
         interests: stringArray(body.interests),
         destinations: stringArray(body.destinations),
         notes: typeof body.notes === "string" ? body.notes.trim().slice(0, 5000) : undefined,
+        journeyType,
+        packageCode,
+        packageName,
+        packagePriceMinor,
       },
     });
 
@@ -175,6 +183,10 @@ export async function POST(request: Request) {
           travelStyle: travelStyle ?? "Not specified",
           interests: stringArray(body.interests).join(", ") || "Not specified",
           notes: typeof body.notes === "string" ? body.notes.trim().slice(0, 5000) || "No additional brief provided." : "No additional brief provided.",
+          journeyType,
+          packageCode,
+          packageName,
+          packagePriceMinor,
           adminUrl,
         },
         dedupeKey: `ENQUIRY_ADMIN_RECEIVED:${enquiry.id}`,

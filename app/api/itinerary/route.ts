@@ -106,7 +106,7 @@ export async function PUT(request: Request) {
       recipientEmail: booking.customer.email,
       recipientName: booking.customer.name,
       subject: `Your Rose Safaris Africa itinerary has been updated — ${booking.reference}`,
-      payload: { bookingReference: booking.reference, portalUrl: `${baseUrl}/account` },
+      payload: { bookingReference: booking.reference, portalUrl: `${baseUrl}/account`, title: itinerary?.title ?? null, notes: itinerary?.notes ?? null, days: (itinerary?.days ?? []).map((day) => ({ dayNumber: day.dayNumber, date: day.date ? day.date.toISOString().slice(0, 10) : null, title: day.title, description: day.description, location: day.location })) },
     }).catch((error) =>
       console.error("Itinerary notification queue error", error),
     );
