@@ -1,9 +1,10 @@
 import SiteNav from "@/components/site-nav";
 import Link from "next/link";
+import nairobiImage from "@/app/destinations/nairobi/Nairobi.jpg";
 const destinations = [
   { name: "Maasai Mara", type: "Wildlife · Safari · Photography", href: "/destinations/maasai-mara", image: "https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=85" },
   { name: "Diani Coast", type: "Ocean · Culture · Relaxation", href: "/destinations/diani", image: "https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?auto=format&fit=crop&w=1200&q=85" },
-  { name: "Nairobi", type: "Food · Culture · Art", href: "/destinations/nairobi", image: "https://images.unsplash.com/photo-1611348524140-53c9a25263d6?auto=format&fit=crop&w=1200&q=85" }
+  { name: "Nairobi", type: "Food · Culture · Art", href: "/destinations/nairobi", image: nairobiImage.src }
 ];
 export default function Home() {
   return <main>
