@@ -20,7 +20,7 @@ export default function SiteNav({variant="full",backHref="/",backLabel="← Home
       <Link href="/travel-guides">Travel Guides</Link>
     </div>:<Link className="text-link dark-link" href={backHref}>{backLabel}</Link>}
     <div className="navlinks">
-      {isAdmin?<Link className="text-link dark-link" href="/admin" aria-current={pathname==="/admin"?"page":undefined}>Operations dashboard</Link>:<Link className="text-link dark-link" href="/account" aria-current={pathname==="/account"?"page":undefined}>My Journey</Link>}
+      {isAdmin?<Link className="text-link dark-link" href="/admin" aria-current={pathname==="/admin"?"page":undefined}>Operations dashboard</Link>:<Link className="text-link dark-link" href="/account" aria-current={pathname==="/account"?"page":undefined}>{session ? "My Journey" : "My Journey — Sign In"}</Link>}
       {session?<button type="button" className="text-button" onClick={async()=>{await authClient.signOut();window.location.href="/";}}>Sign out</button>:null}
     </div>
     {accountReady?<div className="mobile-navlinks">
