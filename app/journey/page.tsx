@@ -23,13 +23,13 @@ export default function Journey() {
   const [selectedPackage, setSelectedPackage] = useState<"CLASSIC_3000" | "SKY_5500" | null>(null);
   const [selectedDeparture, setSelectedDeparture] = useState("2026-12-21|2026-12-27");
 
-  const [fixedDepartures, setFixedDepartures] = useState<{start:string;end:string;label:string}[]>([]);
+  const [fixedDepartures, setFixedDepartures] = useState<{packageCode:"CLASSIC_3000" | "SKY_5500";start:string;end:string;label:string}[]>([]);
 
   useEffect(() => {
     fetch("/api/curated-departures")
       .then((r) => r.json())
       .then((d) => {
-        const departures = (d.departures ?? []).map((x: { startDate: string; endDate: string }) => {
+        const departures = (d.departures ?? []).map((x: { packageCode: string; startDate: string; endDate: string }) => {
           const start = x.startDate.slice(0, 10);
           const end = x.endDate.slice(0, 10);
           const formatter = new Intl.DateTimeFormat("en-US", {
@@ -43,10 +43,10 @@ export default function Journey() {
             label: `${formatter.format(new Date(x.startDate))} – ${formatter.format(new Date(x.endDate))}`,
           };
         });
-        setFixedDepartures(departures);
+        const unique = departures.filter((item: {packageCode:string;start:string;end:string;label:string}, index:number, all:{packageCode:string;start:string;end:string;label:string}[]) => all.findIndex((other) => other.packageCode === item.packageCode && other.start === item.start) === index);\n        setFixedDepartures(unique);
       })
       .catch(() => {});
-  }, []);
+  }, []);\n\n  const packageDepartures = selectedPackage ? fixedDepartures.filter((d) => d.packageCode === selectedPackage) : [];\n  const nextDeparture = packageDepartures[0];\n\n  useEffect(() => {\n    if (selectedPackage && packageDepartures.length && !packageDepartures.some((d) => d.start + "|" + d.end === selectedDeparture)) {\n      setSelectedDeparture(packageDepartures[0].start + "|" + packageDepartures[0].end);\n    }\n  }, [selectedPackage, fixedDepartures, selectedDeparture]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -129,11 +129,11 @@ export default function Journey() {
           </article>
         </div>
         <div className="journey-departure-picker">
-          <div><span className="eyebrow dark">FIXED DEPARTURE</span><strong>Fixed departure dates</strong>
-            <select value={selectedDeparture} onChange={(e) => setSelectedDeparture(e.target.value)}>
-              {fixedDepartures.map((d) => <option key={d.start} value={d.start + "|" + d.end}>{d.label}</option>)}
-            </select>
-            <small>7 days · 6 nights · Subject to final confirmation by our team</small></div>
+          <div>
+            <span className="eyebrow dark">FIXED DEPARTURE</span>
+            <strong>{selectedPackage ? "Choose your departure" : "Select a curated journey above"}</strong>
+            <small>{selectedPackage ? "7 days · 6 nights · Subject to final confirmation by our team" : "Each curated journey carries its own departure calendar."}</small>
+          </div>
           <button type="button" className="button button-outline-dark" onClick={() => setSelectedPackage(null)}>Design something entirely your own ↓</button>
         </div>
       </section>
