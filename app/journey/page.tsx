@@ -258,7 +258,7 @@ export default function Journey() {
                 />
               </div>
             )}
-            <label htmlFor="journey-notes">Tell us about the journey you would like to have</label>
+            <label htmlFor="journey-notes">Tell us about the journey you would like to have (option)</label>
             <textarea
               id="journey-notes"
               name="notes"
