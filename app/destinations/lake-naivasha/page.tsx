@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Image from "next/image";
 import Link from "next/link";
 import lakeNaivashaImage from "./Lake Naivasha.jpg";
 import lakeNaivashaFlamingosImage from "./Lake Naivasha  pink flamingos.jpg";
-import naivashaLake from "./Lake Naivasha.jpg";
-import naivashaFlamingos from "./Lake Naivasha  pink flamingos.jpg";
 import SiteNav from "@/components/site-nav";
 
 const siteUrl=(process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafarisafrica.com").replace(/\/$/,"");
@@ -14,8 +11,8 @@ export const metadata:Metadata={title:"Lake Naivasha Escapes | Private Kenya Rif
 export default function LakeNaivashaPage(){const breadcrumb={"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem",position:1,name:"Home",item:siteUrl},{"@type":"ListItem",position:2,name:"Destinations",item:siteUrl+"/destinations"},{"@type":"ListItem",position:3,name:"Lake Naivasha",item:siteUrl+"/destinations/lake-naivasha"}]};return <main><SiteNav variant="full"/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumb)}}/>
 <section className="page-hero"><p className="eyebrow dark">LAKE NAIVASHA · RIFT VALLEY</p><h1>Slow down<br/><em>by the lake.</em></h1><p>A relaxed Rift Valley chapter for travellers who want water, open scenery, wildlife and a change of pace between bigger safari days.</p></section>
 <section className="section"><div style={{marginBottom:"2.5rem"}}><Image src={lakeNaivashaImage} alt="Lake Naivasha, Kenya" width={1400} height={900} style={{width:"100%",height:"auto",aspectRatio:"16/9",objectFit:"cover"}}/></div><div className="feature-grid">
-<div><Image src={naivashaLake} alt="Lake Naivasha landscape in Kenya" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"3/2",objectFit:"cover"}}/><span>LANDSCAPE</span><h3>The lake itself</h3><p>Open water, Rift Valley light and a slower visual rhythm shape the destination.</p></div>
-<div><Image src={naivashaFlamingos} alt="Flamingos at Lake Naivasha" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"3/2",objectFit:"cover"}}/><span>WILDLIFE</span><h3>Life around the water</h3><p>The lake and surrounding habitats add a quieter wildlife dimension to the journey.</p></div>
+<div><Image src={lakeNaivashaImage} alt="Lake Naivasha landscape in Kenya" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"3/2",objectFit:"cover"}}/><span>LANDSCAPE</span><h3>The lake itself</h3><p>Open water, Rift Valley light and a slower visual rhythm shape the destination.</p></div>
+<div><Image src={lakeNaivashaFlamingosImage} alt="Flamingos at Lake Naivasha" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"3/2",objectFit:"cover"}}/><span>WILDLIFE</span><h3>Life around the water</h3><p>The lake and surrounding habitats add a quieter wildlife dimension to the journey.</p></div>
 <div><span>RIFT VALLEY</span><h3>A scenic transition</h3><p>The destination works naturally within a wider Rift Valley route, giving the journey visual and experiential contrast.</p></div>
 </div></section>
 <section className="section"><div className="section-head"><div><p className="eyebrow dark">THE STAY MATTERS</p><h2>Lakeside living<br/><em>sets the pace.</em></h2></div></div><div className="lead"><p>For Naivasha, the accommodation can be part of the reason to stop. We consider lakeside lodges, country-style retreats, boutique stays and other options around your preferred atmosphere and dates.</p><p>The aim is to give the lake enough space in the itinerary rather than using it only as an overnight transfer point.</p></div><div style={{marginBottom:"2.5rem"}}><Image src={lakeNaivashaFlamingosImage} alt="Flamingos on Lake Naivasha" width={1400} height={900} style={{width:"100%",height:"auto",aspectRatio:"16/9",objectFit:"cover"}}/></div><div className="feature-grid"><div><span>LAKESIDE</span><h3>Wake to the water</h3><p>For travellers who want the landscape close at hand and a more restorative base.</p></div><div><span>BOUTIQUE</span><h3>Quiet character</h3><p>For a more intimate stay where design, atmosphere and the surrounding setting matter.</p></div><div><span>CURATED</span><h3>Part of the route</h3><p>We match the stay to the wider journey, group and dates, subject to availability.</p></div></div></section>
