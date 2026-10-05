@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Image from "next/image";
 import Link from "next/link";
 import lakeNakuruFlamingosImage from "./Lake Nakuru Flamingos.jpg";
 import lakeNakuruGameImage from "./Lake Nakuru Game.jpg";
-import nakuruFlamingos from "./Lake Nakuru Flamingos.jpg";
-import nakuruGame from "./Lake Nakuru Game.jpg";
 import SiteNav from "@/components/site-nav";
 
 const siteUrl=(process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafarisafrica.com").replace(/\/$/,"");
@@ -14,8 +11,8 @@ export const metadata:Metadata={title:"Lake Nakuru Safaris | Private Rift Valley
 export default function LakeNakuruPage(){const breadcrumb={"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem",position:1,name:"Home",item:siteUrl},{"@type":"ListItem",position:2,name:"Destinations",item:siteUrl+"/destinations"},{"@type":"ListItem",position:3,name:"Lake Nakuru",item:siteUrl+"/destinations/lake-nakuru"}]};return <main><SiteNav variant="full"/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(breadcrumb)}}/>
 <section className="page-hero"><p className="eyebrow dark">LAKE NAKURU · RIFT VALLEY</p><h1>Rift Valley drama.<br/><em>Wildlife within reach.</em></h1><p>A compact, scenic safari chapter where the lake, escarpments and wildlife give the journey a different perspective.</p></section>
 <section className="section"><div style={{marginBottom:"2.5rem"}}><Image src={lakeNakuruFlamingosImage} alt="Flamingos on Lake Nakuru, Kenya" width={1400} height={900} style={{width:"100%",height:"auto",aspectRatio:"16/9",objectFit:"cover"}}/></div><div className="feature-grid">
-<div><Image src={nakuruFlamingos} alt="Flamingos at Lake Nakuru" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"3/2",objectFit:"cover"}}/><span>BIRDLIFE</span><h3>The lake in colour</h3><p>Lake Nakuru is known for its birdlife and striking lakeside landscapes.</p></div>
-<div><Image src={nakuruGame} alt="Wildlife at Lake Nakuru" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"3/2",objectFit:"cover"}}/><span>WILDLIFE</span><h3>Wildlife within reach</h3><p>Build time around the park and its varied habitats rather than simply passing through.</p></div>
+<div><Image src={lakeNakuruFlamingosImage} alt="Flamingos at Lake Nakuru" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"3/2",objectFit:"cover"}}/><span>BIRDLIFE</span><h3>The lake in colour</h3><p>Lake Nakuru is known for its birdlife and striking lakeside landscapes.</p></div>
+<div><Image src={lakeNakuruGameImage} alt="Wildlife at Lake Nakuru" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"3/2",objectFit:"cover"}}/><span>WILDLIFE</span><h3>Wildlife within reach</h3><p>Build time around the park and its varied habitats rather than simply passing through.</p></div>
 <div><span>LANDSCAPE</span><h3>The Rift Valley in view</h3><p>Escarpments, open country and the lake give the destination its distinctive setting.</p></div>
 </div></section>
 <section className="section"><div className="section-head"><div><p className="eyebrow dark">THE STAY MATTERS</p><h2>Make the Rift Valley<br/><em>part of the experience.</em></h2></div></div><div className="lead"><p>Lake Nakuru can work as a focused safari stay or as part of a wider Rift Valley route. We consider lodges, tented accommodation and boutique-style options according to your dates and itinerary.</p><p>Accommodation is selected for how it supports the route, not simply because it fills a night between destinations.</p></div><div style={{marginBottom:"2.5rem"}}><Image src={lakeNakuruGameImage} alt="Wildlife at Lake Nakuru, Kenya" width={1400} height={900} style={{width:"100%",height:"auto",aspectRatio:"16/9",objectFit:"cover"}}/></div><div className="feature-grid"><div><span>LODGE</span><h3>Comfort near the park</h3><p>A lodge can provide an easy base for wildlife days while keeping the surrounding landscape in view.</p></div><div><span>TENTED</span><h3>Safari atmosphere</h3><p>For travellers who prefer a stronger sense of being in the landscape, consider a well-appointed tented option.</p></div><div><span>CURATED</span><h3>Matched to the journey</h3><p>We consider your group, route and timing before recommending available options.</p></div></div></section>
