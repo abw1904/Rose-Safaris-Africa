@@ -306,7 +306,7 @@
 .journey-proposition h3{font:400 36px Georgia,serif;margin:35px 0 12px}
 .journey-proposition>p{color:var(--muted);line-height:1.6;max-width:470px}
 .journey-proposition-route{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 0;margin:25px 0;font:400 17px Georgia,serif;line-height:1.6}
-.journey-proposition-route i{font-style:normal;color:var(--muted);padding:0 5px}
+.journey-proposition-route i{font-style:normal;color:var(--muted);padding:0 5px}.journey-proposition-departure{display:grid;gap:7px;margin:20px 0 24px;padding:15px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.journey-proposition-departure span{font-size:9px;letter-spacing:.16em;color:var(--muted)}.journey-proposition-departure strong{font:400 17px Georgia,serif}.journey-proposition-departure select{width:100%;padding:10px 11px;border:1px solid var(--line);background:transparent;font:inherit}
 .journey-proposition .button{cursor:pointer}
 .journey-departure-picker{display:flex;justify-content:space-between;align-items:end;gap:30px;border-top:1px solid var(--line);margin-top:18px;padding:22px 0 0}
 .journey-departure-picker>div{display:grid;gap:8px}
