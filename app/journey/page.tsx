@@ -51,8 +51,6 @@ export default function Journey() {
   }, []);
 
   const packageDepartures = selectedPackage ? fixedDepartures.filter((d) => d.packageCode === selectedPackage) : [];
-  const nextDeparture = packageDepartures[0];
-
   useEffect(() => {
     if (selectedPackage && packageDepartures.length && !packageDepartures.some((d) => d.start + "|" + d.end === selectedDeparture)) {
       setSelectedDeparture(packageDepartures[0].start + "|" + packageDepartures[0].end);
@@ -129,14 +127,40 @@ export default function Journey() {
             <h3>Classic Kenya Safari</h3>
             <p>Seven days across Kenya's defining landscapes, primarily overland.</p>
             <div className="journey-proposition-route">Maasai Mara <i>→</i> Lake Nakuru <i>→</i> Lake Naivasha <i>→</i> Amboseli</div>
-            <button type="button" className="button button-dark" onClick={() => setSelectedPackage("CLASSIC_3000")}>{selectedPackage === "CLASSIC_3000" ? "Selected" : "Choose this journey"}</button>
+            <div className="journey-proposition-departure">
+              <span>DEPARTURE</span>
+              {packageDepartures.length ? (
+                <>
+                  <strong>{packageDepartures[0].label}</strong>
+                  {selectedPackage === "CLASSIC_3000" && packageDepartures.length > 1 && (
+                    <select value={selectedDeparture} onChange={(e) => setSelectedDeparture(e.target.value)} aria-label="Choose Classic Kenya Safari departure">
+                      {packageDepartures.map((departure) => <option key={`${departure.start}|${departure.end}`} value={`${departure.start}|${departure.end}`}>{departure.label}</option>)}
+                    </select>
+                  )}
+                </>
+              ) : <strong>Dates being confirmed</strong>}
+            </div>
+            <button type="button" className="button button-dark" onClick={() => setSelectedPackage(selectedPackage === "CLASSIC_3000" ? null : "CLASSIC_3000")}>{selectedPackage === "CLASSIC_3000" ? "Selected · Click to remove" : "Choose this journey"}</button>
           </article>
           <article className={selectedPackage === "SKY_5500" ? "journey-proposition selected" : "journey-proposition"}>
             <div className="journey-proposition-top"><span>02 · AVIATION-LED</span><strong>$5,500 <small>PP</small></strong></div>
             <h3>Rose Sky Safari</h3>
             <p>A seven-day premium journey combining safari by road with carefully chosen bush aviation.</p>
             <div className="journey-proposition-route">Maasai Mara <i>→</i> Amboseli <i>→</i> Lake Nakuru</div>
-            <button type="button" className="button button-dark" onClick={() => setSelectedPackage("SKY_5500")}>{selectedPackage === "SKY_5500" ? "Selected" : "Choose this journey"}</button>
+            <div className="journey-proposition-departure">
+              <span>DEPARTURE</span>
+              {packageDepartures.length ? (
+                <>
+                  <strong>{packageDepartures[0].label}</strong>
+                  {selectedPackage === "SKY_5500" && packageDepartures.length > 1 && (
+                    <select value={selectedDeparture} onChange={(e) => setSelectedDeparture(e.target.value)} aria-label="Choose Rose Sky Safari departure">
+                      {packageDepartures.map((departure) => <option key={`${departure.start}|${departure.end}`} value={`${departure.start}|${departure.end}`}>{departure.label}</option>)}
+                    </select>
+                  )}
+                </>
+              ) : <strong>Dates being confirmed</strong>}
+            </div>
+            <button type="button" className="button button-dark" onClick={() => setSelectedPackage(selectedPackage === "SKY_5500" ? null : "SKY_5500")}>{selectedPackage === "SKY_5500" ? "Selected · Click to remove" : "Choose this journey"}</button>
           </article>
         </div>
         <div className="journey-departure-picker">
