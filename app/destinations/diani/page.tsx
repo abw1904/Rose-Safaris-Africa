@@ -38,7 +38,6 @@ export default function DianiPage(){
       <div className="section-head"><div><p className="eyebrow dark">THE COASTAL STAY</p><h2>Choose the setting.<br/><em>Then slow down.</em></h2></div></div>
       <div className="lead"><p>The right Diani stay can change the character of the entire coastal chapter. We consider the atmosphere, location, style of accommodation and how the property fits with the rest of your journey.</p><p>Here are some of the properties now curated for the destination; final recommendations remain subject to your dates and availability.</p></div>
       <div className="feature-grid">{accommodation.map((stay)=><div key={stay.name}><Image src={stay.src} alt={stay.alt} width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"3/2",objectFit:"cover"}}/><span>STAY</span><h3>{stay.name}</h3><p>{stay.copy}</p></div>)}</div>
-      <div><Link className="button button-dark" href="/luxury-lodges">Explore curated stays →</Link></div>
     </section>
 
     <section className="section"><div className="section-head"><div><p className="eyebrow dark">PLANNING THE COAST</p><h2>Make room for<br/><em>the slower chapter.</em></h2></div></div><div className="lead">
