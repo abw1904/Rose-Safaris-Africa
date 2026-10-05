@@ -128,8 +128,7 @@ export default function Journey() {
             <p>Seven days across Kenya's defining landscapes, primarily overland.</p>
             <div className="journey-proposition-route">Maasai Mara <i>→</i> Lake Nakuru <i>→</i> Lake Naivasha <i>→</i> Amboseli</div>
             <div className="journey-proposition-departure">
-              <span className="eyebrow dark">NEXT DEPARTURE</span>
-              <strong>{fixedDepartures.find((d) => d.packageCode === "CLASSIC_3000")?.label ?? "Dates being confirmed"}</strong>
+              <span className="eyebrow dark">SELECT DEPARTURE DATE</span>
               {selectedPackage === "CLASSIC_3000" && packageDepartures.length > 1 && (
                 <select aria-label="Choose Classic Kenya Safari departure" value={selectedDeparture} onChange={(e) => setSelectedDeparture(e.target.value)}>
                   {packageDepartures.map((d) => <option key={d.start + "|" + d.end} value={d.start + "|" + d.end}>{d.label}</option>)}
@@ -144,8 +143,7 @@ export default function Journey() {
             <p>A seven-day premium journey combining safari by road with carefully chosen bush aviation.</p>
             <div className="journey-proposition-route">Maasai Mara <i>→</i> Amboseli <i>→</i> Lake Nakuru</div>
             <div className="journey-proposition-departure">
-              <span className="eyebrow dark">NEXT DEPARTURE</span>
-              <strong>{fixedDepartures.find((d) => d.packageCode === "SKY_5500")?.label ?? "Dates being confirmed"}</strong>
+              <span className="eyebrow dark">SELECT DEPARTURE DATE</span>
               {selectedPackage === "SKY_5500" && packageDepartures.length > 1 && (
                 <select aria-label="Choose Rose Sky Safari departure" value={selectedDeparture} onChange={(e) => setSelectedDeparture(e.target.value)}>
                   {packageDepartures.map((d) => <option key={d.start + "|" + d.end} value={d.start + "|" + d.end}>{d.label}</option>)}
@@ -159,7 +157,7 @@ export default function Journey() {
           <div>
             <span className="eyebrow dark">FIXED DEPARTURE</span>
             <strong>{selectedPackage ? "Departure selected above" : "Choose a curated journey above"}</strong>
-            <small>{selectedPackage ? "7 days · 6 nights · Subject to final confirmation by our team" : "Each proposition shows its next available departure."}</small>
+            <small>{selectedPackage ? "7 days · 6 nights · Subject to final confirmation by our team" : "Choose a journey above to select your departure date."}</small>
           </div>
           <button type="button" className="button button-outline-dark" onClick={() => setSelectedPackage(null)}>Design something entirely your own ↓</button>
         </div>
