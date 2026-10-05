@@ -38,15 +38,26 @@ export default function Journey() {
             year: "numeric",
           });
           return {
+            packageCode: x.packageCode as "CLASSIC_3000" | "SKY_5500",
             start,
             end,
             label: `${formatter.format(new Date(x.startDate))} – ${formatter.format(new Date(x.endDate))}`,
           };
         });
-        const unique = departures.filter((item: {packageCode:string;start:string;end:string;label:string}, index:number, all:{packageCode:string;start:string;end:string;label:string}[]) => all.findIndex((other) => other.packageCode === item.packageCode && other.start === item.start) === index);\n        setFixedDepartures(unique);
+        const unique = departures.filter((item: {packageCode:string;start:string;end:string;label:string}, index:number, all:{packageCode:string;start:string;end:string;label:string}[]) => all.findIndex((other) => other.packageCode === item.packageCode && other.start === item.start) === index);
+        setFixedDepartures(unique);
       })
       .catch(() => {});
-  }, []);\n\n  const packageDepartures = selectedPackage ? fixedDepartures.filter((d) => d.packageCode === selectedPackage) : [];\n  const nextDeparture = packageDepartures[0];\n\n  useEffect(() => {\n    if (selectedPackage && packageDepartures.length && !packageDepartures.some((d) => d.start + "|" + d.end === selectedDeparture)) {\n      setSelectedDeparture(packageDepartures[0].start + "|" + packageDepartures[0].end);\n    }\n  }, [selectedPackage, fixedDepartures, selectedDeparture]);
+  }, []);
+
+  const packageDepartures = selectedPackage ? fixedDepartures.filter((d) => d.packageCode === selectedPackage) : [];
+  const nextDeparture = packageDepartures[0];
+
+  useEffect(() => {
+    if (selectedPackage && packageDepartures.length && !packageDepartures.some((d) => d.start + "|" + d.end === selectedDeparture)) {
+      setSelectedDeparture(packageDepartures[0].start + "|" + packageDepartures[0].end);
+    }
+  }, [selectedPackage, fixedDepartures, selectedDeparture]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
