@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import SiteNav from "@/components/site-nav";
+import nairobiImage from "./Nairobi.jpg";
+import nairobiNationalParkImage from "./Nairobi National Park.jpg";
+import rubyNightclubImage from "./Ruby Nighclub.jpg";
+
+import nairobiImage from "./Nairobi.jpg";
+import nairobiNationalPark from "./Nairobi National Park.jpg";
+import rubyNightclub from "./Ruby Nighclub.jpg";
 
 const siteUrl=(process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafarisafrica.com").replace(/\/$/,"");
 
@@ -12,8 +19,8 @@ export const metadata:Metadata={
 };
 
 const cityImages=[
-  {src:"/destinations/nairobi/Nairobi.jpg",alt:"Nairobi city, Kenya",label:"CITY",title:"A capital with energy",copy:"Use Nairobi as more than a transfer point: food, culture, design and the character of the city can all shape the opening or closing chapter."},
-  {src:"/destinations/nairobi/Nairobi National Park.jpg",alt:"Nairobi National Park near Nairobi",label:"WILDLIFE",title:"Wildlife beside the city",copy:"Nairobi National Park gives the city a distinctive relationship with wildlife and can add a private safari experience without leaving the capital."},
+  {src:nairobiImage,alt:"Nairobi city, Kenya",label:"CITY",title:"A capital with energy",copy:"Use Nairobi as more than a transfer point: food, culture, design and the character of the city can all shape the opening or closing chapter."},
+  {src:nairobiNationalPark,alt:"Nairobi National Park near Nairobi",label:"WILDLIFE",title:"Wildlife beside the city",copy:"Nairobi National Park gives the city a distinctive relationship with wildlife and can add a private safari experience without leaving the capital."},
 ];
 
 export default function NairobiPage(){
@@ -30,11 +37,11 @@ export default function NairobiPage(){
 
     <section className="section"><div className="section-head"><div><p className="eyebrow dark">THE CITY EXPERIENCE</p><h2>Make Nairobi<br/><em>part of the journey.</em></h2></div></div>
       <div className="lead"><p>Nairobi can work at the beginning or end of a journey, depending on your flights and the route you want to create. The city is also useful when travellers want a little more time to settle into Kenya before heading into the wild.</p><p>For evenings out, food, music and culture, the city can form part of a private nightlife-focused journey.</p></div>
-      <div style={{marginTop:"2.5rem"}}><Image src="/destinations/nairobi/Nairobi.jpg" alt="Nairobi cityscape and urban character" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"16/9",objectFit:"cover"}}/></div>
+      <div style={{marginTop:"2.5rem"}}><Image src={nairobiImage} alt="Nairobi cityscape and urban character" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"16/9",objectFit:"cover"}}/></div>
     </section>
 
     <section className="dark-section section"><div className="section-head"><div><p className="eyebrow">NAIROBI AFTER DARK</p><h2>City first.<br/><em>Safari afterwards.</em></h2></div></div>
-      <div className="lead"><p>For travellers who want evenings out, food, music and culture, Nairobi can form part of a private nightlife-focused journey.</p><div style={{marginTop:"2rem"}}><Image src="/destinations/nairobi/Ruby Nighclub.jpg" alt="Nairobi nightlife at Ruby nightclub" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"16/9",objectFit:"cover"}}/></div><div style={{marginTop:"2rem"}}><Link className="button button-light" href="/experiences/nightlife-and-party">Explore nightlife &amp; party →</Link> <Link className="text-link" href="/journey">Design your Kenya journey →</Link></div></div>
+      <div className="lead"><p>For travellers who want evenings out, food, music and culture, Nairobi can form part of a private nightlife-focused journey.</p><div style={{marginTop:"2rem"}}><Image src={rubyNightclub} alt="Nairobi nightlife at Ruby nightclub" width={1200} height={800} style={{width:"100%",height:"auto",aspectRatio:"16/9",objectFit:"cover"}}/></div><div style={{marginTop:"2rem"}}><Link className="button button-light" href="/experiences/nightlife-and-party">Explore nightlife &amp; party →</Link> <Link className="text-link" href="/journey">Design your Kenya journey →</Link></div></div>
     </section>
 
     <section className="section"><div className="section-head"><div><p className="eyebrow dark">CONTINUE EXPLORING</p><h2>From the city<br/><em>to the wild.</em></h2></div></div>

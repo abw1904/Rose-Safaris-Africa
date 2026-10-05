@@ -59,7 +59,6 @@ export default function MaasaiMaraPage(){
         <div><span>SAFARI LODGES</span><h3>Comfort after the drive</h3><p>For a more traditional lodge experience, we can consider properties where comfort, setting and service complement the safari itself.</p></div>
         <div><span>CURATED</span><h3>Chosen around your brief</h3><p>We match the stay to your dates, group, preferred experience and wider route rather than treating accommodation as an afterthought.</p></div>
       </div>
-      <Link className="button button-dark" href="/luxury-lodges">Explore curated stays →</Link>
     </section>
 
     <section className="dark-section section"><p className="eyebrow">PLANNING A MARA JOURNEY</p><h2>Start with what<br/><em>you want to feel.</em></h2><div className="feature-grid">
