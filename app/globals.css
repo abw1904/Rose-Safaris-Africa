@@ -329,3 +329,38 @@
  .journey-departure-picker .button{width:100%}
  .journey-selection-line{align-items:flex-start;flex-direction:column}
 }
+
+/* Mobile conversion pass: keep the public header compact and action-led. */
+.navcta-mobile{display:none}
+.mobile-whatsapp{display:none}
+.nav-back-link{flex:0 0 auto}
+@media(max-width:800px){
+  .nav{height:72px;padding:0 5vw;gap:7px;overflow:hidden}
+  .brand{font-size:13px;letter-spacing:.16em;flex:0 0 auto}
+  .brand span{display:none}
+  .nav-back-link{display:none}
+  .nav-contact{display:none}
+  .mobile-navlinks{gap:5px;margin-left:auto;flex:0 0 auto}
+  .mobile-navlink{min-width:44px;min-height:44px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center}
+  .mobile-whatsapp{display:inline-flex;width:44px;padding:0}
+  .whatsapp-icon{width:18px;height:18px;flex:0 0 18px}
+  .navcta{min-height:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;flex:0 0 auto}
+  .navcta-full{display:none}
+  .navcta-mobile{display:inline}
+  .actions{flex-direction:column;align-items:stretch;gap:10px}
+  .actions .button{width:100%;text-align:center}
+  .section-head .actions{align-items:flex-start}
+  .section-head .actions .text-link{display:block;margin-top:0;padding:8px 0}
+  .hero{padding-top:120px}
+  .journey-proposition .button{width:100%;text-align:center}
+  .journey-proposition-top{gap:12px}
+  .journey-proposition h3{font-size:32px}
+}
+@media(max-width:360px){
+  .nav{padding:0 4vw;gap:5px}
+  .brand{font-size:12px;letter-spacing:.12em}
+  .mobile-navlinks{gap:4px}
+  .mobile-navlink{padding:0 7px;font-size:8px}
+  .mobile-whatsapp{width:42px}
+  .navcta{padding:0 10px;font-size:9px}
+}
