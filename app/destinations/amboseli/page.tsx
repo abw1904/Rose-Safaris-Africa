@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import SiteNav from "@/components/site-nav";
 import amboseliMountain from "./A view of mt. Kilmanjaro from Amboseli.jpg";
-import amboseliWildlife from "./Amboseli.jpg";
+import amboseliWildlife from "./Amboseli.webp";
 const siteUrl=(process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafarisafrica.com").replace(/\/$/,"");
 
 export const metadata:Metadata={title:"Amboseli Safaris | Private Kenya Safari Journeys",description:"Plan a private Amboseli safari around wildlife, open landscapes, views towards Mount Kilimanjaro and carefully considered safari stays.",alternates:{canonical:"/destinations/amboseli"}};
