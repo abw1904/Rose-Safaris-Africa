@@ -364,3 +364,21 @@
   .mobile-whatsapp{width:42px}
   .navcta{padding:0 10px;font-size:9px}
 }
+
+/* Executive all-inclusive inclusions for curated journeys */
+.journey-inclusions{margin:0 0 22px;padding:20px 0 0;border-top:1px solid var(--line)}
+.journey-inclusions-heading{display:grid;gap:8px}
+.journey-inclusions-heading .eyebrow{margin:0;font-size:8px;letter-spacing:.18em}
+.journey-inclusions-heading strong{font:400 23px Georgia,serif;letter-spacing:-.015em}
+.journey-inclusions-heading p{margin:0;max-width:470px;color:var(--muted);font-size:12px;line-height:1.7}
+.journey-inclusions details{margin-top:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.journey-inclusions summary{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px 0;cursor:pointer;list-style:none;font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.journey-inclusions summary::-webkit-details-marker{display:none}
+.journey-inclusions summary:after{content:"+";font:400 19px Georgia,serif;color:var(--muted)}
+.journey-inclusions details[open] summary:after{content:"−"}
+.journey-inclusions summary:focus-visible{outline:2px solid #9a5b2d;outline-offset:4px}
+.journey-inclusions-content{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:5px 0 18px}
+.journey-inclusions-content h4{margin:8px 0 10px;font:400 17px Georgia,serif}
+.journey-inclusions-content ul{margin:0;padding-left:17px;color:var(--muted);font-size:11px;line-height:1.75}
+.journey-inclusions-content li{padding:2px 0}
+@media(max-width:800px){.journey-inclusions{padding-top:17px}.journey-inclusions-heading strong{font-size:21px}.journey-inclusions-content{grid-template-columns:1fr;gap:12px}.journey-inclusions-content h4{margin-bottom:7px}}
