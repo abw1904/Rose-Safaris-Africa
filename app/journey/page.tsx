@@ -127,6 +127,39 @@ export default function Journey() {
             <h3>Classic Kenya Safari</h3>
             <p>Seven days across Kenya's defining landscapes, primarily overland.</p>
             <div className="journey-proposition-route">Maasai Mara <i>→</i> Lake Nakuru <i>→</i> Lake Naivasha <i>→</i> Amboseli</div>
+            <section className="journey-inclusions" aria-label="Classic Kenya Safari price inclusions">
+              <div className="journey-inclusions-heading">
+                <span className="eyebrow dark">ONE CLEAR PRICE</span>
+                <strong>All-inclusive safari</strong>
+                <p>Accommodation, meals, road travel and the planned safari experiences are included in your $3,000 per-person price.</p>
+              </div>
+              <details>
+                <summary>View inclusions &amp; exclusions</summary>
+                <div className="journey-inclusions-content">
+                  <div>
+                    <h4>Included in your safari</h4>
+                    <ul>
+                      <li>Accommodation for the 7-day, 6-night itinerary</li>
+                      <li>Meals throughout the itinerary</li>
+                      <li>Road transport between destinations and scheduled transfers</li>
+                      <li>Guided game drives and safari activities in the itinerary</li>
+                      <li>Applicable national park and conservancy fees</li>
+                      <li>Local trip coordination by Rose Safaris Africa</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4>Not included</h4>
+                    <ul>
+                      <li>International flights to and from Kenya</li>
+                      <li>Kenya visa or other entry requirements</li>
+                      <li>Travel insurance</li>
+                      <li>Gratuities and personal purchases</li>
+                      <li>Optional activities not listed in the itinerary</li>
+                    </ul>
+                  </div>
+                </div>
+              </details>
+            </section>
             <div className="journey-proposition-departure">
               <span className="eyebrow dark">SELECT DEPARTURE DATE</span>
               {selectedPackage === "CLASSIC_3000" && packageDepartures.length > 1 && (
@@ -142,6 +175,42 @@ export default function Journey() {
             <h3>Rose Sky Safari</h3>
             <p>A seven-day premium journey combining safari by road with carefully chosen bush aviation.</p>
             <div className="journey-proposition-route">Maasai Mara <i>→</i> Amboseli <i>→</i> Lake Nakuru</div>
+            <section className="journey-inclusions" aria-label="Rose Sky Safari price inclusions">
+              <div className="journey-inclusions-heading">
+                <span className="eyebrow dark">ONE CLEAR PRICE</span>
+                <strong>All-inclusive, including safari flights</strong>
+                <p>Your $5,500 per-person price includes the specified bush and charter flights as well as the planned safari experience.</p>
+              </div>
+              <details>
+                <summary>View inclusions &amp; exclusions</summary>
+                <div className="journey-inclusions-content">
+                  <div>
+                    <h4>Included in your safari</h4>
+                    <ul>
+                      <li>Accommodation for the 7-day, 6-night itinerary</li>
+                      <li>Meals throughout the itinerary</li>
+                      <li>Bush flight from the Maasai Mara to Amboseli</li>
+                      <li>Charter flight from Amboseli to Lake Nakuru</li>
+                      <li>Charter flight from Lake Nakuru to Nairobi</li>
+                      <li>Ground transfers and scheduled safari transport</li>
+                      <li>Guided game drives and safari activities in the itinerary</li>
+                      <li>Applicable national park and conservancy fees</li>
+                      <li>Local trip coordination by Rose Safaris Africa</li>
+                    </ul>
+                  </div>
+                  <div>
+                    <h4>Not included</h4>
+                    <ul>
+                      <li>International flights to and from Kenya</li>
+                      <li>Kenya visa or other entry requirements</li>
+                      <li>Travel insurance</li>
+                      <li>Gratuities and personal purchases</li>
+                      <li>Optional activities not listed in the itinerary</li>
+                    </ul>
+                  </div>
+                </div>
+              </details>
+            </section>
             <div className="journey-proposition-departure">
               <span className="eyebrow dark">SELECT DEPARTURE DATE</span>
               {selectedPackage === "SKY_5500" && packageDepartures.length > 1 && (
