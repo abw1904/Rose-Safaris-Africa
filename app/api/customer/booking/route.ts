@@ -33,7 +33,7 @@ const bookingSelect: Prisma.BookingSelect = {
   depositMinor: true,
   balanceMinor: true,
   status: true,
-  cancellationRequests: { where: { status: { in: ["REQUESTED", "UNDER_REVIEW", "APPROVED", "DECLINED", "REFUNDED"] } }, orderBy: { requestedAt: "desc" }, take: 3, select: { id: true, status: true, reason: true, policyVersion: true, requestedAt: true, reviewedAt: true, approvedRefundMinor: true, assessedChargeMinor: true, reviewNotes: true } },
+  cancellationRequests: { where: { status: { in: ["REQUESTED", "UNDER_REVIEW", "APPROVED", "DECLINED", "REFUNDED"] } }, orderBy: { requestedAt: "desc" }, take: 3, select: { id: true, status: true, reason: true, policyVersion: true, requestedAt: true, reviewedAt: true, approvedRefundMinor: true, assessedChargeMinor: true } },
   travelStart: true,
   travelEnd: true,
   customer: { select: { name: true, email: true } },
@@ -44,7 +44,7 @@ const bookingSelect: Prisma.BookingSelect = {
   },
   refunds: {
     where: { status: "PROCESSED" },
-    select: { id: true, amountMinor: true, currency: true, provider: true, reference: true, processedAt: true, notes: true },
+    select: { id: true, amountMinor: true, currency: true, provider: true, reference: true, processedAt: true },
     orderBy: { processedAt: "desc" },
   },
   itinerary: {
@@ -62,8 +62,8 @@ const bookingSelect: Prisma.BookingSelect = {
 export async function GET() {
   try {
     const { session, customer } = await getCustomer();
-    if (!session) return NextResponse.json({ error: "Please sign in to view your journey." }, { status: 401 });
-    if (!customer) return NextResponse.json({ enquiries: [], quotes: [], bookings: [], booking: null });
+    if (!session) return NextResponse.json({ error: "Please sign in to view your journey." }, { status: 401, headers: { "Cache-Control": "private, no-store, max-age=0" } });
+    if (!customer) return NextResponse.json({ enquiries: [], quotes: [], bookings: [], booking: null }, { headers: { "Cache-Control": "private, no-store, max-age=0" } });
 
     const [enquiries, quotes, bookings] = await Promise.all([
       prisma.journeyEnquiry.findMany({
@@ -90,7 +90,17 @@ export async function GET() {
       prisma.quote.findMany({
         where: { enquiry: { customerId: customer.id } },
         orderBy: { createdAt: "desc" },
-        include: {
+        select: {
+          id: true,
+          currency: true,
+          totalMinor: true,
+          depositMinor: true,
+          balanceMinor: true,
+          depositPercent: true,
+          status: true,
+          expiresAt: true,
+          notes: true,
+          createdAt: true,
           enquiry: {
             select: {
               id: true,
@@ -116,10 +126,10 @@ export async function GET() {
       quotes,
       bookings,
       booking: bookings[0] ?? null,
-    });
+    }, { headers: { "Cache-Control": "private, no-store, max-age=0", Vary: "Cookie" } });
   } catch (error) {
     console.error("Customer journey lookup error", error);
-    return NextResponse.json({ error: "Unable to load your journey." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to load your journey." }, { status: 500, headers: { "Cache-Control": "private, no-store, max-age=0" } });
   }
 }
 
