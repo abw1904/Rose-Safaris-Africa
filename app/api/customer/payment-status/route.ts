@@ -214,6 +214,11 @@ export async function GET(request: Request) {
         balanceMinor: payment.booking.balanceMinor,
         status: payment.booking.status,
       },
+    }, {
+      headers: {
+        "Cache-Control": "private, no-store, max-age=0",
+        Vary: "Cookie",
+      },
     });
   } catch (error) {
     console.error("Customer Paystack reconciliation failed", { errorName: error instanceof Error ? error.name : "UnknownError" });
