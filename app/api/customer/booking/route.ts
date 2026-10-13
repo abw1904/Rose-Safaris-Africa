@@ -69,7 +69,21 @@ export async function GET() {
       prisma.journeyEnquiry.findMany({
         where: { customerId: customer.id },
         orderBy: { createdAt: "desc" },
-        include: {
+        select: {
+          id: true,
+          startDate: true,
+          endDate: true,
+          guests: true,
+          travelStyle: true,
+          interests: true,
+          destinations: true,
+          notes: true,
+          journeyType: true,
+          packageCode: true,
+          packageName: true,
+          packagePriceMinor: true,
+          status: true,
+          createdAt: true,
           quotes: {
             orderBy: { createdAt: "desc" },
             select: {
