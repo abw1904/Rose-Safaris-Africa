@@ -34,23 +34,52 @@ function extractEmailAddress(value: string) {
   return (match?.[1] ?? value).trim().toLowerCase();
 }
 
+async function readBodyWithLimit(request: Request, maxBytes: number): Promise<string | null> {
+  const contentLength = request.headers.get("content-length");
+  if (contentLength) {
+    const length = Number(contentLength);
+    if (!Number.isFinite(length) || length < 0 || length > maxBytes) return null;
+  }
+
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(body);
+}
+
 export async function POST(request: Request) {
   const secret = process.env.RESEND_WEBHOOK_SECRET;
   if (!secret) {
     return NextResponse.json({ error: "Webhook not configured." }, { status: 503 });
   }
 
-  const contentLength = request.headers.get("content-length");
   const MAX_WEBHOOK_BYTES = 256 * 1024;
-  if (contentLength) {
-    const parsedLength = Number(contentLength);
-    if (!Number.isFinite(parsedLength) || parsedLength < 0 || parsedLength > MAX_WEBHOOK_BYTES) {
-      return NextResponse.json({ error: "Webhook payload too large." }, { status: 413 });
-    }
-  }
-
-  const payload = await request.text();
-  if (Buffer.byteLength(payload, "utf8") > MAX_WEBHOOK_BYTES) {
+  const payload = await readBodyWithLimit(request, MAX_WEBHOOK_BYTES);
+  if (payload === null) {
     return NextResponse.json({ error: "Webhook payload too large." }, { status: 413 });
   }
 
