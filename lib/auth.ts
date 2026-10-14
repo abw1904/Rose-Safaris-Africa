@@ -1,3 +1,16 @@
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character] ?? character;
+  });
+}
+
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "@better-auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
@@ -12,11 +25,13 @@ export const auth = betterAuth({
     minPasswordLength: 12,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
+      const safeName = escapeHtml(user.name ?? "");
+      const safeUrl = escapeHtml(url);
       try {
         await sendEmail({
           to: user.email,
           subject: "Reset your Rose Safaris Africa password",
-          html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${user.name},</p><p>We received a request to reset your Rose Safaris Africa password.</p><p><a href="${url}">Reset your password</a></p><p>If you did not request this, you can ignore this email.</p><p>Regards,<br>Rose Safaris Africa</p></div>`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${safeName},</p><p>We received a request to reset your Rose Safaris Africa password.</p><p><a href="${safeUrl}">Reset your password</a></p><p>If you did not request this, you can ignore this email.</p><p>Regards,<br>Rose Safaris Africa</p></div>`,
           text: `Dear ${user.name},\n\nWe received a request to reset your Rose Safaris Africa password.\n\nReset your password: ${url}\n\nIf you did not request this, you can ignore this email.\n\nRose Safaris Africa`,
         });
       } catch (error) {
@@ -37,11 +52,13 @@ export const auth = betterAuth({
     autoSignInAfterVerification: false,
     expiresIn: 60 * 60,
     sendVerificationEmail: async ({ user, url }) => {
+      const safeName = escapeHtml(user.name ?? "");
+      const safeUrl = escapeHtml(url);
       try {
         await sendEmail({
           to: user.email,
           subject: "Verify your Rose Safaris Africa email",
-          html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${user.name},</p><p>Please verify your email address to activate your private Rose Safaris Africa journey portal.</p><p><a href="${url}">Verify your email address</a></p><p>This verification link expires in one hour.</p><p>Regards,<br>Rose Safaris Africa</p></div>`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto"><h2>ROSE SAFARIS AFRICA</h2><p>Dear ${safeName},</p><p>Please verify your email address to activate your private Rose Safaris Africa journey portal.</p><p><a href="${safeUrl}">Verify your email address</a></p><p>This verification link expires in one hour.</p><p>Regards,<br>Rose Safaris Africa</p></div>`,
           text: `Dear ${user.name},\n\nPlease verify your email address to activate your private Rose Safaris Africa journey portal.\n\nVerify your email address: ${url}\n\nThis verification link expires in one hour.\n\nRose Safaris Africa`,
         });
       } catch (error) {
