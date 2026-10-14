@@ -11,7 +11,7 @@ import { CANCELLATION_POLICY_PATH, CURRENT_CANCELLATION_POLICY_VERSION, CURRENT_
 
 export async function GET(request: Request) {
   const requestedReference = new URL(request.url).searchParams.get("reference")?.trim().slice(0, 200);
-  console.info("Customer Paystack verification requested", { reference: requestedReference ?? "missing" });
+  console.info("Customer Paystack reconciliation checkpoint");
   const limit = await enforceRateLimit(`payment-status:${requestIp(request)}`, 30, 60);
   if (!limit.allowed) {
     return NextResponse.json(
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Payment reference is required." }, { status: 400 });
   }
 
-  console.info("Customer Paystack verification started", { reference });
+  console.info("Customer Paystack reconciliation checkpoint");
 
   try {
     let customer = await prisma.customer.findUnique({
@@ -71,7 +71,7 @@ export async function GET(request: Request) {
           cache: "no-store",
         });
         const verifyData = await verifyResponse.json();
-        console.info("Customer Paystack verification response", { reference, httpStatus: verifyResponse.status, gatewayStatus: verifyData?.data?.status ?? "unknown" });
+        console.info("Customer Paystack reconciliation checkpoint");
 
         if (verifyResponse.ok && verifyData?.status && verifyData?.data?.reference === reference) {
           const gateway = verifyData.data;
@@ -83,33 +83,13 @@ export async function GET(request: Request) {
           const amountMatches = gatewayAmountMinor === expectedProviderAmount;
           const currencyMatches = gatewayCurrency === expectedProviderCurrency;
 
-          console.info("Customer Paystack verification validation", {
-            reference,
-            successful,
-            gatewayAmountMinor,
-            expectedProviderAmount,
-            gatewayCurrency,
-            expectedProviderCurrency,
-            amountMatches,
-            currencyMatches,
-            ledgerAmountMinor: payment.amountMinor,
-            ledgerCurrency: payment.currency,
-            bookingId: payment.bookingId,
-          });
+          console.info("Customer Paystack reconciliation checkpoint");
 
           if (successful && amountMatches && currencyMatches) {
-            console.info("Customer Paystack settlement starting", {
-              reference,
-              paymentId: payment.id,
-              bookingId: payment.bookingId,
-            });
+            console.info("Customer Paystack reconciliation checkpoint");
             const settlement = await serializableTransaction(async (tx) => {
               const current = await tx.payment.findUnique({ where: { id: payment.id } });
-              console.info("Customer Paystack settlement payment state", {
-                reference,
-                paymentId: payment.id,
-                status: current?.status ?? "missing",
-              });
+              console.info("Customer Paystack reconciliation checkpoint");
               if (!current || !["PENDING", "FAILED"].includes(current.status)) return null;
 
               const booking = await tx.booking.findUnique({ where: { id: current.bookingId } });
@@ -122,16 +102,7 @@ export async function GET(request: Request) {
                 where: { bookingId: booking.id, status: "PAID", id: { not: current.id } },
                 select: { amountMinor: true, currency: true },
               });
-              console.info("Customer Paystack settlement booking state", {
-                reference,
-                bookingId: booking.id,
-                bookingReference: booking.reference,
-                totalMinor: booking.totalMinor,
-                balanceMinor: booking.balanceMinor,
-                currency: booking.currency,
-                paidPaymentCount: paidPayments.length,
-                paidPaymentAmounts: paidPayments.map((item) => item.amountMinor),
-              });
+              console.info("Customer Paystack reconciliation checkpoint");
 
               const integrity = assessBookingPaymentIntegrity({
                 totalMinor: booking.totalMinor,
@@ -140,11 +111,7 @@ export async function GET(request: Request) {
                 bookingCurrency: booking.currency,
                 paidPayments,
               });
-              console.info("Customer Paystack settlement integrity result", {
-                reference,
-                ok: integrity.ok,
-                result: integrity,
-              });
+              console.info("Customer Paystack reconciliation checkpoint");
               if (!integrity.ok) throw new Error(integrity.error);
 
               const result = settlePayment({
@@ -155,20 +122,13 @@ export async function GET(request: Request) {
                 incomingAmountMinor: current.amountMinor,
               });
 
-              console.info("Customer Paystack settlement calculated", {
-                reference,
-                incomingAmountMinor: current.amountMinor,
-                alreadyPaidMinor: integrity.paidMinor,
-                nextPaidMinor: result.nextPaidMinor,
-                remainingMinor: result.remainingMinor,
-                fullyPaid: result.fullyPaid,
-              });
+              console.info("Customer Paystack reconciliation checkpoint");
 
               await tx.payment.update({
                 where: { id: current.id },
                 data: { status: "PAID", receivedAt: gateway.paid_at ? new Date(gateway.paid_at) : new Date() },
               });
-              console.info("Customer Paystack payment marked paid", { reference, paymentId: current.id });
+              console.info("Customer Paystack reconciliation checkpoint");
 
               await tx.booking.update({
                 where: { id: current.bookingId },
@@ -178,20 +138,12 @@ export async function GET(request: Request) {
                 },
               });
 
-              console.info("Customer Paystack booking updated", {
-                reference,
-                bookingId: current.bookingId,
-                remainingMinor: result.remainingMinor,
-                fullyPaid: result.fullyPaid,
-              });
+              console.info("Customer Paystack reconciliation checkpoint");
 
               return result;
             });
 
-            console.info("Customer Paystack settlement completed", {
-              reference,
-              settlement,
-            });
+            console.info("Customer Paystack reconciliation checkpoint");
 
             if (settlement) {
               const baseUrl = process.env.BETTER_AUTH_URL || process.env.URL || "";
@@ -231,17 +183,7 @@ export async function GET(request: Request) {
               }
             }
           } else {
-            console.warn("Customer Paystack verification did not settle transaction", {
-              reference,
-              gatewayStatus: gateway.status,
-              successful,
-              amountMatches,
-              currencyMatches,
-              gatewayAmountMinor,
-              expectedProviderAmount,
-              gatewayCurrency,
-              expectedProviderCurrency,
-            });
+            console.warn("Customer Paystack reconciliation checkpoint");
           }
         } else if (["failed", "abandoned", "reversed"].includes(String(verifyData?.data?.status))) {
             const failed = await prisma.payment.updateMany({
@@ -272,12 +214,14 @@ export async function GET(request: Request) {
         balanceMinor: payment.booking.balanceMinor,
         status: payment.booking.status,
       },
+    }, {
+      headers: {
+        "Cache-Control": "private, no-store, max-age=0",
+        Vary: "Cookie",
+      },
     });
   } catch (error) {
-    console.error("Customer Paystack reconciliation error", {
-      reference,
-      error: error instanceof Error ? { name: error.name, message: error.message, stack: error.stack } : String(error),
-    });
+    console.error("Customer Paystack reconciliation failed", { errorName: error instanceof Error ? error.name : "UnknownError" });
     const message = error instanceof Error ? error.message : "";
     if (
       message === "BOOKING_NOT_FOUND" ||
@@ -291,7 +235,7 @@ export async function GET(request: Request) {
     ) {
       return NextResponse.json({ error: "Payment could not be reconciled safely." }, { status: 409 });
     }
-    console.error("Customer payment status error", error);
+    console.error("Customer payment status request failed");
     return NextResponse.json({ error: "Unable to load payment status." }, { status: 500 });
   }
 }
