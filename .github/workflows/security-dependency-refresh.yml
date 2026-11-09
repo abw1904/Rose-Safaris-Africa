@@ -1,0 +1,83 @@
+name: Security dependency refresh
+
+on:
+  push:
+    branches:
+      - security/dependency-remediation
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh-lockfile:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout remediation branch
+        uses: actions/checkout@v5
+        with:
+          ref: security/dependency-remediation
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Regenerate lockfile from patched dependency constraints
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install exact locked dependency tree
+        run: npm ci
+
+      - name: Record dependency audit
+        shell: bash
+        run: |
+          npm audit --json > /tmp/npm-audit.json || true
+          node -e '
+            const fs = require("fs");
+            const audit = JSON.parse(fs.readFileSync("/tmp/npm-audit.json", "utf8"));
+            const counts = audit.metadata?.vulnerabilities ?? {};
+            const summary = [
+              "## Dependency audit after remediation refresh",
+              "",
+              "| Severity | Remaining |",
+              "|---|---:|",
+              ...["critical","high","moderate","low","info"].map(k => `| ${k} | ${counts[k] ?? 0} |`),
+              "",
+              "Full audit is available in the workflow log."
+            ].join("\n");
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
+          '
+
+      - name: Commit regenerated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(security): regenerate lockfile with patched dependencies"
+          fi
+          git push origin HEAD:security/dependency-remediation
+
+      - name: Open remediation pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr create \
+            --repo "${{ github.repository }}" \
+            --base main \
+            --head security/dependency-remediation \
+            --title "fix(security): remediate vulnerable dependencies" \
+            --body-file - <<'EOF'
+          ## Security remediation
+
+          - Upgrade Next.js to the patched 15.5 maintenance release.
+          - Upgrade Better Auth and its Prisma adapter to the patched 1.7.7 release.
+          - Apply patched transitive dependency overrides for Sharp, PostCSS, source-map-js, deepmerge-ts and Zod.
+          - Regenerate package-lock.json from the declared dependency constraints.
+
+          The existing CI workflow will validate Prisma migrations, typechecking, unit tests and the production build on this pull request. Review the workflow's npm audit summary before merging.
+          EOF
