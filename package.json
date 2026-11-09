@@ -17,8 +17,8 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "@prisma/client": "^6.16.0",
-    "better-auth": "1.7.7",
-    "@better-auth/prisma-adapter": "1.7.7"
+    "better-auth": "1.7.18",
+    "@better-auth/prisma-adapter": "1.7.18"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
@@ -27,7 +27,7 @@
     "typescript": "^5.7.0",
     "prisma": "^6.16.0",
     "tsx": "^4.19.0",
-    "@netlify/plugin-nextjs": "5.16.0"
+    "@netlify/plugin-nextjs": "5.16.6"
   },
   "engines": {
     "node": "22.x"
