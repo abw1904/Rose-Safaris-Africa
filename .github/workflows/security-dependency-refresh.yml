@@ -81,7 +81,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh pr create             --repo "${{ github.repository }}"             --base main             --head security/dependency-remediation             --title "fix(security): remediate vulnerable dependencies"             --body-file - <<'EOF'
+          EXISTING_PR="$(gh pr list --repo "${{ github.repository }}" --base main --head security/dependency-remediation --json number --jq '.[0].number')"
+          if [ -n "$EXISTING_PR" ]; then
+            echo "Remediation PR #$EXISTING_PR already exists; leaving it open for review."
+            exit 0
+          fi
+          gh pr create \
+            --repo "${{ github.repository }}" \
+            --base main \
+            --head security/dependency-remediation \
+            --title "fix(security): remediate vulnerable dependencies" \
+            --body-file - <<'EOF'
           ## Security remediation
 
           - Upgrade Next.js to the patched 15.5 maintenance release.
