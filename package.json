@@ -34,7 +34,7 @@
   },
   "overrides": {
     "sharp": "0.35.5",
-    "postcss": "8.5.18",
+    "postcss": "8.5.32",
     "source-map-js": "1.2.2",
     "deepmerge-ts": "8.0.0",
     "zod": "4.6.6"
