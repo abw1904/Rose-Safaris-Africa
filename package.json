@@ -13,12 +13,12 @@
     "admin:promote": "tsx scripts/promote-admin.ts"
   },
   "dependencies": {
-    "next": "^15.5.25",
+    "next": "15.5.29",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "@prisma/client": "^6.16.0",
-    "better-auth": "^1.7.5",
-    "@better-auth/prisma-adapter": "^1.7.5"
+    "better-auth": "1.7.7",
+    "@better-auth/prisma-adapter": "1.7.7"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",
@@ -31,5 +31,12 @@
   },
   "engines": {
     "node": "22.x"
+  },
+  "overrides": {
+    "sharp": "0.35.5",
+    "postcss": "8.5.18",
+    "source-map-js": "1.2.2",
+    "deepmerge-ts": "8.0.0",
+    "zod": "4.6.6"
   }
 }
