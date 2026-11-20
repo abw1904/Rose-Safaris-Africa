@@ -52,6 +52,10 @@ export async function PATCH(request: Request) {
   if (auth.response) return auth.response;
   try {
     const body = await request.json();
+    if (typeof body.allActive === "boolean" && Object.keys(body).length === 1) {
+      const result = await prisma.curatedJourney.updateMany({ data: { active: body.allActive } });
+      return NextResponse.json({ updated: result.count, active: body.allActive });
+    }
     if (typeof body.packageCode !== "string") return NextResponse.json({ error: "Journey identifier is required." }, { status: 400 });
     if (typeof body.active === "boolean" && Object.keys(body).length === 2) {
       const journey = await prisma.curatedJourney.update({ where: { packageCode: body.packageCode }, data: { active: body.active } });
