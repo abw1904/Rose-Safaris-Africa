@@ -23,10 +23,14 @@ export default function Journey() {
   const [selectedPackage, setSelectedPackage] = useState<string | null>(null);
   const [selectedDeparture, setSelectedDeparture] = useState("");
   const [journeys, setJourneys] = useState<{packageCode:string;title:string;priceMinor:number;category:string;summary:string;route:string;inclusions:string[];exclusions:string[]}[]>([]);
+  const [configuredJourneyCount, setConfiguredJourneyCount] = useState(0);
   const [fixedDepartures, setFixedDepartures] = useState<{packageCode:string;start:string;end:string;label:string}[]>([]);
 
   useEffect(() => {
-    fetch("/api/curated-journeys").then((r) => r.json()).then((d) => setJourneys(d.journeys ?? [])).catch(() => {});
+    fetch("/api/curated-journeys").then((r) => r.json()).then((d) => {
+      setJourneys(d.journeys ?? []);
+      setConfiguredJourneyCount(Number(d.configuredCount ?? 0));
+    }).catch(() => {});
     fetch("/api/curated-departures")
       .then((r) => r.json())
       .then((d) => {
@@ -117,7 +121,7 @@ export default function Journey() {
     <main className="journey-page">
       <SiteNav variant="back" backHref="/" backLabel="← Back" />
 
-      {journeys.length > 0 && <section className="journey-curated">
+      {journeys.length > 0 ? <section className="journey-curated">
         <div className="journey-curated-intro">
           <p className="eyebrow dark">CURATED ROSE JOURNEYS</p>
           <h2>Your journey, <em>your way.</em></h2>
@@ -165,8 +169,15 @@ export default function Journey() {
           <div><span className="eyebrow dark">YOUR JOURNEY</span><strong>{selectedJourney ? "Curated journey selected" : "Design something entirely your own"}</strong><small>{selectedJourney ? "Your selected offer and departure will be included with your enquiry." : "The standard journey planner is always available below."}</small></div>
           <button type="button" className="button button-outline-dark" onClick={() => { setSelectedPackage(null); setSelectedDeparture(""); }}>Design your own journey ↓</button>
         </div>
-      </section>}
-      <section className="journey-wrap">
+      </section> : configuredJourneyCount > 0 ? <section className="journey-curated journey-curated-empty" aria-live="polite">
+        <div className="journey-empty-editorial">
+          <p className="eyebrow dark">ROSE SAFARIS AFRICA</p>
+          <h2>No curated safaris<br /><em>at the moment.</em></h2>
+          <p>Every journey can still be designed around you. Tell us what you have in mind and we will create a private itinerary.</p>
+          <a className="button button-dark" href="#journey-form">Design Your Journey</a>
+        </div>
+      </section> : null}
+      <section className="journey-wrap" id="journey-form">
         <div className="journey-intro">
           <p className="eyebrow dark">DESIGN YOUR JOURNEY</p>
           <h1>Tell us how you<br /><em>want to experience Kenya.</em></h1>
