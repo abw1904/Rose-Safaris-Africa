@@ -20,12 +20,13 @@ export default function Journey() {
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
   const [otherDestination, setOtherDestination] = useState("");
-  const [selectedPackage, setSelectedPackage] = useState<"CLASSIC_3000" | "SKY_5500" | null>(null);
-  const [selectedDeparture, setSelectedDeparture] = useState("2026-12-21|2026-12-27");
-
-  const [fixedDepartures, setFixedDepartures] = useState<{packageCode:"CLASSIC_3000" | "SKY_5500";start:string;end:string;label:string}[]>([]);
+  const [selectedPackage, setSelectedPackage] = useState<string | null>(null);
+  const [selectedDeparture, setSelectedDeparture] = useState("");
+  const [journeys, setJourneys] = useState<{packageCode:string;title:string;priceMinor:number;category:string;summary:string;route:string;inclusions:string[];exclusions:string[]}[]>([]);
+  const [fixedDepartures, setFixedDepartures] = useState<{packageCode:string;start:string;end:string;label:string}[]>([]);
 
   useEffect(() => {
+    fetch("/api/curated-journeys").then((r) => r.json()).then((d) => setJourneys(d.journeys ?? [])).catch(() => {});
     fetch("/api/curated-departures")
       .then((r) => r.json())
       .then((d) => {
@@ -38,7 +39,7 @@ export default function Journey() {
             year: "numeric",
           });
           return {
-            packageCode: x.packageCode as "CLASSIC_3000" | "SKY_5500",
+            packageCode: x.packageCode,
             start,
             end,
             label: `${formatter.format(new Date(x.startDate))} – ${formatter.format(new Date(x.endDate))}`,
@@ -51,6 +52,7 @@ export default function Journey() {
   }, []);
 
   const packageDepartures = selectedPackage ? fixedDepartures.filter((d) => d.packageCode === selectedPackage) : [];
+  const selectedJourney = journeys.find((journey) => journey.packageCode === selectedPackage);
   useEffect(() => {
     if (selectedPackage && packageDepartures.length && !packageDepartures.some((d) => d.start + "|" + d.end === selectedDeparture)) {
       setSelectedDeparture(packageDepartures[0].start + "|" + packageDepartures[0].end);
@@ -86,8 +88,8 @@ export default function Journey() {
           notes: data.get("notes"),
           journeyType: selectedPackage ? "CURATED_PACKAGE" : "CUSTOM",
           packageCode: selectedPackage,
-          packageName: selectedPackage === "CLASSIC_3000" ? "Classic Kenya Safari" : selectedPackage === "SKY_5500" ? "Rose Sky Safari" : null,
-          packagePriceMinor: selectedPackage === "CLASSIC_3000" ? 300000 : selectedPackage === "SKY_5500" ? 550000 : null,
+          packageName: selectedJourney?.title ?? null,
+          packagePriceMinor: selectedJourney?.priceMinor ?? null,
         }),
       });
 
@@ -115,123 +117,55 @@ export default function Journey() {
     <main className="journey-page">
       <SiteNav variant="back" backHref="/" backLabel="← Back" />
 
-      <section className="journey-curated">
+      {journeys.length > 0 && <section className="journey-curated">
         <div className="journey-curated-intro">
-          <p className="eyebrow dark">CURATED ROSE JOURNEYS · 2026 / 2027</p>
+          <p className="eyebrow dark">CURATED ROSE JOURNEYS</p>
           <h2>Your journey, <em>your way.</em></h2>
-          <p>Choose a Rose-curated fixed departure, or continue below to design something entirely your own.</p>
+          <p>Choose one of our curated journeys, or continue below to design something entirely your own.</p>
         </div>
         <div className="journey-propositions">
-          <article className={selectedPackage === "CLASSIC_3000" ? "journey-proposition selected" : "journey-proposition"}>
-            <div className="journey-proposition-top"><span>01 · OVERLAND</span><strong>$3,000 <small>PP</small></strong></div>
-            <h3>Classic Kenya Safari</h3>
-            <p>Seven days across Kenya's defining landscapes, primarily overland.</p>
-            <div className="journey-proposition-route">Maasai Mara <i>→</i> Lake Nakuru <i>→</i> Lake Naivasha <i>→</i> Amboseli</div>
-            <section className="journey-inclusions" aria-label="Classic Kenya Safari price inclusions">
-              <div className="journey-inclusions-heading">
-                <span className="eyebrow dark">ONE CLEAR PRICE</span>
-                <strong>All-inclusive safari</strong>
-                <p>Accommodation, meals, road travel and the planned safari experiences are included in your $3,000 per-person price.</p>
-              </div>
-              <details>
-                <summary>View inclusions &amp; exclusions</summary>
-                <div className="journey-inclusions-content">
-                  <div>
-                    <h4>Included in your safari</h4>
-                    <ul>
-                      <li>Accommodation for the 7-day, 6-night itinerary</li>
-                      <li>Meals throughout the itinerary</li>
-                      <li>Road transport between destinations and scheduled transfers</li>
-                      <li>Guided game drives and safari activities in the itinerary</li>
-                      <li>Applicable national park and conservancy fees</li>
-                      <li>Local trip coordination by Rose Safaris Africa</li>
-                    </ul>
-                  </div>
-                  <div>
-                    <h4>Not included</h4>
-                    <ul>
-                      <li>International flights to and from Kenya</li>
-                      <li>Kenya visa or other entry requirements</li>
-                      <li>Travel insurance</li>
-                      <li>Gratuities and personal purchases</li>
-                      <li>Optional activities not listed in the itinerary</li>
-                    </ul>
-                  </div>
+          {journeys.map((journey, index) => {
+            const departures = fixedDepartures.filter((departure) => departure.packageCode === journey.packageCode);
+            const isSelected = selectedPackage === journey.packageCode;
+            return <article className={isSelected ? "journey-proposition selected" : "journey-proposition"} key={journey.packageCode}>
+              <div className="journey-proposition-top"><span>{journey.category}</span><strong>${(journey.priceMinor / 100).toLocaleString("en-US")} <small>PP</small></strong></div>
+              <h3>{journey.title}</h3>
+              <p>{journey.summary}</p>
+              <div className="journey-proposition-route">{journey.route}</div>
+              {(journey.inclusions.length > 0 || journey.exclusions.length > 0) && <section className="journey-inclusions" aria-label={journey.title + " price inclusions"}>
+                <div className="journey-inclusions-heading">
+                  <span className="eyebrow dark">ONE CLEAR PRICE</span>
+                  <strong>Journey details</strong>
+                  <p>Review what is included in this per-person journey price before making an enquiry.</p>
                 </div>
-              </details>
-            </section>
-            <div className="journey-proposition-departure">
-              <span className="eyebrow dark">SELECT DEPARTURE DATE</span>
-              {selectedPackage === "CLASSIC_3000" && packageDepartures.length > 1 && (
-                <select aria-label="Choose Classic Kenya Safari departure" value={selectedDeparture} onChange={(e) => setSelectedDeparture(e.target.value)}>
-                  {packageDepartures.map((d) => <option key={d.start + "|" + d.end} value={d.start + "|" + d.end}>{d.label}</option>)}
-                </select>
-              )}
-            </div>
-            <button type="button" className="button button-dark" onClick={() => setSelectedPackage((current) => current === "CLASSIC_3000" ? null : "CLASSIC_3000")}>{selectedPackage === "CLASSIC_3000" ? "Selected · Click to remove" : "Choose this journey"}</button>
-          </article>
-          <article className={selectedPackage === "SKY_5500" ? "journey-proposition selected" : "journey-proposition"}>
-            <div className="journey-proposition-top"><span>02 · AVIATION-LED</span><strong>$5,500 <small>PP</small></strong></div>
-            <h3>Rose Sky Safari</h3>
-            <p>A seven-day premium journey combining safari by road with carefully chosen bush aviation.</p>
-            <div className="journey-proposition-route">Maasai Mara <i>→</i> Amboseli <i>→</i> Lake Nakuru</div>
-            <section className="journey-inclusions" aria-label="Rose Sky Safari price inclusions">
-              <div className="journey-inclusions-heading">
-                <span className="eyebrow dark">ONE CLEAR PRICE</span>
-                <strong>All-inclusive, including safari flights</strong>
-                <p>Your $5,500 per-person price includes the specified bush and charter flights as well as the planned safari experience.</p>
+                <details>
+                  <summary>View inclusions &amp; exclusions</summary>
+                  <div className="journey-inclusions-content">
+                    {journey.inclusions.length > 0 && <div><h4>Included in your journey</h4><ul>{journey.inclusions.map((item) => <li key={item}>{item}</li>)}</ul></div>}
+                    {journey.exclusions.length > 0 && <div><h4>Not included</h4><ul>{journey.exclusions.map((item) => <li key={item}>{item}</li>)}</ul></div>}
+                  </div>
+                </details>
+              </section>}
+              <div className="journey-proposition-departure">
+                <span className="eyebrow dark">DEPARTURE DATES</span>
+                {departures.length === 0 ? <p className="fine">No fixed departures are currently published. Please design a journey below.</p> : <strong>{isSelected ? "Select your preferred departure" : departures.length + " scheduled departure" + (departures.length === 1 ? "" : "s")}</strong>}
+                {isSelected && departures.length > 1 && <select aria-label={"Choose " + journey.title + " departure"} value={selectedDeparture} onChange={(e) => setSelectedDeparture(e.target.value)}>
+                  {departures.map((departure) => <option key={departure.start + "|" + departure.end} value={departure.start + "|" + departure.end}>{departure.label}</option>)}
+                </select>}
+                {isSelected && departures.length === 1 && <p>{departures[0].label}</p>}
               </div>
-              <details>
-                <summary>View inclusions &amp; exclusions</summary>
-                <div className="journey-inclusions-content">
-                  <div>
-                    <h4>Included in your safari</h4>
-                    <ul>
-                      <li>Accommodation for the 7-day, 6-night itinerary</li>
-                      <li>Meals throughout the itinerary</li>
-                      <li>Bush flight from the Maasai Mara to Amboseli</li>
-                      <li>Charter flight from Amboseli to Lake Nakuru</li>
-                      <li>Charter flight from Lake Nakuru to Nairobi</li>
-                      <li>Ground transfers and scheduled safari transport</li>
-                      <li>Guided game drives and safari activities in the itinerary</li>
-                      <li>Applicable national park and conservancy fees</li>
-                      <li>Local trip coordination by Rose Safaris Africa</li>
-                    </ul>
-                  </div>
-                  <div>
-                    <h4>Not included</h4>
-                    <ul>
-                      <li>International flights to and from Kenya</li>
-                      <li>Kenya visa or other entry requirements</li>
-                      <li>Travel insurance</li>
-                      <li>Gratuities and personal purchases</li>
-                      <li>Optional activities not listed in the itinerary</li>
-                    </ul>
-                  </div>
-                </div>
-              </details>
-            </section>
-            <div className="journey-proposition-departure">
-              <span className="eyebrow dark">SELECT DEPARTURE DATE</span>
-              {selectedPackage === "SKY_5500" && packageDepartures.length > 1 && (
-                <select aria-label="Choose Rose Sky Safari departure" value={selectedDeparture} onChange={(e) => setSelectedDeparture(e.target.value)}>
-                  {packageDepartures.map((d) => <option key={d.start + "|" + d.end} value={d.start + "|" + d.end}>{d.label}</option>)}
-                </select>
-              )}
-            </div>
-            <button type="button" className="button button-dark" onClick={() => setSelectedPackage((current) => current === "SKY_5500" ? null : "SKY_5500")}>{selectedPackage === "SKY_5500" ? "Selected · Click to remove" : "Choose this journey"}</button>
-          </article>
+              <button type="button" className="button button-dark" disabled={departures.length === 0} onClick={() => {
+                if (isSelected) { setSelectedPackage(null); setSelectedDeparture(""); }
+                else { setSelectedPackage(journey.packageCode); setSelectedDeparture(departures[0].start + "|" + departures[0].end); }
+              }}>{isSelected ? "Selected · Click to remove" : "Choose this journey"}</button>
+            </article>;
+          })}
         </div>
         <div className="journey-departure-picker">
-          <div>
-            <span className="eyebrow dark">FIXED DEPARTURE</span>
-            <strong>{selectedPackage ? "Departure selected above" : "Choose a curated journey above"}</strong>
-            <small>{selectedPackage ? "7 days · 6 nights · Subject to final confirmation by our team" : "Choose a journey above to select your departure date."}</small>
-          </div>
-          <button type="button" className="button button-outline-dark" onClick={() => setSelectedPackage(null)}>Design something entirely your own ↓</button>
+          <div><span className="eyebrow dark">YOUR JOURNEY</span><strong>{selectedJourney ? "Curated journey selected" : "Design something entirely your own"}</strong><small>{selectedJourney ? "Your selected offer and departure will be included with your enquiry." : "The standard journey planner is always available below."}</small></div>
+          <button type="button" className="button button-outline-dark" onClick={() => { setSelectedPackage(null); setSelectedDeparture(""); }}>Design your own journey ↓</button>
         </div>
-      </section>
-
+      </section>}
       <section className="journey-wrap">
         <div className="journey-intro">
           <p className="eyebrow dark">DESIGN YOUR JOURNEY</p>
@@ -251,7 +185,7 @@ export default function Journey() {
           {selectedPackage ? (
             <div className="form-section journey-selected-package">
               <label>Selected Rose journey</label>
-              <div className="journey-selection-line"><strong>{selectedPackage === "CLASSIC_3000" ? "Classic Kenya Safari" : "Rose Sky Safari"}</strong><span>{selectedPackage === "CLASSIC_3000" ? "$3,000" : "$5,500"} pp</span></div>
+              <div className="journey-selection-line"><strong>{selectedJourney?.title}</strong><span>{selectedJourney ? "$" + (selectedJourney.priceMinor / 100).toLocaleString("en-US") : ""} pp</span></div>
               <input type="hidden" name="startDate" value={selectedDeparture.split("|")[0]} />
               <input type="hidden" name="endDate" value={selectedDeparture.split("|")[1]} />
             </div>
