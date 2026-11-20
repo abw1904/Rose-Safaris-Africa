@@ -11,12 +11,11 @@ const siteUrl=(process.env.BETTER_AUTH_URL||process.env.URL||"https://rosesafari
 export const metadata:Metadata={title:"Luxury Maasai Mara Safaris | Private Safari Journeys",description:"Explore a privately planned Maasai Mara journey with carefully considered safari stays, private transport and time shaped around your interests.",alternates:{canonical:"/destinations/maasai-mara"}};
 
 const stays=[
-  ["/images/accommodation/maasai-mara/property-1.jpg","PROPERTY 01"],
-  ["/images/accommodation/maasai-mara/Property-2.webp","PROPERTY 02"],
-  ["/images/accommodation/maasai-mara/Property-3.webp","PROPERTY 03"],
-  ["/images/accommodation/maasai-mara/Property-4.webp","PROPERTY 04"],
-  ["/images/accommodation/maasai-mara/Property-5.webp","PROPERTY 05"],
-  ["/images/accommodation/maasai-mara/Property-6.webp","PROPERTY 06"],
+  {src:"/images/accommodation/maasai-mara/Angama Mara.jpg",name:"Angama Mara"},
+  {src:"/images/accommodation/maasai-mara/Property-3.webp",name:"Rekero Mara Camp"},
+  {src:"/images/accommodation/maasai-mara/Property-4.webp",name:"Ol Seki Hemingways Mara Camp"},
+  {src:"/images/accommodation/maasai-mara/Property-5.webp",name:"Ilkeliani Mara Camp"},
+  {src:"/images/accommodation/maasai-mara/Property-6.webp",name:"Ishara Mara Camp"},
 ];
 
 export default function MaasaiMaraPage(){
@@ -49,9 +48,9 @@ export default function MaasaiMaraPage(){
       <div className="section-head"><div><p className="eyebrow dark">THE STAY MATTERS</p><h2>Come for the wildlife.<br/><em>Stay beautifully.</em></h2></div></div>
       <div className="lead"><p>A well-planned Mara journey is about more than getting to the reserve. We consider the character of your accommodation alongside your safari days, preferred pace and overall style of travel.</p><p>Depending on your brief and availability, your journey can be shaped around intimate tented camps, refined safari lodges or other distinctive stays that make time in the Mara feel as considered as the days spent in the field.</p></div>
       <div className="accommodation-gallery">
-        {stays.map(([src,label],i)=><figure className={i===0?"accommodation-gallery-item accommodation-gallery-item-large":"accommodation-gallery-item"} key={src}>
-          <div className="accommodation-gallery-image"><Image src={src} alt="Selected Maasai Mara accommodation" fill sizes={i===0?"(max-width: 800px) 100vw, 58vw":"(max-width: 800px) 50vw, 28vw"} className="editorial-image"/></div>
-          <figcaption><span>{label}</span><span>CURATED STAY</span></figcaption>
+        {stays.map((stay,i)=><figure className={i===0?"accommodation-gallery-item accommodation-gallery-item-large":"accommodation-gallery-item"} key={stay.name}>
+          <div className="accommodation-gallery-image"><Image src={stay.src} alt={stay.name} fill sizes={i===0?"(max-width: 800px) 100vw, 58vw":"(max-width: 800px) 50vw, 28vw"} className="editorial-image"/></div>
+          <figcaption><span>{stay.name}</span><span>MAASAI MARA</span></figcaption>
         </figure>)}
       </div>
       <div className="accommodation-note">
