@@ -124,7 +124,7 @@ export default function Journey() {
           <p>Choose one of our curated journeys, or continue below to design something entirely your own.</p>
         </div>
         <div className="journey-propositions">
-          {journeys.map((journey, index) => {
+          {journeys.map((journey) => {
             const departures = fixedDepartures.filter((departure) => departure.packageCode === journey.packageCode);
             const isSelected = selectedPackage === journey.packageCode;
             return <article className={isSelected ? "journey-proposition selected" : "journey-proposition"} key={journey.packageCode}>
