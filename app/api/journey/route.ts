@@ -47,9 +47,9 @@ export async function POST(request: Request) {
     const endDate = parseDate(body.endDate ?? body.departure);
     const travelStyle = parseEnum(body.travelStyle ?? body.style);
     const journeyType = body.journeyType === "CURATED_PACKAGE" ? "CURATED_PACKAGE" : "CUSTOM";
-    const packageCode = typeof body.packageCode === "string" && ["CLASSIC_3000", "SKY_5500"].includes(body.packageCode) ? body.packageCode : undefined;
-    const packageName = packageCode === "CLASSIC_3000" ? "Classic Kenya Safari" : packageCode === "SKY_5500" ? "Rose Sky Safari" : undefined;
-    const packagePriceMinor = packageCode === "CLASSIC_3000" ? 300000 : packageCode === "SKY_5500" ? 550000 : undefined;
+    const packageCode = journeyType === "CURATED_PACKAGE" && typeof body.packageCode === "string" ? body.packageCode : undefined;
+    let packageName: string | undefined;
+    let packagePriceMinor: number | undefined;
 
     if (!name || !/^\S+@\S+\.\S+$/.test(email)) {
       return NextResponse.json({ error: "A valid name and email are required." }, { status: 400 });
@@ -73,6 +73,22 @@ export async function POST(request: Request) {
 
     if ((body.travelStyle ?? body.style) !== undefined && !travelStyle) {
       return NextResponse.json({ error: "Invalid travel style." }, { status: 400 });
+    }
+
+    if (journeyType === "CURATED_PACKAGE") {
+      if (!packageCode || !startDate || !endDate) {
+        return NextResponse.json({ error: "Choose an available curated journey and departure date." }, { status: 400 });
+      }
+      const curatedJourney = await prisma.curatedJourney.findFirst({ where: { packageCode, active: true } });
+      if (!curatedJourney) {
+        return NextResponse.json({ error: "This curated journey is no longer available. Please refresh the page and try again." }, { status: 400 });
+      }
+      const departure = await prisma.curatedDeparture.findFirst({ where: { packageCode, active: true, startDate, endDate } });
+      if (!departure) {
+        return NextResponse.json({ error: "That departure is no longer available. Please refresh the page and choose another date." }, { status: 400 });
+      }
+      packageName = curatedJourney.title;
+      packagePriceMinor = curatedJourney.priceMinor;
     }
 
     let customer = session?.user?.id

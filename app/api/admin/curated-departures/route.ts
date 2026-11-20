@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-admin";
 
-const PACKAGES = new Set(["CLASSIC_3000", "SKY_5500"]);
-
 export async function GET() {
   const auth = await requireAdmin();
   if (auth.response) return auth.response;
@@ -19,7 +17,8 @@ export async function POST(request: Request) {
     const packageCode = typeof body.packageCode === "string" ? body.packageCode : "";
     const startDate = new Date(body.startDate);
     const endDate = new Date(body.endDate);
-    if (!PACKAGES.has(packageCode)) return NextResponse.json({ error: "Select a valid curated package." }, { status: 400 });
+    const packageExists = await prisma.curatedJourney.findFirst({ where: { packageCode }, select: { packageCode: true } });
+    if (!packageExists) return NextResponse.json({ error: "Select an active curated journey." }, { status: 400 });
     if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate <= startDate) return NextResponse.json({ error: "Enter valid departure dates." }, { status: 400 });
     const departure = await prisma.curatedDeparture.create({ data: { packageCode, startDate, endDate } });
     return NextResponse.json({ departure }, { status: 201 });

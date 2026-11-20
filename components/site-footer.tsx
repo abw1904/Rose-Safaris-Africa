@@ -6,7 +6,7 @@ const exploreLinks=[
   ["/experiences","Experiences"],
   ["/travel-guides","Travel Guides"],
   ["/about","About Rose Safaris"],
-  ["/contact","Contact"],
+  ["/contact","Contact Us"],
 ] as const;
 const policyLinks=[
   ["/terms","Terms & Conditions"],["/cancellation-policy","Cancellation & Refund"],["/payment-policy","Booking & Payment"],["/pricing-policy","Pricing & Quote Validity"],["/travel-information","Travel Information"],["/complaints","Complaints & Resolution"],["/privacy","Privacy & Data Protection"],["/cookies","Cookie Policy"],
