@@ -17,7 +17,7 @@ export async function POST(request: Request) {
     const packageCode = typeof body.packageCode === "string" ? body.packageCode : "";
     const startDate = new Date(body.startDate);
     const endDate = new Date(body.endDate);
-    const packageExists = await prisma.curatedJourney.findFirst({ where: { packageCode, active: true }, select: { packageCode: true } });
+    const packageExists = await prisma.curatedJourney.findFirst({ where: { packageCode }, select: { packageCode: true } });
     if (!packageExists) return NextResponse.json({ error: "Select an active curated journey." }, { status: 400 });
     if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate <= startDate) return NextResponse.json({ error: "Enter valid departure dates." }, { status: 400 });
     const departure = await prisma.curatedDeparture.create({ data: { packageCode, startDate, endDate } });
