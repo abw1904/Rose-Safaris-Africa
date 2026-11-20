@@ -25,7 +25,7 @@ export default function SiteNav({variant="full",backHref="/",backLabel="← Home
     </div>
     {accountReady&&!isAdmin&&variant==="full"?<Link className="nav-contact-link" href="/contact">Contact Us</Link>:null}
     {accountReady?<div className="mobile-navlinks">
-      {!isAdmin?<Link className="mobile-navlink mobile-contact" href="/contact">Contact</Link>:null}
+      {!isAdmin?<Link className="mobile-navlink mobile-contact" href="/contact">Contact Us</Link>:null}
       {isAdmin?<Link className="mobile-navlink" href="/admin" aria-current={pathname==="/admin"?"page":undefined}>Operations</Link>:<Link className="mobile-navlink" href="/account" aria-current={pathname==="/account"?"page":undefined}>{session?"My Journey":"Sign in"}</Link>}
       {session?<button type="button" className="mobile-navlink mobile-navbutton" onClick={async()=>{await authClient.signOut();window.location.href="/";}}>Sign out</button>:null}
     </div>:null}
