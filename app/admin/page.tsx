@@ -19,6 +19,17 @@ const modules = [
 const money = (minor: number, currency = "USD") =>
   new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(minor / 100);
 
+function kenyaGreeting(now = new Date()) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Nairobi",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).format(now));
+  if (hour < 12) return "Good morning.";
+  if (hour < 17) return "Good afternoon.";
+  return "Good evening.";
+}
+
 export default async function Admin() {
   const [
     enquiries,
@@ -94,10 +105,10 @@ export default async function Admin() {
     <section className="admin-hero admin-dashboard-hero">
       <div>
         <p className="eyebrow dark">ROSE SAFARIS AFRICA · OPERATIONS</p>
-        <h1>Good evening.<br/><em>Here is the operation.</em></h1>
+        <h1>{kenyaGreeting()}<br/><em>Here is the operation.</em></h1>
         <p>One view of the customer pipeline, confirmed travel and financial attention points.</p>
       </div>
-      <div className="admin-hero-meta"><span>LIVE OPERATIONS</span><strong>{new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</strong></div>
+      <div className="admin-hero-meta"><span>LIVE OPERATIONS</span><strong>{new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Nairobi", day: "2-digit", month: "short", year: "numeric" }).format(new Date())}</strong></div>
     </section>
 
     <section className="admin-kpi-grid" aria-label="Operations summary">
