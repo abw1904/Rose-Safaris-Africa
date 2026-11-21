@@ -121,6 +121,7 @@ model CuratedJourney {
   packageCode  String   @unique
   title        String
   priceMinor   Int
+  showPrice    Boolean  @default(true)
   category     String
   summary      String
   route        String
@@ -158,6 +159,7 @@ model JourneyEnquiry {
   packageCode   String?
   packageName   String?
   packagePriceMinor Int?
+  packagePriceShown Boolean?
   status        EnquiryStatus @default(NEW)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
