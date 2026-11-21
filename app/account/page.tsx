@@ -12,7 +12,7 @@ const interests=["Wildlife","Beaches","Culture","Food","Adventure","Photography"
 const destinations=["Nairobi","Maasai Mara","Amboseli","Samburu","Diani","Mombasa","Naivasha","Mount Kenya"];
 const destinationExtras=["Nightlife & Party","I’m not sure — help me choose","Other destination"];
 const money=(n:number,c:string)=>new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(n/100);
-const date=(v?:string)=>v?new Intl.DateTimeFormat("en-GB",{dateStyle:"medium"}).format(new Date(v)):"—";
+const date=(v?:string)=>v?new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"Africa/Nairobi"}).format(new Date(v)):"—";
 const statusTone=(status?:string)=>{
  const value=(status??"").toUpperCase();
  if(["CONFIRMED","COMPLETED","PAID","ACCEPTED","CONVERTED"].includes(value)) return "status-success";
