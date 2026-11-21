@@ -38,6 +38,7 @@ export default function Journey() {
           const start = x.startDate.slice(0, 10);
           const end = x.endDate.slice(0, 10);
           const formatter = new Intl.DateTimeFormat("en-US", {
+            timeZone: "Africa/Nairobi",
             month: "long",
             day: "numeric",
             year: "numeric",
