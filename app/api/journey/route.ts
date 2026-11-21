@@ -50,6 +50,7 @@ export async function POST(request: Request) {
     const packageCode = journeyType === "CURATED_PACKAGE" && typeof body.packageCode === "string" ? body.packageCode : undefined;
     let packageName: string | undefined;
     let packagePriceMinor: number | undefined;
+    let packagePriceShown: boolean | undefined;
 
     if (!name || !/^\S+@\S+\.\S+$/.test(email)) {
       return NextResponse.json({ error: "A valid name and email are required." }, { status: 400 });
@@ -89,6 +90,7 @@ export async function POST(request: Request) {
       }
       packageName = curatedJourney.title;
       packagePriceMinor = curatedJourney.priceMinor;
+      packagePriceShown = curatedJourney.showPrice;
     }
 
     let customer = session?.user?.id
@@ -160,6 +162,7 @@ export async function POST(request: Request) {
         packageCode,
         packageName,
         packagePriceMinor,
+        packagePriceShown,
       },
     });
 
