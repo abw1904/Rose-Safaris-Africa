@@ -32,7 +32,7 @@ type Payment = {
 };
 
 const money = (n:number,c:string) => new Intl.NumberFormat("en-US",{style:"currency",currency:c}).format(n/100);
-const date = (v?:string|null) => v ? new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short"}).format(new Date(v)) : "—";
+const date = (v?:string|null) => v ? new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"}).format(new Date(v)) : "—";
 
 export default function Payments(){
   const [payments,setPayments]=useState<Payment[]>([]);
