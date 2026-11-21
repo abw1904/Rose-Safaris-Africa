@@ -22,7 +22,7 @@ export default function Journey() {
   const [otherDestination, setOtherDestination] = useState("");
   const [selectedPackage, setSelectedPackage] = useState<string | null>(null);
   const [selectedDeparture, setSelectedDeparture] = useState("");
-  const [journeys, setJourneys] = useState<{packageCode:string;title:string;priceMinor:number;category:string;summary:string;route:string;inclusions:string[];exclusions:string[]}[]>([]);
+  const [journeys, setJourneys] = useState<{packageCode:string;title:string;priceMinor:number|null;showPrice:boolean;category:string;summary:string;route:string;inclusions:string[];exclusions:string[]}[]>([]);
   const [configuredJourneyCount, setConfiguredJourneyCount] = useState(0);
   const [fixedDepartures, setFixedDepartures] = useState<{packageCode:string;start:string;end:string;label:string}[]>([]);
 
@@ -132,15 +132,15 @@ export default function Journey() {
             const departures = fixedDepartures.filter((departure) => departure.packageCode === journey.packageCode);
             const isSelected = selectedPackage === journey.packageCode;
             return <article className={isSelected ? "journey-proposition selected" : "journey-proposition"} key={journey.packageCode}>
-              <div className="journey-proposition-top"><span>{journey.category}</span><strong>${(journey.priceMinor / 100).toLocaleString("en-US")} <small>PP</small></strong></div>
+              <div className="journey-proposition-top"><span>{journey.category}</span><strong>{journey.showPrice&&journey.priceMinor!==null?<>${(journey.priceMinor / 100).toLocaleString("en-US")} <small>PP</small></>:"Request a quotation"}</strong></div>
               <h3>{journey.title}</h3>
               <p>{journey.summary}</p>
               <div className="journey-proposition-route">{journey.route}</div>
               {(journey.inclusions.length > 0 || journey.exclusions.length > 0) && <section className="journey-inclusions" aria-label={journey.title + " price inclusions"}>
                 <div className="journey-inclusions-heading">
-                  <span className="eyebrow dark">ONE CLEAR PRICE</span>
+                  <span className="eyebrow dark">{journey.showPrice?"ONE CLEAR PRICE":"A PRIVATE JOURNEY"}</span>
                   <strong>Journey details</strong>
-                  <p>Review what is included in this per-person journey price before making an enquiry.</p>
+                  <p>{journey.showPrice?"Review what is included in this per-person journey price before making an enquiry.":"Explore the journey details, then request a personal quotation from our team."}</p>
                 </div>
                 <details>
                   <summary>View inclusions &amp; exclusions</summary>
@@ -196,7 +196,7 @@ export default function Journey() {
           {selectedPackage ? (
             <div className="form-section journey-selected-package">
               <label>Selected Rose journey</label>
-              <div className="journey-selection-line"><strong>{selectedJourney?.title}</strong><span>{selectedJourney ? "$" + (selectedJourney.priceMinor / 100).toLocaleString("en-US") : ""} pp</span></div>
+              <div className="journey-selection-line"><strong>{selectedJourney?.title}</strong><span>{selectedJourney?.showPrice&&selectedJourney.priceMinor!==null?"$"+(selectedJourney.priceMinor / 100).toLocaleString("en-US")+" pp":"Request a quotation"}</span></div>
               <input type="hidden" name="startDate" value={selectedDeparture.split("|")[0]} />
               <input type="hidden" name="endDate" value={selectedDeparture.split("|")[1]} />
             </div>
