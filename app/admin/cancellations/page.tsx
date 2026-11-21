@@ -269,7 +269,7 @@ export default function Cancellations() {
                     <strong>{item.booking.reference} · <span className={"status-pill status-" + statusTone(item.status)}>{statusLabel(item.status)}</span></strong>
                     <p>{item.booking.customer.name} · {item.booking.customer.email}</p>
                     <p>
-                      Requested {new Date(item.requestedAt).toLocaleString()} · Policy {item.policyVersion}
+                      Requested {new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"}).format(new Date(item.requestedAt))} · Policy {item.policyVersion}
                     </p>
                     {item.reason && <p>Reason: {item.reason}</p>}
                     {item.reviewNotes && <p>Notes: {item.reviewNotes}</p>}
@@ -334,7 +334,7 @@ export default function Cancellations() {
                                 </p>
                                 {allocation.processedAt && (
                                   <p>
-                                    Processed {new Date(allocation.processedAt).toLocaleString()}
+                                    Processed {new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"}).format(new Date(allocation.processedAt))}
                                   </p>
                                 )}
                                 {allocation.status === "NEEDS_ATTENTION" && (
@@ -357,7 +357,7 @@ export default function Cancellations() {
                       )}
 
                       {refund.processedAt && (
-                        <p>Processed {new Date(refund.processedAt).toLocaleString()}</p>
+                        <p>Processed {new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"}).format(new Date(refund.processedAt))}</p>
                       )}
 
                       {canReconcile && (

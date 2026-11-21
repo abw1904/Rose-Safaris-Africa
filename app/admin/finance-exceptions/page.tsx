@@ -20,7 +20,7 @@ type Exception = {
 };
 
 const date = (value: string) =>
-  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(value));
 
 export default function FinanceExceptionsPage() {
   const [exceptions, setExceptions] = useState<Exception[]>([]);

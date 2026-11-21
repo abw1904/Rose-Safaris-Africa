@@ -15,10 +15,11 @@ function parse(body: Record<string, unknown>) {
   const route = typeof body.route === "string" ? body.route.trim().slice(0, 300) : "";
   const price = Number(body.price);
   const priceMinor = Number.isFinite(price) && price > 0 && price <= 1000000 ? Math.round(price * 100) : 0;
+  const showPrice = typeof body.showPrice === "boolean" ? body.showPrice : true;
   const inclusions = cleanList(body.inclusions);
   const exclusions = cleanList(body.exclusions);
   if (!title || !category || !summary || !route || !priceMinor) return { error: "Complete the title, category, summary, route and a valid per-person price." as const };
-  return { data: { title, category, summary, route, priceMinor, inclusions, exclusions } };
+  return { data: { title, category, summary, route, priceMinor, showPrice, inclusions, exclusions } };
 }
 
 export async function GET() {

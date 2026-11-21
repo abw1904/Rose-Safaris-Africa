@@ -642,3 +642,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Curated journey public price visibility control */
+.curated-price-visibility{display:flex!important;align-items:center;gap:11px;width:fit-content;max-width:100%;margin:18px 0 8px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.curated-price-visibility input[type="checkbox"]{width:16px;height:16px;min-width:16px;margin:0;accent-color:var(--ink)}
+.curated-price-visibility+.admin-field-help{display:block;max-width:620px;margin:0 0 22px;color:var(--muted);font-size:11px;line-height:1.6}

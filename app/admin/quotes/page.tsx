@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import AdminListControls from "@/components/admin-list-controls";
 
-type Enquiry = { id: string; customer: { name: string }; destinations: string[]; guests?: number | null; packageName?: string | null; packagePriceMinor?: number | null; startDate?: string | null; endDate?: string | null };
+type Enquiry = { id: string; customer: { name: string }; destinations: string[]; guests?: number | null; packageName?: string | null; packagePriceMinor?: number | null; packagePriceShown?: boolean | null; startDate?: string | null; endDate?: string | null };
 type Quote = {
   id: string;
   totalMinor: number;
@@ -57,7 +57,8 @@ export default function Quotes() {
     if (requestedEnquiry) {
       const selected = loadedEnquiries.find((x: Enquiry) => x.id === requestedEnquiry) ?? null;
       setSelectedEnquiry(selected);
-      if (selected?.packagePriceMinor) setTotal(((selected.packagePriceMinor / 100) * (selected.guests ?? 1)).toFixed(2));
+      if (selected?.packagePriceMinor && selected.packagePriceShown !== false) setTotal(((selected.packagePriceMinor / 100) * (selected.guests ?? 1)).toFixed(2));
+      else setTotal("");
     }
     setQuotes(qj.quotes ?? []);
     setPagination(qj.pagination ?? pagination);
@@ -170,11 +171,12 @@ export default function Quotes() {
           <p className="admin-form-note">One active quote per enquiry. If a quote already exists, edit the existing quote below instead of creating another.</p>
           <label>
             Enquiry
-            <select value={enquiryId} onChange={(e) => { const id=e.target.value; setEnquiryId(id); const selected=enquiries.find(x=>x.id===id)??null; setSelectedEnquiry(selected); if(selected?.packagePriceMinor) setTotal(((selected.packagePriceMinor/100)*(selected.guests ?? 1)).toFixed(2)); }} required>
+            <select value={enquiryId} onChange={(e) => { const id=e.target.value; setEnquiryId(id); const selected=enquiries.find(x=>x.id===id)??null; setSelectedEnquiry(selected); if(selected?.packagePriceMinor && selected.packagePriceShown!==false) setTotal(((selected.packagePriceMinor/100)*(selected.guests ?? 1)).toFixed(2)); else setTotal(""); }} required>
               <option value="">Select enquiry</option>
               {enquiries.map((e) => <option key={e.id} value={e.id}>{e.customer.name} · {e.destinations.join(", ") || "Custom journey"}</option>)}
             </select>
           </label>
+          {selectedEnquiry?.packagePriceShown===false&&<p className="admin-form-note">This curated safari was submitted without a public price. Speak with the customer about their expectations and budget before setting the quotation. No internal package price has been pre-filled.</p>}
           <div className="form-row quote-price-fields">
             <label>
               Total price · USD
