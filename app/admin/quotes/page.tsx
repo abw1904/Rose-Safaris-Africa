@@ -58,7 +58,7 @@ export default function Quotes() {
       const selected = loadedEnquiries.find((x: Enquiry) => x.id === requestedEnquiry) ?? null;
       setSelectedEnquiry(selected);
       if (selected?.packagePriceMinor && selected.packagePriceShown !== false) setTotal(((selected.packagePriceMinor / 100) * (selected.guests ?? 1)).toFixed(2));
-      else if (selected?.packagePriceShown === false) setTotal("");
+      else setTotal("");
     }
     setQuotes(qj.quotes ?? []);
     setPagination(qj.pagination ?? pagination);
@@ -171,7 +171,7 @@ export default function Quotes() {
           <p className="admin-form-note">One active quote per enquiry. If a quote already exists, edit the existing quote below instead of creating another.</p>
           <label>
             Enquiry
-            <select value={enquiryId} onChange={(e) => { const id=e.target.value; setEnquiryId(id); const selected=enquiries.find(x=>x.id===id)??null; setSelectedEnquiry(selected); if(selected?.packagePriceMinor && selected.packagePriceShown!==false) setTotal(((selected.packagePriceMinor/100)*(selected.guests ?? 1)).toFixed(2)); else if(selected?.packagePriceShown===false) setTotal(""); }} required>
+            <select value={enquiryId} onChange={(e) => { const id=e.target.value; setEnquiryId(id); const selected=enquiries.find(x=>x.id===id)??null; setSelectedEnquiry(selected); if(selected?.packagePriceMinor && selected.packagePriceShown!==false) setTotal(((selected.packagePriceMinor/100)*(selected.guests ?? 1)).toFixed(2)); else setTotal(""); }} required>
               <option value="">Select enquiry</option>
               {enquiries.map((e) => <option key={e.id} value={e.id}>{e.customer.name} · {e.destinations.join(", ") || "Custom journey"}</option>)}
             </select>
