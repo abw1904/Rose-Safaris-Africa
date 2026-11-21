@@ -14,6 +14,7 @@ function workflow(e: Enquiry) {
   if (quote?.status === "ACCEPTED") return { label:"ACCEPTED", detail:"Ready to convert into a booking", href:"/admin/bookings?quote="+quote.id, action:"Create booking →", tone:"attention" };
   if (quote?.status === "SENT") return { label:"AWAITING CUSTOMER", detail:"Quote sent; waiting for customer response", href:"/admin/quotes", action:"View quote →", tone:"waiting" };
   if (quote?.status === "DRAFT") return { label:"QUOTE IN PROGRESS", detail:"Draft quote needs review before sending", href:"/admin/quotes?enquiry="+e.id, action:"Edit quote →", tone:"attention" };
+  if (e.packagePriceShown === false) return { label:"DISCUSSION REQUIRED", detail:"Speak with the customer about expectations and budget before preparing a quotation", href:"/admin/quotes?enquiry="+e.id, action:"Prepare quote after discussion →", tone:"attention" };
   return { label:e.status === "REVIEWING" ? "REVIEW" : "NEW", detail:"No active quote yet", href:"/admin/quotes?enquiry="+e.id, action:"Prepare quote →", tone:"attention" };
 }
 
