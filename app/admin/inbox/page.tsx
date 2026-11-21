@@ -10,6 +10,7 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
+    timeZone: "Africa/Nairobi",
   }).format(new Date(value));
 }
 
