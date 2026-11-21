@@ -15,7 +15,7 @@ type Event = {
   createdAt: string;
 };
 
-const date = (v: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(v));
+const date = (v: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" }).format(new Date(v));
 
 export default function AuditPage() {
   const [events, setEvents] = useState<Event[]>([]);
