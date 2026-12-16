@@ -93,6 +93,12 @@ enum OperationAssignmentStatus {
   CANCELLED
 }
 
+enum CuratedPriceDisplay {
+  FROM
+  FIXED
+  QUOTE
+}
+
 enum TravelStyle {
   LUXURY
   COMFORT
@@ -121,7 +127,7 @@ model CuratedJourney {
   packageCode  String   @unique
   title        String
   priceMinor   Int
-  showPrice    Boolean  @default(true)
+  priceDisplay CuratedPriceDisplay @default(FIXED)
   category     String
   summary      String
   route        String

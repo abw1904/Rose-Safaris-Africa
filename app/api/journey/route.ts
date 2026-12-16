@@ -51,6 +51,7 @@ export async function POST(request: Request) {
     let packageName: string | undefined;
     let packagePriceMinor: number | undefined;
     let packagePriceShown: boolean | undefined;
+    let packagePriceDisplay: string | undefined;
 
     if (!name || !/^\S+@\S+\.\S+$/.test(email)) {
       return NextResponse.json({ error: "A valid name and email are required." }, { status: 400 });
@@ -90,7 +91,8 @@ export async function POST(request: Request) {
       }
       packageName = curatedJourney.title;
       packagePriceMinor = curatedJourney.priceMinor;
-      packagePriceShown = curatedJourney.showPrice;
+      packagePriceShown = curatedJourney.priceDisplay !== "QUOTE";
+      packagePriceDisplay = curatedJourney.priceDisplay;
     }
 
     let customer = session?.user?.id
@@ -206,6 +208,7 @@ export async function POST(request: Request) {
           packageCode,
           packageName,
           packagePriceMinor,
+          packagePriceDisplay,
           adminUrl,
         },
         dedupeKey: `ENQUIRY_ADMIN_RECEIVED:${enquiry.id}`,
