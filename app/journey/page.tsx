@@ -284,7 +284,7 @@ export default function Journey() {
               <input name="email" type="email" autoComplete="email" required placeholder="Email address" />
             </div>
             <label htmlFor="journey-phone">Phone number (include your country code)</label>
-            <input id="journey-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue="+254" placeholder="+254 7XX XXX XXX" pattern="\+[1-9][0-9]{7,14}" title="Enter your full international number, beginning with + and your country code." required />
+            <input id="journey-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue="+254" placeholder="+2547XXXXXXXX" pattern="\+[1-9][0-9]{7,14}" title="Enter your full international number, beginning with + and your country code." required />
             <p className="fine">We use this number only to discuss your itinerary and booking request. Replace +254 with your own country code if needed.</p>
           </div>
 
