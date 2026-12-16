@@ -165,6 +165,7 @@ export async function POST(request: Request) {
         packageName,
         packagePriceMinor,
         packagePriceShown,
+        packagePriceDisplay,
       },
     });
 
