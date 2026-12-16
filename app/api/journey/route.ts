@@ -59,7 +59,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "A valid name and email are required." }, { status: 400 });
     }
 
-    if (!/^\\+[1-9]\\d{7,14}$/.test(phone)) {
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
       return NextResponse.json({ error: "Enter a valid phone number with its international country code, for example +254 7XX XXX XXX." }, { status: 400 });
     }
 
