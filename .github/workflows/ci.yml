@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     env:
       DATABASE_URL: "postgresql://ci:ci@localhost:5432/rose_safaris_ci?schema=public"
       DIRECT_URL: "postgresql://ci:ci@localhost:5432/rose_safaris_ci?schema=public"
