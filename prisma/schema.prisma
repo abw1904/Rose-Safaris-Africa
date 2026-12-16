@@ -154,7 +154,7 @@ model CuratedDeparture {
 model JourneyEnquiry {
   id            String        @id @default(cuid())
   customerId    String
-  phone         String
+  phone         String?
   startDate     DateTime?
   endDate       DateTime?
   guests        Int?

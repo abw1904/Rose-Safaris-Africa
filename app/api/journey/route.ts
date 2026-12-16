@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     const submittedName = typeof body.name === "string" ? body.name.trim().slice(0, 120) : "";
     const submittedEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const rawPhone = typeof body.phone === "string" ? body.phone.trim() : "";
-    const phone = rawPhone.replace(/[\\s().-]/g, "");
+    const phone = rawPhone.replace(/[\s().-]/g, "");
     const email = session?.user?.email?.trim().toLowerCase() || submittedEmail;
     const name = session?.user?.name?.trim().slice(0, 120) || submittedName;
 
