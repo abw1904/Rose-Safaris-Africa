@@ -1,0 +1,16 @@
+import SiteNav from "@/components/site-nav";
+import Link from "next/link";
+
+export default function Page() {
+  return <main><SiteNav variant="back" /><section className="legal-page"><p className="eyebrow dark">CUSTOMER INFORMATION</p><h1>Cancellation & Refund Policy</h1><p className="legal-lead">A clear framework for changing or cancelling a Rose Safaris Africa journey.</p><p className="fine">Effective version: 2026-09-23</p>
+  <h2>1. How to cancel</h2><p>Cancellation requests must be submitted in writing to <a href="mailto:bookings@rosesafarisafrica.com">bookings@rosesafarisafrica.com</a>. The effective cancellation date is the date Rose Safaris Africa receives the request. We will confirm receipt and the applicable cancellation position.</p>
+  <h2>2. Standard cancellation schedule</h2><div className="legal-table"><p><strong>61 or more days before departure:</strong> 30% cancellation charge.</p><p><strong>45–60 days:</strong> 50% cancellation charge.</p><p><strong>30–44 days:</strong> 75% cancellation charge.</p><p><strong>15–29 days:</strong> 90% cancellation charge.</p><p><strong>0–14 days:</strong> 100% cancellation charge.</p><p><strong>No-show or unused services:</strong> generally non-refundable.</p></div>
+  <h2>3. Supplier and non-recoverable charges</h2><p>The schedule above is the standard commercial framework. Where accommodation, transport, activities, park services, flights or other suppliers impose documented non-recoverable cancellation charges that exceed the applicable standard charge, those supplier charges may be deducted from amounts otherwise refundable to the customer. Any material deduction will be explained in the cancellation statement.</p>
+  <h2>4. Refund assessment and processing</h2><p>We aim to assess a cancellation and confirm the applicable refund within 5 business days after receiving the request and any information required to assess supplier charges. Approved refunds are processed within 14 business days after the refund amount has been confirmed. Bank and payment-provider crediting times are outside our control.</p>
+  <h2>5. Date changes</h2><p>Customers may request a change of travel dates. Changes are subject to availability, supplier terms and any applicable price differences or amendment charges. A date-change request is not automatically treated as a cancellation-free amendment.</p>
+  <h2>6. Cancellation by Rose Safaris Africa</h2><p>If Rose Safaris Africa cancels a confirmed journey for reasons within its control, we will discuss an alternative arrangement or refund amounts paid for services we are unable to provide, subject to applicable law and supplier recoveries. Where cancellation results from circumstances outside reasonable control, the force-majeure provisions in the Terms & Conditions apply.</p>
+  <h2>7. Travel insurance</h2><p>Customers should obtain comprehensive travel insurance covering cancellation, interruption, medical expenses, emergency evacuation and other relevant risks. Insurance may provide protection for circumstances where a booking refund is not available under these terms.</p>
+  <h2>8. Important qualification</h2><p>This policy applies subject to mandatory rights under applicable law. Nothing in it is intended to exclude a legal refund or remedy that cannot lawfully be excluded.</p>
+  
+</section></main>;
+}

@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  merge_group:
+    types: [checks_requested]
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    env:
+      DATABASE_URL: "postgresql://ci:ci@localhost:5432/rose_safaris_ci?schema=public"
+      DIRECT_URL: "postgresql://ci:ci@localhost:5432/rose_safaris_ci?schema=public"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: rose_safaris_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d rose_safaris_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Check dependency lockfile
+        run: test -f package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: |
+          set -o pipefail
+          npx prisma validate 2>&1 | tee /tmp/prisma-validate.log
+          cat /tmp/prisma-validate.log >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Apply migrations to clean PostgreSQL
+        run: npx prisma migrate deploy
+
+      - name: Verify migration state
+        run: npx prisma migrate status
+
+      - name: Typecheck
+        run: |
+          set -o pipefail
+          npm run lint 2>&1 | tee /tmp/typecheck.log
+          cat /tmp/typecheck.log >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build

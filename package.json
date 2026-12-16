@@ -1,0 +1,43 @@
+{
+  "name": "rose-safaris-africa",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "start": "next start",
+    "lint": "tsc --noEmit",
+    "test": "node --import tsx --test lib/**/*.test.ts",
+    "db:generate": "prisma generate",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "admin:promote": "tsx scripts/promote-admin.ts"
+  },
+  "dependencies": {
+    "next": "15.5.29",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "@prisma/client": "^6.16.0",
+    "better-auth": "1.7.18",
+    "@better-auth/prisma-adapter": "1.7.18"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0",
+    "prisma": "^6.16.0",
+    "tsx": "^4.19.0",
+    "@netlify/plugin-nextjs": "5.16.6"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "overrides": {
+    "sharp": "0.35.5",
+    "postcss": "8.5.32",
+    "source-map-js": "1.2.2",
+    "deepmerge-ts": "8.0.0",
+    "zod": "4.6.6",
+    "effect": "3.22.1"
+  }
+}

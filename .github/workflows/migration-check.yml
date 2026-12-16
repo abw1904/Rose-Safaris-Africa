@@ -1,0 +1,48 @@
+name: Migration check
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "prisma/schema.prisma"
+      - "prisma/migrations/**"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    env:
+      DATABASE_URL: "postgresql://ci:ci@localhost:5432/rose_safaris_ci?schema=public"
+      DIRECT_URL: "postgresql://ci:ci@localhost:5432/rose_safaris_ci?schema=public"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: rose_safaris_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d rose_safaris_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx prisma validate
+      - run: npx prisma generate
+      - name: Apply migrations to clean PostgreSQL
+        run: npx prisma migrate deploy
+      - name: Verify migration state
+        run: npx prisma migrate status
