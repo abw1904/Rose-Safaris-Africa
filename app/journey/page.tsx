@@ -95,6 +95,7 @@ export default function Journey() {
           packageCode: selectedPackage,
           packageName: selectedJourney?.title ?? null,
           packagePriceMinor: selectedJourney?.priceMinor ?? null,
+          phone: data.get("phone"),
         }),
       });
 
@@ -279,9 +280,12 @@ export default function Journey() {
               placeholder="Tell us about the kind of journey you have in mind — the experiences, pace, occasion, people travelling, or anything else that matters to you..."
             />
             <div className="form-row">
-              <input name="name" required placeholder="Your name" />
-              <input name="email" type="email" required placeholder="Email address" />
+              <input name="name" autoComplete="name" required placeholder="Your name" />
+              <input name="email" type="email" autoComplete="email" required placeholder="Email address" />
             </div>
+            <label htmlFor="journey-phone">Phone number (include your country code)</label>
+            <input id="journey-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue="+254" placeholder="+254 7XX XXX XXX" pattern="\\+[1-9][0-9]{7,14}" title="Enter your full international number, beginning with + and your country code." required />
+            <p className="fine">We use this number only to discuss your itinerary and booking request. Replace +254 with your own country code if needed.</p>
           </div>
 
           <button className="button button-dark submit" type="submit" disabled={loading}>
