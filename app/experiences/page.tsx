@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import SiteNav from "@/components/site-nav";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Private Kenya Safari Experiences | Rose Safaris Africa",
+  description: "Explore private Kenya safari experiences, wildlife journeys, beach escapes, honeymoon and family safaris, designed around your dates and interests.",
+  alternates: { canonical: "/experiences" },
+};
 const experiences=[["The Wild","Maasai Mara","Private safari journeys, wildlife and photography.","3–5 days","Private 4×4","https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1400&q=85","/destinations/maasai-mara"],["The City","Nairobi","Food, art, culture and a modern African capital.","1–3 days","Private vehicle","https://images.unsplash.com/photo-1611348524140-53c9a25263d6?auto=format&fit=crop&w=1400&q=85","/destinations/nairobi"],["The Coast","Diani & Mombasa","Indian Ocean days, coastal culture and relaxation.","3–7 days","Private vehicle","https://images.unsplash.com/photo-1590523741831-ab7e8b8f9c7f?auto=format&fit=crop&w=1400&q=85","/destinations/diani"],["The Adventure","Kenya Highlands","Hiking, nature and private expeditions beyond the usual route.","2–5 days","Private 4×4","https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=1400&q=85","/journey"]];
 export default function Experiences(){return <main><SiteNav variant="full" /><section className="page-hero"><p className="eyebrow dark">EXPERIENCES</p><h1>Travel with room<br/><em>for the unexpected.</em></h1><p>Choose a starting point, then make it yours.</p></section><section className="section"><div className="section-head"><div><p className="eyebrow dark">KENYA SAFARIS</p><h2>Start with a place.<br/><em>Build the journey around it.</em></h2></div><Link className="text-link dark-link" href="/kenya-safaris">Explore Kenya safaris →</Link></div></section><section className="section"><div className="section-head"><div><p className="eyebrow dark">TRAVEL STYLE</p><h2>Choose how you want<br/><em>to experience Kenya.</em></h2></div><Link className="text-link dark-link" href="/travel-guides">Planning guides →</Link></div><div className="feature-grid">
 <div><span>01</span><h3>Private Kenya Safaris</h3><p>A journey shaped around your dates, interests, group and preferred pace.</p><Link className="text-link dark-link" href="/experiences/private-kenya-safaris">Explore private safaris →</Link></div>

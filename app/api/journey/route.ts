@@ -38,6 +38,8 @@ export async function POST(request: Request) {
 
     const submittedName = typeof body.name === "string" ? body.name.trim().slice(0, 120) : "";
     const submittedEmail = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const rawPhone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const phone = rawPhone.replace(/[\s().-]/g, "");
     const email = session?.user?.email?.trim().toLowerCase() || submittedEmail;
     const name = session?.user?.name?.trim().slice(0, 120) || submittedName;
 
@@ -51,9 +53,14 @@ export async function POST(request: Request) {
     let packageName: string | undefined;
     let packagePriceMinor: number | undefined;
     let packagePriceShown: boolean | undefined;
+    let packagePriceDisplay: string | undefined;
 
     if (!name || !/^\S+@\S+\.\S+$/.test(email)) {
       return NextResponse.json({ error: "A valid name and email are required." }, { status: 400 });
+    }
+
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+      return NextResponse.json({ error: "Enter a valid phone number with its international country code, for example +254 7XX XXX XXX." }, { status: 400 });
     }
 
     if (session?.user?.email && submittedEmail && submittedEmail !== session.user.email.trim().toLowerCase()) {
@@ -90,7 +97,8 @@ export async function POST(request: Request) {
       }
       packageName = curatedJourney.title;
       packagePriceMinor = curatedJourney.priceMinor;
-      packagePriceShown = curatedJourney.showPrice;
+      packagePriceShown = curatedJourney.priceDisplay !== "QUOTE";
+      packagePriceDisplay = curatedJourney.priceDisplay;
     }
 
     let customer = session?.user?.id
@@ -115,7 +123,7 @@ export async function POST(request: Request) {
       if (customer) {
         customer = await prisma.customer.update({
           where: { id: customer.id },
-          data: { name, userId: session.user.id },
+          data: { name, phone, userId: session.user.id },
         });
       }
     }
@@ -136,13 +144,14 @@ export async function POST(request: Request) {
     if (customer) {
       customer = await prisma.customer.update({
         where: { id: customer.id },
-        data: { name },
+        data: { name, phone },
       });
     } else {
       customer = await prisma.customer.create({
         data: {
           name,
           email,
+          phone,
           ...(session?.user?.id ? { userId: session.user.id } : {}),
         },
       });
@@ -151,6 +160,7 @@ export async function POST(request: Request) {
     const enquiry = await prisma.journeyEnquiry.create({
       data: {
         customerId: customer.id,
+        phone,
         startDate,
         endDate,
         guests: normalizedGuests,
@@ -163,6 +173,7 @@ export async function POST(request: Request) {
         packageName,
         packagePriceMinor,
         packagePriceShown,
+        packagePriceDisplay,
       },
     });
 
@@ -189,13 +200,14 @@ export async function POST(request: Request) {
       }),
       queueNotification({
         type: "ENQUIRY_ADMIN_RECEIVED",
-        recipientEmail: process.env.ENQUIRY_NOTIFICATION_EMAIL || "bookings@rosesafarisafrica.com",
+        recipientEmail: process.env.ENQUIRY_NOTIFICATION_EMAIL || "Bookings@rosesafarisafrica.com",
         recipientName: "Rose Safaris Africa team",
         subject: "New journey enquiry from " + name,
         payload: {
           enquiryId: enquiry.id,
           customerName: name,
           customerEmail: email,
+          customerPhone: phone,
           destinations: stringArray(body.destinations).join(", ") || "Not specified",
           travelDates,
           guests: normalizedGuests ?? "Not specified",
@@ -206,6 +218,7 @@ export async function POST(request: Request) {
           packageCode,
           packageName,
           packagePriceMinor,
+          packagePriceDisplay,
           adminUrl,
         },
         dedupeKey: `ENQUIRY_ADMIN_RECEIVED:${enquiry.id}`,

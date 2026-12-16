@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
+import type { CuratedPriceDisplay } from "@prisma/client";
 import { requireAdmin } from "@/lib/require-admin";
 
 function cleanList(value: unknown) {
@@ -13,13 +14,13 @@ function parse(body: Record<string, unknown>) {
   const category = typeof body.category === "string" ? body.category.trim().slice(0, 80) : "";
   const summary = typeof body.summary === "string" ? body.summary.trim().slice(0, 500) : "";
   const route = typeof body.route === "string" ? body.route.trim().slice(0, 300) : "";
+  const priceDisplay: CuratedPriceDisplay = body.priceDisplay === "FROM" || body.priceDisplay === "QUOTE" || body.priceDisplay === "FIXED" ? body.priceDisplay : "FIXED";
   const price = Number(body.price);
-  const priceMinor = Number.isFinite(price) && price > 0 && price <= 1000000 ? Math.round(price * 100) : 0;
-  const showPrice = typeof body.showPrice === "boolean" ? body.showPrice : true;
+  const priceMinor = Number.isFinite(price) && price >= 0 && price <= 1000000 ? Math.round(price * 100) : 0;
   const inclusions = cleanList(body.inclusions);
   const exclusions = cleanList(body.exclusions);
-  if (!title || !category || !summary || !route || !priceMinor) return { error: "Complete the title, category, summary, route and a valid per-person price." as const };
-  return { data: { title, category, summary, route, priceMinor, showPrice, inclusions, exclusions } };
+  if (!title || !category || !summary || !route || (priceDisplay !== "QUOTE" && priceMinor <= 0)) return { error: "Complete the title, category, summary and route; enter a valid per-person price unless this is quotation-only." as const };
+  return { data: { title, category, summary, route, priceMinor, priceDisplay, inclusions, exclusions } };
 }
 
 export async function GET() {

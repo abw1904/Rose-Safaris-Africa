@@ -93,6 +93,12 @@ enum OperationAssignmentStatus {
   CANCELLED
 }
 
+enum CuratedPriceDisplay {
+  FROM
+  FIXED
+  QUOTE
+}
+
 enum TravelStyle {
   LUXURY
   COMFORT
@@ -121,7 +127,7 @@ model CuratedJourney {
   packageCode  String   @unique
   title        String
   priceMinor   Int
-  showPrice    Boolean  @default(true)
+  priceDisplay CuratedPriceDisplay @default(FIXED)
   category     String
   summary      String
   route        String
@@ -148,6 +154,7 @@ model CuratedDeparture {
 model JourneyEnquiry {
   id            String        @id @default(cuid())
   customerId    String
+  phone         String?
   startDate     DateTime?
   endDate       DateTime?
   guests        Int?
@@ -160,6 +167,7 @@ model JourneyEnquiry {
   packageName   String?
   packagePriceMinor Int?
   packagePriceShown Boolean?
+  packagePriceDisplay String?
   status        EnquiryStatus @default(NEW)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
